@@ -1,0 +1,5 @@
+# EVI configuration. Every client reads the hub address from here.
+[hub]
+host = "127.0.0.1"
+port = 8750
+url  = "http://127.0.0.1:8750"
