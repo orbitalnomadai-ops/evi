@@ -1,4 +1,4 @@
-from voice.commands import describe, parse
+from voice.commands import describe, parse, parse_many
 
 APPS = ["notepad", "calculator", "explorer"]
 FOLDERS = {"project": "C:/Dev/evi", "documents": "~/Documents"}
@@ -48,3 +48,37 @@ def test_describe_blocked():
 def test_describe_error():
     r = {"status": "allowed", "executed": False, "error": "not in the allowed apps list"}
     assert describe(r) == "not in the allowed apps list"
+
+
+def test_parse_many_runs_commands_in_order():
+    text = "open notepad, show me the system stats, list my project folder."
+    actions = [r["action"] for r in parse_many(text, APPS, FOLDERS)]
+    assert actions == ["open_app", "system_stats", "list_folder"]
+
+
+def test_parse_many_is_capped():
+    text = "open notepad, open calculator, open explorer, open notepad"
+    assert len(parse_many(text, APPS, FOLDERS)) == 3
+
+
+def test_parse_many_single_command_unchanged():
+    assert len(parse_many("open notepad", APPS, FOLDERS)) == 1
+
+
+def test_french_open_app_alias():
+    assert parse("Ouvre le Bloc-notes.", APPS, FOLDERS)["params"]["name"] == "notepad"
+
+
+def test_french_stats():
+    assert parse("Montre-moi les statistiques système", APPS, FOLDERS)["action"] == "system_stats"
+
+
+def test_french_list_folder():
+    assert parse("Liste le dossier projet", APPS, FOLDERS)["params"]["path"] == "C:/Dev/evi"
+
+
+def test_french_multi_command():
+    text = ("Ouvre la calculatrice, puis montre-moi les statistiques système "
+            "et liste le dossier documents")
+    actions = [r["action"] for r in parse_many(text, APPS, FOLDERS)]
+    assert actions == ["open_app", "system_stats", "list_folder"]

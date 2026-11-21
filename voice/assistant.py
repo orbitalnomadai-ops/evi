@@ -7,7 +7,7 @@ import sounddevice as sd
 
 from core.auth import get_or_create_token
 from core.config import load_config
-from voice.commands import describe, parse
+from voice.commands import describe, parse_many
 from voice.listen import FRAME, SAMPLE_RATE, Endpointer, record_utterance
 from voice.stt import Transcriber
 from voice.wakeword_check import Debouncer
@@ -61,9 +61,12 @@ def main() -> None:
     debounce = Debouncer(voice["wake_threshold"])
 
     hint = ("Computer commands: open " + ", open ".join(apps)
-            + ", system stats, list project folder, list documents folder.")
+            + ", system stats, list project folder, list documents folder. "
+            "Commandes : ouvre le bloc-notes, ouvre la calculatrice, "
+            "statistiques système, liste le dossier projet.")
     print("Loading speech model...")
-    stt = Transcriber(voice["stt_model"], voice["language"], initial_prompt=hint)
+    stt = Transcriber(voice["stt_model"], voice["language"], initial_prompt=hint,
+                      languages=voice.get("languages"))
 
     print(f"Ready. Say '{voice['wake_word_model'].replace('_', ' ')}', wait for the beep, "
           "then speak. Ctrl+C quits.\n")
@@ -74,7 +77,10 @@ def main() -> None:
                 wake.reset()                      # forget the audio that triggered us
                 beep()
                 audio, reason = record_utterance(
-                    Endpointer(speech_db=voice["speech_threshold_dbfs"]), args.device)
+                    Endpointer(speech_db=voice["speech_threshold_dbfs"],
+                               silence_seconds=voice.get("end_silence_seconds", 0.8),
+                               max_seconds=voice.get("max_utterance_seconds", 8.0)),
+                    args.device)
                 if audio.size == 0:
                     print(f"  (heard nothing: {reason})")
                     continue
@@ -82,15 +88,19 @@ def main() -> None:
                 text = stt.transcribe(audio)
                 t1 = time.monotonic()
                 print(f"  You said: {text!r}  (speech-to-text {t1 - t0:.1f} s)")
-                request = parse(text, apps, folders)
-                if request is None:
+                requests = parse_many(text, apps, folders)
+                if not requests:
                     print("  EVI: I did not understand that command.\n")
                     continue
-                try:
-                    reply = describe(send_to_hub(client, hub_url, request))
-                except httpx.HTTPError as e:
-                    reply = f"The hub is not reachable ({e}). Start it with: python -m core.run"
-                print(f"  EVI: {reply}  (total after speech {time.monotonic() - t0:.1f} s)\n")
+                for request in requests:
+                    try:
+                        reply = describe(send_to_hub(client, hub_url, request))
+                    except httpx.HTTPError as e:
+                        print(f"  EVI: The hub is not reachable ({e}). "
+                              "Start it with: python -m core.run")
+                        break
+                    print(f"  EVI: {reply}")
+                print(f"  (total after speech {time.monotonic() - t0:.1f} s)\n")
         except KeyboardInterrupt:
             print("\nStopped.")
         except sd.PortAudioError as e:
