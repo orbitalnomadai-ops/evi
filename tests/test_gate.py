@@ -28,8 +28,8 @@ def test_actions_require_token():
 
 
 def test_low_risk_allowed_and_logged():
-    assert request("open_app").json()["status"] == "allowed"
-    assert audit.recent(1)[0]["decision"] == "allowed"
+    assert request("system_stats").json()["status"] == "allowed"
+    assert [e["decision"] for e in audit.recent(2)] == ["executed", "allowed"]
 
 
 def test_medium_risk_needs_confirmation_then_approved():

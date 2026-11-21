@@ -3,3 +3,12 @@
 host = "127.0.0.1"
 port = 8750
 url  = "http://127.0.0.1:8750"
+
+[tools.open_app.allowed]
+# name you say = program Windows starts. Add more here, one per line.
+notepad    = "notepad.exe"
+calculator = "calc.exe"
+explorer   = "explorer.exe"
+
+[tools.list_folder]
+allowed_roots = ["C:/Dev/evi", "~/Documents"]

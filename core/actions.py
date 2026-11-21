@@ -1,4 +1,5 @@
 """Endpoints that request actions. All of them pass through the permission gate."""
+import logging
 import time
 import uuid
 
@@ -8,7 +9,9 @@ from pydantic import BaseModel, Field
 from core import audit
 from core.auth import require_token
 from core.policy import Decision, evaluate
+from core.tools import TOOLS, ToolError
 
+log = logging.getLogger("evi.actions")
 router = APIRouter(dependencies=[Depends(require_token)])
 
 PENDING_TTL_SECONDS = 60
@@ -30,6 +33,24 @@ def _purge_expired() -> None:
         item = _pending.pop(pid)
         audit.record("system", item["action"], item["params"], item["risk"],
                      "expired", "Confirmation timed out; nothing was done")
+
+
+def _execute(action: str, params: dict, risk: str) -> dict:
+    """Run the tool for an action the gate has already approved, and log the outcome."""
+    tool = TOOLS.get(action)
+    if tool is None:
+        return {"executed": False, "note": "No tool is connected for this action yet"}
+    try:
+        result = tool(params)
+    except ToolError as e:
+        audit.record("owner", action, params, risk, "failed", str(e))
+        return {"executed": False, "error": str(e)}
+    except Exception:
+        log.exception("Unexpected tool failure: %s", action)
+        audit.record("owner", action, params, risk, "failed", "Unexpected error")
+        return {"executed": False, "error": "Unexpected error; see the hub log"}
+    audit.record("owner", action, params, risk, "executed", "Completed")
+    return {"executed": True, "result": result}
 
 
 @router.post("/actions/request")
@@ -54,8 +75,8 @@ def request_action(req: ActionRequest) -> dict:
                 "expires_in_seconds": PENDING_TTL_SECONDS}
 
     audit.record("owner", req.action, req.params, result.risk_name,
-                 "allowed", "Approved; no executor connected yet")
-    return {"status": "allowed", "executed": False}
+                 "allowed", result.reason)
+    return {"status": "allowed", **_execute(req.action, req.params, result.risk_name)}
 
 
 @router.post("/actions/{pending_id}/confirm")
@@ -66,8 +87,9 @@ def confirm_action(pending_id: str, body: Confirmation) -> dict:
         raise HTTPException(status_code=404, detail="Unknown or expired confirmation")
     if body.approve:
         audit.record("owner", item["action"], item["params"], item["risk"],
-                     "confirmed", "Owner approved; no executor connected yet")
-        return {"status": "approved", "executed": False}
+                     "confirmed", "Owner approved")
+        return {"status": "approved",
+                **_execute(item["action"], item["params"], item["risk"])}
     audit.record("owner", item["action"], item["params"], item["risk"],
                  "declined", "Owner declined; nothing was done")
     return {"status": "declined"}
