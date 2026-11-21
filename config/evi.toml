@@ -17,3 +17,11 @@ allowed_roots = ["C:/Dev/evi", "~/Documents"]
 stt_model = "small"          # tiny, base, small, medium: bigger = slower but more accurate
 language = "en"              # "en", "fr", "ar", or "auto"
 speech_threshold_dbfs = -35.0  # louder than this counts as speech (your mic: noise -45, voice -17)
+
+wake_word_model = "hey_jarvis"   # later: path to the custom Evi model
+wake_threshold = 0.5
+
+[voice.folders]
+# what you say = folder. Each must also be inside tools.list_folder allowed_roots.
+project = "C:/Dev/evi"
+documents = "~/Documents"
