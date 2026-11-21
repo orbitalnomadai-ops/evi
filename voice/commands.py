@@ -1,28 +1,26 @@
-"""Turns recognized text into action requests for the hub (English and French).
+"""Turns recognized text into action requests for the hub (English only).
 
 Deliberately strict: it can only produce actions that already exist, and the
-hub's permission gate still decides whether they run. Matching is fuzzy and
-ignores accents, so a small mishearing ("starts" for "stats") does not break a command.
+hub's permission gate still decides whether they run. Matching is fuzzy so a
+small mishearing ("starts" for "stats") does not break a command.
 """
 import difflib
 import re
-import unicodedata
 
-OPEN_WORDS = ("open", "launch", "start", "ouvre", "ouvrir", "lance", "lancer", "demarre")
-LIST_WORDS = ("list", "show", "liste", "lister", "affiche", "afficher", "montre", "montrer")
-STATS_WORDS = ("stats", "statistics", "status", "statistiques", "statistique")
-SYSTEM_WORDS = ("system", "systeme")
+OPEN_WORDS = ("open", "launch", "start")
+LIST_WORDS = ("list", "show")
+STATS_WORDS = ("stats", "statistics", "status")
 
-# French names (accents removed, hyphens joined) -> the names used in evi.toml
-APP_ALIASES = {"blocnotes": "notepad", "calculatrice": "calculator",
-               "explorateur": "explorer"}
-FOLDER_ALIASES = {"projet": "project"}
+# Splits a long sentence into separate commands at punctuation or linking words.
+CLAUSE_SPLIT = re.compile(r"[,.;?!]|\b(?:and then|then|and|also|after that)\b",
+                          re.IGNORECASE)
+
+# When a clause has no verb of its own ("... and calculator"), reuse the last one.
+VERB_FOR_ACTION = {"open_app": "open", "list_folder": "list"}
 
 
 def _words(text: str) -> list[str]:
-    text = unicodedata.normalize("NFKD", text.lower())
-    text = "".join(c for c in text if not unicodedata.combining(c))  # drop accents
-    return re.findall(r"[a-z0-9]+", text)
+    return re.findall(r"[a-z0-9]+", text.lower())
 
 
 def _close(word: str, choices, cutoff: float = 0.8) -> str | None:
@@ -31,8 +29,8 @@ def _close(word: str, choices, cutoff: float = 0.8) -> str | None:
 
 
 def _verb_index(words: list[str], verbs) -> int | None:
-    """Position of a command verb among the first three words, if any."""
-    for i, w in enumerate(words[:3]):
+    """Position of a command verb among the first six words, if any."""
+    for i, w in enumerate(words[:6]):
         if _close(w, verbs):
             return i
     return None
@@ -43,61 +41,58 @@ def _candidates(words: list[str]) -> list[str]:
     return words + [a + b for a, b in zip(words, words[1:])]
 
 
-def _match(cand: str, choices, aliases: dict) -> str | None:
-    target = aliases.get(cand)
-    if target is not None and target in choices:
-        return target
-    return _close(cand, choices)
-
-
 def parse(text: str, apps: list[str], folders: dict[str, str]) -> dict | None:
-    """Return {"action": ..., "params": {...}} or None if nothing matches."""
+    """Return {"action": ..., "params": {...}} for ONE command, or None."""
     words = _words(text)
     if not words:
         return None
 
-    # System stats: a "system" word plus something stats-like.
-    is_system = [bool(_close(w, SYSTEM_WORDS)) for w in words]
-    if any(is_system):
-        others = [w for w, s in zip(words, is_system) if not s]
+    # System stats: needs the word "system" plus something stats-like.
+    if _close("system", words):
+        others = [w for w in words if not _close("system", [w])]
         if any(_close(w, STATS_WORDS) for w in others):
             return {"action": "system_stats", "params": {}}
 
     vi = _verb_index(words, OPEN_WORDS)
     if vi is not None:
         for cand in _candidates(words[vi + 1:]):
-            app = _match(cand, apps, APP_ALIASES)
+            app = _close(cand, apps)
             if app:
                 return {"action": "open_app", "params": {"name": app}}
 
     vi = _verb_index(words, LIST_WORDS)
     if vi is not None:
         for cand in _candidates(words[vi + 1:]):
-            name = _match(cand, folders.keys(), FOLDER_ALIASES)
+            name = _close(cand, folders.keys())
             if name:
                 return {"action": "list_folder", "params": {"path": folders[name]}}
 
     return None
 
 
-CLAUSE_SPLIT = re.compile(
-    r"[,.;!?]|\b(?:and then|et puis|then|puis|ensuite|and|et)\b", re.IGNORECASE)
-
-
 def parse_many(text: str, apps: list[str], folders: dict[str, str],
                limit: int = 3) -> list[dict]:
-    """Split a sentence into clauses and route each one. Max `limit` commands.
-    Each part needs its own verb: 'open notepad and open calculator'."""
-    requests = []
+    """Split a long sentence into clauses and route each one, in order.
+
+    "open notepad and calculator" works: a clause with no verb of its own
+    reuses the previous clause's verb. At most `limit` commands are returned.
+    """
+    requests: list[dict] = []
+    last_verb: str | None = None
     for clause in CLAUSE_SPLIT.split(text):
+        if not _words(clause):
+            continue
         request = parse(clause, apps, folders)
+        if request is None and last_verb:
+            request = parse(f"{last_verb} {clause}", apps, folders)
         if request:
             requests.append(request)
+            last_verb = VERB_FOR_ACTION.get(request["action"], last_verb)
     return requests[:limit]
 
 
 def describe(response: dict) -> str:
-    """Turn the hub's JSON answer into one plain sentence (English for now)."""
+    """Turn the hub's JSON answer into one plain sentence."""
     if response.get("status") == "blocked":
         return f"I can't do that: {response.get('reason', 'blocked')}"
     if response.get("status") == "needs_confirmation":
