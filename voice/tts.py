@@ -19,7 +19,8 @@ def chunks_to_int16(chunks) -> tuple[np.ndarray, int]:
 
 
 class Speaker:
-    def __init__(self, voice_dir: Path, voice_name: str):
+    def __init__(self, voice_dir: Path, voice_name: str, length_scale: float = 1.0):
+        """length_scale: 1.0 is the voice's normal pace; 1.15 is 15% slower (calmer)."""
         # Imported here so tests and other modules do not need Piper installed.
         from piper import PiperVoice
 
@@ -31,11 +32,22 @@ class Speaker:
                 f"Download it with:\n  python -m piper.download_voices {voice_name} "
                 f"--data-dir {voice_dir}")
         self._voice = PiperVoice.load(str(path))
+        self._syn_config = None
+        if length_scale != 1.0:
+            try:
+                from piper import SynthesisConfig
+                self._syn_config = SynthesisConfig(length_scale=length_scale)
+            except Exception as e:  # keep speaking at normal pace rather than fail
+                print(f"  (could not set the speaking pace, using normal: {e})")
 
     def synthesize(self, text: str) -> tuple[np.ndarray, int, float]:
         """Text to audio. Returns (audio, sample_rate, seconds_it_took)."""
         t0 = time.monotonic()
-        audio, rate = chunks_to_int16(self._voice.synthesize(text))
+        if self._syn_config is not None:
+            chunks = self._voice.synthesize(text, syn_config=self._syn_config)
+        else:
+            chunks = self._voice.synthesize(text)
+        audio, rate = chunks_to_int16(chunks)
         return audio, rate, time.monotonic() - t0
 
     @staticmethod

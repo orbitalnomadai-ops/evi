@@ -23,11 +23,11 @@ end_silence_seconds = 2.2      # pause that ends a command
 max_command_seconds = 30.0     # longest single command
 max_commands = 3               # most commands run from one sentence
 tts_enabled = true
-tts_voice = "en_US-lessac-medium"
+tts_voice = "en_GB-northern_english_male-medium"
 tts_voice_dir = "data/voices"
+tts_length_scale = 1.15         # 1.0 normal pace, 1.15 = 15% slower
 
 [voice.folders]
 # what you say = folder. Each must also be inside tools.list_folder allowed_roots.
 project = "C:/Dev/evi"
 documents = "~/Documents"
-

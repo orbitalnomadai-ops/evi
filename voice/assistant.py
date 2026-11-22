@@ -49,7 +49,8 @@ def load_speaker(voice_cfg: dict):
     from voice.tts import Speaker
     voice_dir = ROOT / voice_cfg.get("tts_voice_dir", "data/voices")
     try:
-        return Speaker(voice_dir, voice_cfg.get("tts_voice", "en_US-lessac-medium"))
+        return Speaker(voice_dir, voice_cfg.get("tts_voice", "en_US-lessac-medium"),
+                       voice_cfg.get("tts_length_scale", 1.0))
     except Exception as e:  # keep working as a text assistant
         print(f"  (spoken replies are off: {e})")
         return None

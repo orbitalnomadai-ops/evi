@@ -17,7 +17,7 @@ def main() -> None:
     name = cfg.get("tts_voice", "en_US-lessac-medium")
     print(f"Loading voice '{name}'...")
     try:
-        speaker = Speaker(voice_dir, name)
+        speaker = Speaker(voice_dir, name, cfg.get("tts_length_scale", 1.0))
     except FileNotFoundError as e:
         print(e)
         return
