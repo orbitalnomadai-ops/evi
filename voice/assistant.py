@@ -11,6 +11,7 @@ from voice.commands import describe, describe_spoken, parse_many
 from voice.listen import FRAME, SAMPLE_RATE, Endpointer, record_utterance
 from voice.stt import Transcriber
 from voice.wakeword_check import Debouncer
+from voice.wake_model import resolve_wake_model, wake_label
 
 
 def beep() -> None:
@@ -73,7 +74,11 @@ def main() -> None:
     from openwakeword.model import Model
 
     openwakeword.utils.download_models()
-    wake = Model(wakeword_models=[voice["wake_word_model"]], inference_framework="onnx")
+    wake_args = {"wakeword_models": [resolve_wake_model(voice["wake_word_model"])],
+                 "inference_framework": "onnx"}
+    if voice.get("wake_vad_threshold", 0.0) > 0:
+        wake_args["vad_threshold"] = voice["wake_vad_threshold"]
+    wake = Model(**wake_args)
     debounce = Debouncer(voice["wake_threshold"])
 
     hint = ("Computer commands: open " + ", open ".join(apps)
@@ -93,7 +98,7 @@ def main() -> None:
                   f"{waited:.1f} s after you stopped speaking)")
         speaker.play(audio, rate)
 
-    print(f"Ready. Say '{voice['wake_word_model'].replace('_', ' ')}', wait for the beep, "
+    print(f"Ready. Say '{wake_label(voice['wake_word_model'])}', wait for the beep, "
           "then speak. Ctrl+C quits.\n")
     say("EVI is ready.")
     with httpx.Client(timeout=10) as client:

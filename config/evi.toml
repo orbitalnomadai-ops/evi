@@ -17,7 +17,7 @@ allowed_roots = ["C:/Dev/evi", "~/Documents"]
 stt_model = "small"            # tiny, base, small, medium: bigger = slower but more accurate
 language = "en"
 speech_threshold_dbfs = -35.0  # louder than this counts as speech
-wake_word_model = "hey_jarvis" # later: path to the custom Evi model
+wake_word_model = "data/wake/evi.onnx"
 wake_threshold = 0.5
 end_silence_seconds = 2.2      # pause that ends a command
 max_command_seconds = 30.0     # longest single command
