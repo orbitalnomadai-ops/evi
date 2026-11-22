@@ -31,3 +31,10 @@ tts_length_scale = 1.15         # 1.0 normal pace, 1.15 = 15% slower
 # what you say = folder. Each must also be inside tools.list_folder allowed_roots.
 project = "C:/Dev/evi"
 documents = "~/Documents"
+
+[llm]
+model = "qwen3.5:4b"
+base_url = "http://127.0.0.1:11434"
+num_ctx = 4096
+temperature = 0.2
+max_history_messages = 12

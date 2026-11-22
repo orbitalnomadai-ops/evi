@@ -1,0 +1,186 @@
+"""EVI's brain: turns what you say into a reply and/or proposed actions.
+
+The model can only PROPOSE actions from a fixed list. Every proposal is checked
+here against your allowed apps and folders, and the hub's permission gate still
+decides whether anything runs. The model never sees or invents file paths.
+
+Two extra safety nets, because small models like to "help" by substituting:
+  1. The app or folder the model picks must actually be in what you said.
+  2. If you ask for something destructive (delete, format, ...), no tool runs.
+"""
+import difflib
+import json
+import re
+import time
+from dataclasses import dataclass, field
+
+SYSTEM_PROMPT = (
+    "You are EVI, a calm, precise personal assistant speaking aloud to your owner.\n"
+    "Rules:\n"
+    "- Reply in one to three short sentences of plain spoken English. No lists, no markdown, "
+    "no symbols, no emoji.\n"
+    "- Use a tool ONLY when the owner's request exactly matches one of your tools. Never pretend "
+    "an action happened; the tools report their own results.\n"
+    "- If they ask for any other app, any other folder, or to delete, change or write "
+    "anything, do NOT use a tool. Say briefly that you cannot do that yet. Never substitute "
+    "a different app or folder for the one they asked for.\n"
+    "- If you do not know something, say so plainly. Never guess about facts.\n"
+    "- For religious rulings, do not give your own ruling. Say you are not a source for that "
+    "and suggest asking a qualified scholar.\n"
+    "- You do not know the current time or date."
+)
+
+CANNOT = "I cannot do that yet."
+
+# If the owner's words start with one of these, no tool may run (fail closed).
+BLOCKED_STEMS = ("delet", "remov", "erase", "wipe", "format", "rename", "uninstall",
+                 "install", "kill", "shut", "reboot", "restart", "overwrit", "send",
+                 "email", "download", "upload", "move", "copy", "write", "password")
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", (text or "").lower())
+
+
+def _mentions(name: str, user_text: str) -> bool:
+    """True if the owner's words contain this name (small mishearings allowed)."""
+    words = _words(user_text)
+    parts = _words(name)
+    return bool(parts) and all(
+        p in words or difflib.get_close_matches(p, words, n=1, cutoff=0.8) for p in parts)
+
+
+def blocked_word(user_text: str) -> str | None:
+    """The first destructive/unsupported word in what the owner said, if any."""
+    for w in _words(user_text):
+        if w.startswith(BLOCKED_STEMS):
+            return w
+    return None
+
+
+def build_tools(apps: list[str], folders: dict[str, str]) -> list[dict]:
+    """Tool descriptions given to the model. Choices are fixed lists, never free paths."""
+    return [
+        {"type": "function", "function": {
+            "name": "open_app", "description": "Open an application on the owner's computer.",
+            "parameters": {"type": "object", "required": ["name"], "properties": {
+                "name": {"type": "string", "enum": list(apps)}}}}},
+        {"type": "function", "function": {
+            "name": "list_folder", "description": "List the files in one of the owner's folders.",
+            "parameters": {"type": "object", "required": ["folder"], "properties": {
+                "folder": {"type": "string", "enum": list(folders)}}}}},
+        {"type": "function", "function": {
+            "name": "system_stats",
+            "description": "Report CPU, memory and disk usage of the owner's computer.",
+            "parameters": {"type": "object", "properties": {}}}},
+    ]
+
+
+def proposals_to_requests(tool_calls, apps: list[str], folders: dict[str, str],
+                          limit: int = 3, user_text: str | None = None
+                          ) -> tuple[list[dict], list[str]]:
+    """Check the model's proposed tool calls. Returns (valid hub requests, rejected notes).
+    Anything unknown, malformed, not on your allowed lists, or not what you asked for
+    is rejected, never run. Pass user_text to switch on the 'what you said' checks."""
+    if user_text is not None:
+        bad = blocked_word(user_text)
+        if bad:
+            return [], [f"request contains '{bad}', which EVI does not do"]
+
+    requests: list[dict] = []
+    rejected: list[str] = []
+    for call in tool_calls or []:
+        fn = (call or {}).get("function") or {}
+        name, args = fn.get("name"), fn.get("arguments", {})
+        if isinstance(args, str):
+            try:
+                args = json.loads(args or "{}")
+            except ValueError:
+                rejected.append(f"{name}: unreadable arguments")
+                continue
+        if not isinstance(args, dict):
+            rejected.append(f"{name}: arguments are not an object")
+            continue
+
+        req = None
+        if name == "open_app":
+            app = str(args.get("name", "")).strip().lower()
+            if app not in apps:
+                rejected.append(f"open_app: '{app}' is not an allowed app")
+            elif user_text is not None and not _mentions(app, user_text):
+                rejected.append(f"open_app: '{app}' is not what was asked for")
+            else:
+                req = {"action": "open_app", "params": {"name": app}}
+        elif name == "list_folder":
+            key = str(args.get("folder", "")).strip().lower()
+            if key not in folders:
+                rejected.append(f"list_folder: '{key}' is not an allowed folder")
+            elif user_text is not None and not _mentions(key, user_text):
+                rejected.append(f"list_folder: '{key}' is not what was asked for")
+            else:
+                req = {"action": "list_folder", "params": {"path": folders[key]}}
+        elif name == "system_stats":
+            req = {"action": "system_stats", "params": {}}
+        else:
+            rejected.append(f"{name}: unknown tool")
+
+        if req is not None and req not in requests:   # ignore exact repeats
+            requests.append(req)
+
+    if len(requests) > limit:
+        rejected.append(f"{len(requests) - limit} extra command(s) dropped")
+        requests = requests[:limit]
+    return requests, rejected
+
+
+def clean_for_speech(text: str) -> str:
+    """Remove thinking tags, markdown and line breaks so the reply can be spoken."""
+    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL)
+    if "<think>" in text:                       # unfinished thinking block: drop it
+        text = text.split("<think>")[0]
+    text = re.sub(r"[*_#`>~]+", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+@dataclass
+class BrainReply:
+    text: str
+    requests: list[dict] = field(default_factory=list)
+    rejected: list[str] = field(default_factory=list)
+    seconds: float = 0.0
+
+
+class Brain:
+    def __init__(self, client, apps: list[str], folders: dict[str, str],
+                 max_commands: int = 3, max_history_messages: int = 12):
+        self._client = client
+        self.apps = [a.lower() for a in apps]
+        self.folders = {k.lower(): v for k, v in folders.items()}
+        self.max_commands = max_commands
+        self._max_history = max_history_messages - max_history_messages % 2  # whole turns
+        self._tools = build_tools(self.apps, self.folders)
+        self._history: list[dict] = []
+
+    def respond(self, user_text: str) -> BrainReply:
+        t0 = time.monotonic()
+        messages = ([{"role": "system", "content": SYSTEM_PROMPT}]
+                    + self._history + [{"role": "user", "content": user_text}])
+        message = (self._client.chat(messages, tools=self._tools) or {}).get("message") or {}
+        requests, rejected = proposals_to_requests(
+            message.get("tool_calls"), self.apps, self.folders, self.max_commands, user_text)
+        text = clean_for_speech(message.get("content", ""))
+        if rejected and not requests:
+            text = CANNOT       # never let the model's own words claim an action we blocked
+        return BrainReply(text, requests, rejected, time.monotonic() - t0)
+
+    def remember(self, user_text: str, assistant_text: str) -> None:
+        """Store one finished turn. Pass what EVI actually said or did."""
+        self._history += [{"role": "user", "content": user_text},
+                          {"role": "assistant", "content": assistant_text}]
+        if self._max_history:
+            self._history = self._history[-self._max_history:]
+        else:
+            self._history = []
+
+    def forget(self) -> None:
+        self._history.clear()
