@@ -6,6 +6,7 @@ small mishearing ("starts" for "stats") does not break a command.
 """
 import difflib
 import re
+from pathlib import Path
 
 OPEN_WORDS = ("open", "launch", "start")
 LIST_WORDS = ("list", "show")
@@ -108,3 +109,40 @@ def describe(response: dict) -> str:
                     f"disk {r['disk_percent']}%.")
         return "Done."
     return response.get("error") or response.get("note") or "Nothing was done."
+
+
+def _norm(path) -> str:
+    return str(path).replace("\\", "/").rstrip("/").lower()
+
+
+def _folder_name(path: str, folders: dict[str, str]) -> str | None:
+    """The name you say for a folder ('documents'), found from its real path."""
+    target = _norm(path)
+    for name, folder in folders.items():
+        full = _norm(Path(folder).expanduser())
+        tail = _norm(folder).lstrip("~/")
+        if target == full or target == tail or target.endswith("/" + tail):
+            return name
+    return None
+
+
+def describe_spoken(response: dict, folders: dict[str, str] | None = None) -> str:
+    """Like describe(), but worded for the ear: no paths, no symbols, short."""
+    if response.get("status") == "blocked":
+        return "I can't do that."
+    if response.get("status") == "needs_confirmation":
+        return "That needs your confirmation."
+    if response.get("executed"):
+        r = response.get("result", {})
+        if "opened" in r:
+            return f"Opened {r['opened']}."
+        if "entries" in r:
+            n = len(r["entries"])
+            name = _folder_name(r.get("path", ""), folders or {})
+            where = f"in the {name} folder" if name else "in that folder"
+            return f"{n} {'item' if n == 1 else 'items'} {where}."
+        if "cpu_percent" in r:
+            return (f"CPU {round(r['cpu_percent'])} percent, memory "
+                    f"{round(r['ram_percent'])} percent, disk {round(r['disk_percent'])} percent.")
+        return "Done."
+    return response.get("error") or "Nothing was done."

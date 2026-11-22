@@ -1,4 +1,4 @@
-"""EVI voice assistant (prototype): wake word -> listen -> transcribe -> hub."""
+"""EVI voice assistant (prototype): wake word -> listen -> transcribe -> hub -> speak."""
 import argparse
 import time
 
@@ -6,8 +6,8 @@ import httpx
 import sounddevice as sd
 
 from core.auth import get_or_create_token
-from core.config import load_config
-from voice.commands import describe, parse_many
+from core.config import ROOT, load_config
+from voice.commands import describe, describe_spoken, parse_many
 from voice.listen import FRAME, SAMPLE_RATE, Endpointer, record_utterance
 from voice.stt import Transcriber
 from voice.wakeword_check import Debouncer
@@ -42,6 +42,19 @@ def send_to_hub(client: httpx.Client, url: str, request: dict) -> dict:
     return r.json()
 
 
+def load_speaker(voice_cfg: dict):
+    """Returns a Speaker, or None if speech is switched off or cannot start."""
+    if not voice_cfg.get("tts_enabled", True):
+        return None
+    from voice.tts import Speaker
+    voice_dir = ROOT / voice_cfg.get("tts_voice_dir", "data/voices")
+    try:
+        return Speaker(voice_dir, voice_cfg.get("tts_voice", "en_US-lessac-medium"))
+    except Exception as e:  # keep working as a text assistant
+        print(f"  (spoken replies are off: {e})")
+        return None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="EVI voice prototype")
     ap.add_argument("--device", type=int, default=None, help="input device number")
@@ -53,6 +66,7 @@ def main() -> None:
     folders = voice.get("folders", {})
     hub_url = cfg["hub"]["url"]
     max_commands = voice.get("max_commands", 3)
+    end_silence = voice.get("end_silence_seconds", 1.2)
 
     import openwakeword
     from openwakeword.model import Model
@@ -63,11 +77,24 @@ def main() -> None:
 
     hint = ("Computer commands: open " + ", open ".join(apps)
             + ", system stats, list project folder, list documents folder.")
-    print("Loading speech model...")
+    print("Loading speech models...")
     stt = Transcriber(voice["stt_model"], voice["language"], initial_prompt=hint)
+    speaker = load_speaker(voice)
+
+    def say(text: str, t0: float | None = None) -> None:
+        """Speak. If t0 is given, report how long you waited for the voice."""
+        if speaker is None:
+            return
+        audio, rate, synth = speaker.synthesize(text)
+        if t0 is not None:
+            waited = time.monotonic() - t0 + end_silence
+            print(f"  (voice ready: {synth:.1f} s to synthesize; reply starts about "
+                  f"{waited:.1f} s after you stopped speaking)")
+        speaker.play(audio, rate)
 
     print(f"Ready. Say '{voice['wake_word_model'].replace('_', ' ')}', wait for the beep, "
           "then speak. Ctrl+C quits.\n")
+    say("EVI is ready.")
     with httpx.Client(timeout=10) as client:
         try:
             while True:
@@ -76,7 +103,7 @@ def main() -> None:
                 beep()
                 endpointer = Endpointer(
                     speech_db=voice["speech_threshold_dbfs"],
-                    silence_seconds=voice.get("end_silence_seconds", 1.2),
+                    silence_seconds=end_silence,
                     max_seconds=voice.get("max_command_seconds", 30.0),
                 )
                 audio, reason = record_utterance(endpointer, args.device)
@@ -88,26 +115,33 @@ def main() -> None:
                           "anything after that was not heard)")
                 t0 = time.monotonic()
                 text = stt.transcribe(audio)
-                t1 = time.monotonic()
-                print(f"  You said: {text!r}  (speech-to-text {t1 - t0:.1f} s)")
+                print(f"  You said: {text!r}  (speech-to-text {time.monotonic() - t0:.1f} s)")
 
                 requests = parse_many(text, apps, folders, max_commands)
                 if not requests:
                     print("  EVI: I did not understand that command.\n")
+                    say("Sorry, I did not understand that.", t0)
+                    wake.reset()
                     continue
+
+                spoken: list[str] = []
                 for request in requests:
                     try:
-                        reply = describe(send_to_hub(client, hub_url, request))
+                        response = send_to_hub(client, hub_url, request)
                     except httpx.HTTPError as e:
                         print(f"  EVI: The hub is not reachable ({e}). "
                               "Start it with: python -m core.run")
+                        spoken.append("The hub is not running.")
                         break
-                    print(f"  EVI: {reply}")
-                print(f"  (total after speech {time.monotonic() - t0:.1f} s)\n")
+                    print(f"  EVI: {describe(response)}")
+                    spoken.append(describe_spoken(response, folders))
+                print(f"  (actions done {time.monotonic() - t0:.1f} s after speech-to-text began)\n")
+                say(" ".join(spoken), t0)
+                wake.reset()                      # ignore echo of our own voice
         except KeyboardInterrupt:
             print("\nStopped.")
         except sd.PortAudioError as e:
-            print(f"Microphone problem: {e}")
+            print(f"Audio problem: {e}")
 
 
 if __name__ == "__main__":

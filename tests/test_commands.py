@@ -1,4 +1,4 @@
-from voice.commands import describe, parse, parse_many
+from voice.commands import describe, describe_spoken, parse, parse_many
 
 APPS = ["notepad", "calculator", "explorer"]
 FOLDERS = {"project": "C:/Dev/evi", "documents": "~/Documents"}
@@ -91,3 +91,31 @@ def test_describe_blocked():
 def test_describe_error():
     r = {"status": "allowed", "executed": False, "error": "not in the allowed apps list"}
     assert describe(r) == "not in the allowed apps list"
+
+
+def test_spoken_stats_rounds_and_has_no_symbols():
+    r = {"status": "allowed", "executed": True,
+         "result": {"cpu_percent": 56.2, "ram_percent": 21.7, "disk_percent": 50.7}}
+    assert describe_spoken(r) == "CPU 56 percent, memory 22 percent, disk 51 percent."
+
+
+def test_spoken_folder_uses_the_friendly_name_not_the_path():
+    r = {"status": "allowed", "executed": True,
+         "result": {"path": "C:\\Users\\me\\Documents", "entries": [1] * 27}}
+    assert describe_spoken(r, FOLDERS) == "27 items in the documents folder."
+
+
+def test_spoken_folder_singular_and_unknown_path():
+    r = {"status": "allowed", "executed": True,
+         "result": {"path": "D:\\other", "entries": [1]}}
+    assert describe_spoken(r, FOLDERS) == "1 item in that folder."
+
+
+def test_spoken_project_folder():
+    r = {"status": "allowed", "executed": True,
+         "result": {"path": "C:\\Dev\\evi", "entries": [1] * 5}}
+    assert describe_spoken(r, FOLDERS) == "5 items in the project folder."
+
+
+def test_spoken_blocked_is_short():
+    assert describe_spoken({"status": "blocked", "reason": "Unknown action"}) == "I can't do that."
