@@ -38,3 +38,7 @@ base_url = "http://127.0.0.1:11434"
 num_ctx = 4096
 temperature = 0.2
 max_history_messages = 12
+
+conversation_seconds = 8.0
+conversation_settle_seconds = 0.4
+conversation_max_turns = 10

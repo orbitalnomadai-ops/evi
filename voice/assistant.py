@@ -14,11 +14,11 @@ from voice.wakeword_check import Debouncer
 from voice.wake_model import resolve_wake_model, wake_label
 
 
-def beep() -> None:
+def beep(freq: int = 880, ms: int = 150) -> None:
     """Short tone meaning 'I'm listening'. Windows only; skipped elsewhere."""
     try:
         import winsound
-        winsound.Beep(880, 150)
+        winsound.Beep(freq, ms)
     except Exception:
         pass
 
@@ -73,6 +73,9 @@ def load_brain(cfg: dict, apps: list[str], folders: dict[str, str]):
     return brain
 
 
+FIRST_LISTEN_SECONDS = 4.0     # how long to wait for you to speak right after "Evi"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="EVI voice prototype")
     ap.add_argument("--device", type=int, default=None, help="input device number")
@@ -87,6 +90,9 @@ def main() -> None:
     hub_url = cfg["hub"]["url"]
     max_commands = voice.get("max_commands", 3)
     end_silence = voice.get("end_silence_seconds", 1.2)
+    conv_seconds = voice.get("conversation_seconds", 8.0)       # 0 switches conversation mode off
+    settle = voice.get("conversation_settle_seconds", 0.4)      # let the speaker's echo die away
+    max_turns = voice.get("conversation_max_turns", 10)         # then back to the wake word
 
     import openwakeword
     from openwakeword.model import Model
@@ -129,29 +135,43 @@ def main() -> None:
                 wait_for_wake(wake, debounce, args.device)
                 wake.reset()                      # forget the audio that triggered us
                 beep()
-                endpointer = Endpointer(
-                    speech_db=voice["speech_threshold_dbfs"],
-                    silence_seconds=end_silence,
-                    max_seconds=voice.get("max_command_seconds", 30.0),
-                )
-                audio, reason = record_utterance(endpointer, args.device)
-                if audio.size == 0:
-                    print(f"  (heard nothing: {reason})")
-                    continue
-                if reason == "max_length":
-                    print("  (reached the maximum recording length; "
-                          "anything after that was not heard)")
-                t0 = time.monotonic()
-                text = stt.transcribe(audio)
-                print(f"  You said: {text!r}  (speech-to-text {time.monotonic() - t0:.1f} s)")
+                turns = 0
+                while True:                       # one conversation: several turns, one wake word
+                    endpointer = Endpointer(
+                        speech_db=voice["speech_threshold_dbfs"],
+                        silence_seconds=end_silence,
+                        max_seconds=voice.get("max_command_seconds", 30.0),
+                        start_timeout=FIRST_LISTEN_SECONDS if turns == 0 else conv_seconds,
+                    )
+                    audio, reason = record_utterance(endpointer, args.device)
+                    if audio.size == 0:
+                        print(f"  (heard nothing: {reason})" if turns == 0
+                              else "  (no follow-up heard: conversation over)")
+                        break
+                    if reason == "max_length":
+                        print("  (reached the maximum recording length; "
+                              "anything after that was not heard)")
+                    t0 = time.monotonic()
+                    text = stt.transcribe(audio)
+                    print(f"  You said: {text!r}  (speech-to-text {time.monotonic() - t0:.1f} s)")
 
-                turn = handle_text(text, apps, folders, max_commands, send, brain)
-                for line in turn.lines:
-                    print(f"  {line}" if line.startswith("(") else f"  EVI: {line}")
-                print(f"  (answered by {turn.source}; "
-                      f"{time.monotonic() - t0:.1f} s after speech-to-text began)\n")
-                say(turn.spoken, t0)
+                    turn = handle_text(text, apps, folders, max_commands, send, brain)
+                    for line in turn.lines:
+                        print(f"  {line}" if line.startswith("(") else f"  EVI: {line}")
+                    print(f"  (answered by {turn.source}; "
+                          f"{time.monotonic() - t0:.1f} s after speech-to-text began)\n")
+                    if turn.spoken:
+                        say(turn.spoken, t0)
+                    turns += 1
+                    if turn.ends_conversation or conv_seconds <= 0 or turns >= max_turns:
+                        break
+                    time.sleep(settle)            # the microphone was closed while we spoke
+                    beep(660, 80)                 # softer tone: still listening, no wake word needed
+                    print(f"  (listening for a follow-up for {conv_seconds:.0f} s...)")
+                if brain is not None:
+                    brain.forget()                # a new conversation starts with a clean memory
                 wake.reset()                      # ignore echo of our own voice
+                print("  (waiting for the wake word)\n")
         except KeyboardInterrupt:
             print("\nStopped.")
         except sd.PortAudioError as e:

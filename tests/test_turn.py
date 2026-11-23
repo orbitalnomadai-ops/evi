@@ -1,5 +1,8 @@
 import httpx
 
+
+# ---- conversation mode ----
+from voice.turn import is_goodbye  # noqa: E402
 from core.brain import Brain, BrainReply
 from core.llm import LLMError
 from voice.turn import NOT_UNDERSTOOD, handle_text
@@ -115,3 +118,38 @@ def test_real_brain_allows_a_matching_request():
     r = turn("what is in my documents folder", send, Brain(client, APPS, FOLDERS))
     assert send.sent == [{"action": "list_folder", "params": {"path": "~/Documents"}}]
     assert "3 items" in r.spoken
+
+
+
+def test_goodbye_phrases_end_the_conversation_without_asking_the_model():
+    for said, reply in [("Thanks.", "You're welcome."), ("thank you", "You're welcome."),
+                        ("That's all for now", "Goodbye."), ("ok bye", "Goodbye."),
+                        ("never mind", "Goodbye.")]:
+        brain = FakeBrain()
+        r = turn(said, Sender(), brain)
+        assert r.ends_conversation and r.spoken == reply and r.source == "goodbye", said
+        assert brain.asked == []
+
+
+def test_a_command_with_thanks_still_runs_and_continues():
+    send = Sender()
+    r = turn("open notepad, thanks", send, FakeBrain())
+    assert send.sent and r.source == "router" and not r.ends_conversation
+
+
+def test_long_sentences_are_not_goodbyes():
+    assert not is_goodbye("thanks to my sister I finally understood how the moon landing worked")
+    assert not is_goodbye("what is the capital of Turkey")
+    assert not is_goodbye("")
+    assert is_goodbye("Thank you.")
+
+
+def test_normal_turns_keep_the_conversation_going():
+    assert not turn("what is the capital of Turkey", Sender(), FakeBrain(BrainReply("Ankara."))).ends_conversation
+    assert not turn("open notepad", Sender(), FakeBrain()).ends_conversation
+
+
+def test_blank_transcript_ends_quietly():
+    brain = FakeBrain()
+    r = turn("   ", Sender(), brain)
+    assert r.spoken == "" and r.ends_conversation and brain.asked == []
