@@ -1,15 +1,15 @@
-"""EVI voice assistant (prototype): wake word -> listen -> transcribe -> hub -> speak."""
+"""EVI voice assistant (prototype): wake word -> listen -> transcribe -> router or brain -> hub -> speak."""
 import argparse
 import time
 
 import httpx
 import sounddevice as sd
 
-from core.auth import get_or_create_token
 from core.config import ROOT, load_config
-from voice.commands import describe, describe_spoken, parse_many
+from core.hub_client import send_to_hub
 from voice.listen import FRAME, SAMPLE_RATE, Endpointer, record_utterance
 from voice.stt import Transcriber
+from voice.turn import handle_text
 from voice.wakeword_check import Debouncer
 from voice.wake_model import resolve_wake_model, wake_label
 
@@ -35,14 +35,6 @@ def wait_for_wake(model, debounce: Debouncer, device: int | None) -> float:
                 return score
 
 
-def send_to_hub(client: httpx.Client, url: str, request: dict) -> dict:
-    token = get_or_create_token()
-    r = client.post(f"{url}/actions/request", json=request,
-                    headers={"Authorization": f"Bearer {token}"})
-    r.raise_for_status()
-    return r.json()
-
-
 def load_speaker(voice_cfg: dict):
     """Returns a Speaker, or None if speech is switched off or cannot start."""
     if not voice_cfg.get("tts_enabled", True):
@@ -57,9 +49,35 @@ def load_speaker(voice_cfg: dict):
         return None
 
 
+def load_brain(cfg: dict, apps: list[str], folders: dict[str, str]):
+    """Returns a Brain with the model loaded, or None if the model cannot be used.
+    EVI then works as before: exact commands only."""
+    llm = cfg.get("llm")
+    if not llm:
+        print("  (no [llm] section in config: exact commands only)")
+        return None
+    from core.brain import Brain
+    from core.llm import DEFAULT_URL, LLMError, OllamaClient
+    client = OllamaClient(llm["model"], llm.get("base_url", DEFAULT_URL),
+                          num_ctx=llm.get("num_ctx", 4096),
+                          temperature=llm.get("temperature", 0.2))
+    brain = Brain(client, apps, folders, cfg["voice"].get("max_commands", 3),
+                  llm.get("max_history_messages", 12))
+    t0 = time.monotonic()
+    try:
+        brain.respond("hello")        # loads the model onto the graphics card now, not mid-chat
+    except LLMError as e:
+        print(f"  (language model is off, exact commands only: {e})")
+        return None
+    print(f"  language model '{llm['model']}' ready ({time.monotonic() - t0:.1f} s)")
+    return brain
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="EVI voice prototype")
     ap.add_argument("--device", type=int, default=None, help="input device number")
+    ap.add_argument("--no-llm", action="store_true",
+                    help="exact commands only; do not use the language model")
     args = ap.parse_args()
 
     cfg = load_config()
@@ -86,6 +104,7 @@ def main() -> None:
     print("Loading speech models...")
     stt = Transcriber(voice["stt_model"], voice["language"], initial_prompt=hint)
     speaker = load_speaker(voice)
+    brain = None if args.no_llm else load_brain(cfg, apps, folders)
 
     def say(text: str, t0: float | None = None) -> None:
         """Speak. If t0 is given, report how long you waited for the voice."""
@@ -102,6 +121,9 @@ def main() -> None:
           "then speak. Ctrl+C quits.\n")
     say("EVI is ready.")
     with httpx.Client(timeout=10) as client:
+        def send(request: dict) -> dict:
+            return send_to_hub(client, hub_url, request)
+
         try:
             while True:
                 wait_for_wake(wake, debounce, args.device)
@@ -123,26 +145,12 @@ def main() -> None:
                 text = stt.transcribe(audio)
                 print(f"  You said: {text!r}  (speech-to-text {time.monotonic() - t0:.1f} s)")
 
-                requests = parse_many(text, apps, folders, max_commands)
-                if not requests:
-                    print("  EVI: I did not understand that command.\n")
-                    say("Sorry, I did not understand that.", t0)
-                    wake.reset()
-                    continue
-
-                spoken: list[str] = []
-                for request in requests:
-                    try:
-                        response = send_to_hub(client, hub_url, request)
-                    except httpx.HTTPError as e:
-                        print(f"  EVI: The hub is not reachable ({e}). "
-                              "Start it with: python -m core.run")
-                        spoken.append("The hub is not running.")
-                        break
-                    print(f"  EVI: {describe(response)}")
-                    spoken.append(describe_spoken(response, folders))
-                print(f"  (actions done {time.monotonic() - t0:.1f} s after speech-to-text began)\n")
-                say(" ".join(spoken), t0)
+                turn = handle_text(text, apps, folders, max_commands, send, brain)
+                for line in turn.lines:
+                    print(f"  {line}" if line.startswith("(") else f"  EVI: {line}")
+                print(f"  (answered by {turn.source}; "
+                      f"{time.monotonic() - t0:.1f} s after speech-to-text began)\n")
+                say(turn.spoken, t0)
                 wake.reset()                      # ignore echo of our own voice
         except KeyboardInterrupt:
             print("\nStopped.")
