@@ -72,3 +72,14 @@ def test_blocked_word_catches_forms_but_not_innocent_words():
     assert blocked_word("how much memory is free") is None
     assert blocked_word("what is the capital of Turkey") is None
     assert blocked_word("tell me about information") is None
+
+
+def test_misheard_words_are_not_mistaken_for_blocked_ones():
+    # a real transcript: "capital" heard as "copypill" must not be blocked
+    for said in ["What is the copypill of Turkey?", "what is the capital of Turkey",
+                 "tell me about the movie", "a movement of skill", "the writer and the sender",
+                 "open the installer"]:
+        assert blocked_word(said) is None, said
+    for said in ["copy my files", "he is copying it", "write a note", "move it", "send an email",
+                 "uninstall notepad", "wipe the disk"]:
+        assert blocked_word(said) is not None, said

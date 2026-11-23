@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 SYSTEM_PROMPT = (
     "You are EVI, a calm, precise personal assistant speaking aloud to your owner.\n"
     "Rules:\n"
+    "- You can also answer general-knowledge questions and chat. If a question is unclear, "
+    "ask one short question to clarify.\n"
     "- Reply in one to three short sentences of plain spoken English. No lists, no markdown, "
     "no symbols, no emoji.\n"
     "- Use a tool ONLY when the owner's request exactly matches one of your tools. Never pretend "
@@ -33,10 +35,15 @@ SYSTEM_PROMPT = (
 CANNOT = "I cannot do that yet."
 
 # If the owner's words start with one of these, no tool may run (fail closed).
-BLOCKED_STEMS = ("delet", "remov", "erase", "wipe", "format", "rename", "uninstall",
-                 "install", "kill", "shut", "reboot", "restart", "overwrit", "send",
-                 "email", "download", "upload", "move", "copy", "write", "password")
-
+# If the owner says one of these words, no tool may run (fail closed). Whole words only,
+# so a misheard "copypill" is not mistaken for "copy".
+BLOCKED_WORDS = re.compile(
+    r"delet(?:e|es|ed|ing)|remov(?:e|es|ed|ing)|eras(?:e|es|ed|ing)|wip(?:e|es|ed|ing)|"
+    r"format(?:s|ted|ting)?|renam(?:e|es|ed|ing)|(?:un)?install(?:s|ed|ing)?|"
+    r"kill(?:s|ed|ing)?|shut(?:s|ting)?|shutdown|reboot(?:s|ed|ing)?|restart(?:s|ed|ing)?|"
+    r"overwrit(?:e|es|ing)|overwrote|overwritten|send(?:s|ing)?|sent|e?mail(?:s|ed|ing)?|"
+    r"(?:down|up)load(?:s|ed|ing)?|mov(?:e|es|ed|ing)|cop(?:y|ies|ied|ying)|"
+    r"writ(?:e|es|ing)|wrote|written|passwords?")
 
 def _words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", (text or "").lower())
@@ -53,7 +60,7 @@ def _mentions(name: str, user_text: str) -> bool:
 def blocked_word(user_text: str) -> str | None:
     """The first destructive/unsupported word in what the owner said, if any."""
     for w in _words(user_text):
-        if w.startswith(BLOCKED_STEMS):
+        if BLOCKED_WORDS.fullmatch(w):
             return w
     return None
 
