@@ -12,7 +12,8 @@ later on other devices. The owner is learning professional application developme
 - **Measure before choosing.** Models, thresholds and timings were picked from numbers measured on the
   owner's laptop (see "Measured state"). Add a small measuring tool when a choice is open.
 - Say plainly what you could not test (microphone, real model, GPU) and ask the owner to run it.
-- Keep a running project log of what changed and why. If you cannot find one in the repo, ask where it lives.
+- Keep a running project log of what changed and why: `docs/PROJECT_LOG.md`, newest entry first, one entry
+  per working session (commits, measurements, the owner's decisions, what is still open).
 - The owner pastes code into PowerShell/editors by hand. Prefer whole-file replacements over scattered edits.
 - Never commit secrets. `data/` is git-ignored (token, audit database, voices, wake model, recordings).
 
@@ -72,6 +73,7 @@ python -m voice.stt_compare --reuse --languages en fr tr --detect --models small
   mode), `tts.py` (Piper), `wake_model.py`, `wake_eval.py`, `wakeword_check.py`, `stt_compare.py`,
   `mic_check.py`, `stt_check.py`, `tts_check.py`, `voice_compare.py`.
 - `docs/ROADMAP.md`: milestones, done and remaining; tick them off as they finish.
+- `docs/PROJECT_LOG.md`: what changed and why, per session.
 - `tests/`: one test file per module. `data/` is git-ignored: `hub_token.txt`, `audit.db`, `voices/`,
   `wake/evi.onnx`, `stt_samples/`.
 
@@ -107,11 +109,17 @@ python -m voice.stt_compare --reuse --languages en fr tr --detect --models small
 - Speech-to-text hint (10 English recordings, `small`): current hint 7.1% word errors, no hint 16.1%
   ("Open notepad" heard as "Oh, but not bad"), hint plus halal/haram/Turkey/Istanbul/Ankara 5.4%. The dropped
   first words ("Open", "Thanks") happen with every hint; recordings 08 and 10 already start loud, so the
-  0.32 s pre-roll in `voice/listen.py` is the likely cause (not yet tested).
+  0.32 s pre-roll in `voice/listen.py` was the cause. Pre-roll raised to 0.8 s (2026-12-14) and verified:
+  new clips start in silence and "Open ..." is complete; `small` English 8.9% on the new recordings
+  (old ones kept in `data/stt_samples/before_preroll_fix/`). In `stt_compare`, wait a moment after Enter.
 - Language detection (`--detect`, `small`, choosing among en/fr/tr): only 5/10 English recordings guessed
   English, word errors 46% (Whisper's top guesses were Yoruba, French, Turkish). `large-v3-turbo` (CPU):
   forced English 5.4% word errors but 9.2 s per sentence; with detection only 6/10 right, 30.4% errors,
   17.5 s. Per-sentence auto-detect does not work for the owner's voice, even with the biggest model.
+- Speech model per language (owner's recordings: 10 en, 6 fr, 6 tr; each with its pack's hint):
+  `small` en 7.1%, fr 9.7%, tr 20.0% (2.3 s); `large-v3-turbo` en 5.4%, fr 16.1%, tr 35.0% (9.9 s, and it
+  invented "Merci d'avoir regardé cette vidéo !"). Without hints both: fr 6.5%, tr 30.0%.
+  **Decision: `small` for all three languages; no GPU speech model for now.** Small sample (6 per language).
 - Reply starts about 4.4 to 6.3 s after the owner stops speaking: about 2.2 s end-of-speech wait, about 2.1 s
   speech-to-text, 0.5 to 1.5 s model, under 0.5 s voice synthesis.
 
@@ -158,8 +166,10 @@ python -m voice.stt_compare --reuse --languages en fr tr --detect --models small
 
 ## Next steps (in rough order; full milestone list with ticks in `docs/ROADMAP.md`)
 
-1. Run `stt_compare`; pick a speech model (maybe move Whisper to the GPU; VRAM budget: model 3.1 GB plus
-   about 1.5 GB for large-v3-turbo int8 fits in 6 GB, fp16 is tight).
+1. Agreed order (2026-12-14): dropped-first-word fix (pre-roll in `voice/listen.py`), owner reviews the
+   French and Turkish packs, multilingual step 4 (switch command, voices), religious-content rule in code.
+   Speech model stays `small` (measured); revisit the GPU only if more recordings show a bigger model helps
+   (VRAM budget: 3.1 GB language model plus about 1.5 GB for large-v3-turbo int8 fits in 6 GB).
 2. Emergency stop and PIN; spoken confirmation for MEDIUM-risk actions.
 3. Religious-content rule in code; prayer-time reminders (Phase 8).
 4. Stream spoken replies; speaker verification.

@@ -6,7 +6,10 @@ import sounddevice as sd
 
 SAMPLE_RATE = 16000
 FRAME = 1280                 # 80 ms per frame
-PRE_ROLL_FRAMES = 4          # keep 0.32 s before speech starts so the first syllable is not cut
+# Keep 0.8 s from before speech is detected. A softly spoken first word ("Open", "Thanks") can stay
+# below speech_threshold_dbfs for more than 0.3 s; with 0.32 s it was lost (2026-12-14 recordings).
+# Only sound from after the microphone opens is kept, so EVI's own beep is never included.
+PRE_ROLL_FRAMES = 10
 
 
 def frame_dbfs(frame: np.ndarray) -> float:
