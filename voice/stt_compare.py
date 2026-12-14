@@ -17,7 +17,7 @@ this is how the assistant would work, and the summary shows how often it guessed
 First run for a language: its sentences are shown one at a time. Press Enter, then say
 the sentence. Recordings are saved in data/stt_samples, so every model hears the same audio.
 Models are downloaded automatically the first time they are used.
-The vocabulary hint is English text, so it is only given to English recordings.
+Each language gets the vocabulary hint from its own pack (config/languages/<code>.toml).
 """
 import argparse
 import re
@@ -101,7 +101,7 @@ def normalize(text: str) -> list[str]:
     join words (Türkiye'nin = türkiyenin, c'est = cest)."""
     text = unicodedata.normalize("NFKD", text or "")
     text = "".join(c for c in text if unicodedata.category(c) != "Mn")   # drop accent marks
-    text = text.translate(ARABIC_FOLD).casefold()
+    text = text.translate(ARABIC_FOLD).casefold().replace("ı", "i")   # same as EVI's fold()
     text = text.replace("'", "").replace("’", "")
     return re.findall(r"[^\W_]+", text)
 
@@ -118,15 +118,15 @@ def word_errors(reference: str, heard: str) -> tuple[int, int]:
     return prev[-1], len(ref)
 
 
-def build_hint(apps, extra_words=None, no_hint: bool = False) -> str:
+def build_hint(apps, extra_words=None, no_hint: bool = False, language: str = "en") -> str:
     """The vocabulary hint Whisper reads before each clip ('' means no hint).
 
-    The base text comes from the English language pack, the same as voice/assistant.py
+    The base text comes from that language's pack, the same as voice/assistant.py
     uses, so results carry over."""
-    from core.language import default_language
+    from core.language import load_language
     if no_hint:
         return ""
-    hint = default_language().stt_hint(apps)
+    hint = load_language(language).stt_hint(apps)
     if extra_words:
         hint += " Words: " + ", ".join(extra_words) + "."
     return hint
@@ -175,10 +175,9 @@ def load_samples(languages) -> list[tuple[str, str, np.ndarray]]:
     return samples
 
 
-def evaluate(model: str, samples, hint: str, detect: bool) -> dict:
+def evaluate(model: str, samples, prompts: dict[str, str], detect: bool) -> dict:
     from voice.stt import Transcriber
-    stt = Transcriber(model, "auto", allowed_languages=LANGUAGES,
-                      prompts={"en": hint} if hint else {})
+    stt = Transcriber(model, "auto", allowed_languages=LANGUAGES, prompts=prompts)
     stt.transcribe_detail(samples[0][2], samples[0][0])      # warm-up, not counted
     per_lang: dict[str, dict] = {}
     times = []
@@ -249,12 +248,15 @@ def main() -> None:
         return
 
     apps = list(cfg["tools"]["open_app"]["allowed"].keys())
-    hint = build_hint(apps, args.hint_words, args.no_hint)
-    print(f"Hint (English recordings only): {hint!r}" if hint else "Hint: none")
+    # each language gets the hint from its own pack (config/languages/<code>.toml)
+    prompts = {lang: build_hint(apps, args.hint_words, args.no_hint, lang) for lang in args.languages}
+    prompts = {lang: hint for lang, hint in prompts.items() if hint}
+    for lang in args.languages:
+        print(f"Hint {lang}: {prompts[lang]!r}" if lang in prompts else f"Hint {lang}: none")
     results = []
     for model in args.models:
         try:
-            results.append(evaluate(model, samples, hint, args.detect))
+            results.append(evaluate(model, samples, prompts, args.detect))
         except Exception as e:
             print(f"\n== {model}\n  skipped: {e}")
     print_summary(results, args.detect)

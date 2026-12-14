@@ -2,12 +2,15 @@
 
 Adding a language means adding one file, not changing code. A pack is checked when it is
 loaded: a missing key stops EVI with a clear message instead of failing mid-conversation.
+
+All comparisons use fold(): lower case, accents removed (é = e, ş = s, ı = i), so a word
+written with or without accents, by Whisper or in a pack, still matches.
 """
 import re
 import tomllib
-from dataclasses import dataclass
+import unicodedata
+from dataclasses import dataclass, field
 from functools import lru_cache
-from pathlib import Path
 
 from core.config import ROOT
 
@@ -28,8 +31,25 @@ REQUIRED = {
 }
 
 
+def fold(text: str) -> str:
+    """Lower case without accent marks: 'Türkiye' -> 'turkiye', 'İSTANBUL' -> 'istanbul'."""
+    text = unicodedata.normalize("NFKD", text or "")
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    return text.casefold().replace("ı", "i")
+
+
+def words(text: str) -> list[str]:
+    """Folded words; anything that is not a letter or digit separates words."""
+    return re.findall(r"[^\W_]+", fold(text))
+
+
 def _any_of(phrases) -> str:
     return "|".join(re.escape(p) for p in phrases)
+
+
+def _phrase(text: str) -> str:
+    """How a goodbye phrase is compared: folded, apostrophes removed ('c'est tout' -> 'cest tout')."""
+    return " ".join(words(text.replace("'", "").replace("’", "")))
 
 
 @dataclass(frozen=True)
@@ -48,10 +68,15 @@ class LanguagePack:
     thanks_words: tuple
     blocked_words: frozenset
     replies: dict
+    verb_last: bool = False                  # Turkish: "hesap makinesini aç" (verb at the end)
+    blocked_prefixes: tuple = ()             # any word starting with one of these is blocked
+    app_names: dict = field(default_factory=dict)      # config name -> names in this language
+    folder_names: dict = field(default_factory=dict)
+    hint_item: str = "open {app}"            # one item of the Whisper hint, e.g. "{app} aç"
 
     @property
     def clause_split(self) -> re.Pattern:
-        """Splits a sentence into commands at punctuation or linking words."""
+        """Splits a (folded) sentence into commands at punctuation or linking words."""
         return re.compile(r"[,.;?!]|\b(?:" + _any_of(self.clause_words) + r")\b", re.IGNORECASE)
 
     @property
@@ -62,10 +87,31 @@ class LanguagePack:
         """A fixed sentence, with {placeholders} filled in."""
         return self.replies[key].format(**values)
 
+    def names_for_app(self, app: str) -> list[str]:
+        """Every way to say this app: the config name plus this language's names."""
+        return [app] + list(self.app_names.get(app, ()))
+
+    def names_for_folder(self, folder: str) -> list[str]:
+        return [folder] + list(self.folder_names.get(folder, ()))
+
+    def say_app(self, app: str) -> str:
+        """The name EVI says out loud: the first name in this language, else the config name."""
+        return (self.app_names.get(app) or [app])[0]
+
+    def say_folder(self, folder: str) -> str:
+        return (self.folder_names.get(folder) or [folder])[0]
+
     def stt_hint(self, apps) -> str:
         """Vocabulary hint for Whisper: 'Computer commands: open notepad, open calculator, ...'"""
-        open_list = ", ".join(f"{self.open_words[0]} {app}" for app in apps)
+        open_list = ", ".join(self.hint_item.format(app=self.say_app(app)) for app in apps)
         return self.stt_hint_template.format(open_list=open_list)
+
+    def is_blocked(self, word: str) -> bool:
+        return word in self.blocked_words or word.startswith(self.blocked_prefixes)
+
+
+def _fold_all(items) -> tuple:
+    return tuple(fold(i) for i in items)
 
 
 def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
@@ -74,18 +120,27 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
                for key in keys if key not in data.get(table, {})]
     if missing:
         raise ValueError(f"{source} is missing: {', '.join(missing)}")
-    lang, router, conv = data["language"], data["router"], data["conversation"]
+    lang, router, conv, safety = (data["language"], data["router"], data["conversation"],
+                                  data["safety"])
     if not isinstance(lang["tools_allowed"], bool):
         raise ValueError(f"{source}: tools_allowed must be true or false")
+    names = data.get("names", {})
+    blocked = [fold(w) for w in safety["blocked_words"]]
     return LanguagePack(
         code=lang["code"], name=lang["name"], whisper=lang["whisper"],
         tools_allowed=lang["tools_allowed"],
-        open_words=tuple(router["open_words"]), list_words=tuple(router["list_words"]),
-        stats_words=tuple(router["stats_words"]), system_word=router["system_word"],
-        clause_words=tuple(router["clause_words"]), stt_hint_template=router["stt_hint"],
-        goodbye_phrases=tuple(conv["goodbye_phrases"]), thanks_words=tuple(conv["thanks_words"]),
-        blocked_words=frozenset(w.lower() for w in data["safety"]["blocked_words"]),
+        open_words=_fold_all(router["open_words"]), list_words=_fold_all(router["list_words"]),
+        stats_words=_fold_all(router["stats_words"]), system_word=fold(router["system_word"]),
+        clause_words=_fold_all(router["clause_words"]), stt_hint_template=router["stt_hint"],
+        goodbye_phrases=tuple(_phrase(p) for p in conv["goodbye_phrases"]),
+        thanks_words=_fold_all(conv["thanks_words"]),
+        blocked_words=frozenset(blocked),
         replies={k: data["replies"][k] for k in REPLY_KEYS},
+        verb_last=bool(router.get("verb_last", False)),
+        blocked_prefixes=_fold_all(safety.get("blocked_prefixes", [])),
+        app_names={k: tuple(v) for k, v in names.get("apps", {}).items()},
+        folder_names={k: tuple(v) for k, v in names.get("folders", {}).items()},
+        hint_item=router.get("hint_item", router["open_words"][0] + " {app}"),
     )
 
 

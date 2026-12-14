@@ -1,21 +1,17 @@
 """Turns recognized text into action requests for the hub.
 
 The words it listens for come from a language pack (config/languages/<code>.toml);
-English is used when no pack is given.
+English is used when no pack is given. Apps and folders can be named in the pack's
+language ("calculatrice", "hesap makinesi"); the request always uses the config name.
 
 Deliberately strict: it can only produce actions that already exist, and the
 hub's permission gate still decides whether they run. Matching is fuzzy so a
 small mishearing ("starts" for "stats") does not break a command.
 """
 import difflib
-import re
 from pathlib import Path
 
-from core.language import LanguagePack, default_language
-
-
-def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower())
+from core.language import LanguagePack, default_language, fold, words as _words
 
 
 def _close(word: str, choices, cutoff: float = 0.8) -> str | None:
@@ -23,10 +19,12 @@ def _close(word: str, choices, cutoff: float = 0.8) -> str | None:
     return match[0] if match else None
 
 
-def _verb_index(words: list[str], verbs) -> int | None:
-    """Position of a command verb among the first six words, if any."""
-    for i, w in enumerate(words[:6]):
-        if _close(w, verbs):
+def _verb_index(words: list[str], verbs, from_end: bool = False) -> int | None:
+    """Position of a command verb among the first six words (or the last six), if any."""
+    positions = range(len(words) - 1, max(-1, len(words) - 7), -1) if from_end \
+        else range(min(6, len(words)))
+    for i in positions:
+        if _close(words[i], verbs):
             return i
     return None
 
@@ -34,6 +32,15 @@ def _verb_index(words: list[str], verbs) -> int | None:
 def _candidates(words: list[str]) -> list[str]:
     """Single words plus joined neighbours, so 'note pad' can match 'notepad'."""
     return words + [a + b for a, b in zip(words, words[1:])]
+
+
+def _lookup(names_for, keys) -> dict[str, str]:
+    """{spoken name without spaces: config name}, e.g. {'hesapmakinesi': 'calculator'}."""
+    table = {}
+    for key in keys:
+        for name in names_for(key):
+            table.setdefault("".join(_words(name)), key)
+    return table
 
 
 def parse(text: str, apps: list[str], folders: dict[str, str],
@@ -50,19 +57,25 @@ def parse(text: str, apps: list[str], folders: dict[str, str],
         if any(_close(w, lang.stats_words) for w in others):
             return {"action": "system_stats", "params": {}}
 
-    vi = _verb_index(words, lang.open_words)
-    if vi is not None:
-        for cand in _candidates(words[vi + 1:]):
-            app = _close(cand, apps)
-            if app:
-                return {"action": "open_app", "params": {"name": app}}
+    def rest(vi: int) -> list[str]:
+        """The words that can hold the app or folder name: after the verb (before it if verb_last)."""
+        return words[:vi] if lang.verb_last else words[vi + 1:]
 
-    vi = _verb_index(words, lang.list_words)
+    vi = _verb_index(words, lang.open_words, lang.verb_last)
     if vi is not None:
-        for cand in _candidates(words[vi + 1:]):
-            name = _close(cand, folders.keys())
-            if name:
-                return {"action": "list_folder", "params": {"path": folders[name]}}
+        app_names = _lookup(lang.names_for_app, apps)
+        for cand in _candidates(rest(vi)):
+            spoken = _close(cand, app_names)
+            if spoken:
+                return {"action": "open_app", "params": {"name": app_names[spoken]}}
+
+    vi = _verb_index(words, lang.list_words, lang.verb_last)
+    if vi is not None:
+        folder_names = _lookup(lang.names_for_folder, folders)
+        for cand in _candidates(rest(vi)):
+            spoken = _close(cand, folder_names)
+            if spoken:
+                return {"action": "list_folder", "params": {"path": folders[folder_names[spoken]]}}
 
     return None
 
@@ -72,22 +85,27 @@ def parse_many(text: str, apps: list[str], folders: dict[str, str],
     """Split a long sentence into clauses and route each one, in order.
 
     "open notepad and calculator" works: a clause with no verb of its own
-    reuses the previous clause's verb. At most `limit` commands are returned.
+    reuses its neighbour's verb (the next clause's verb when the verb comes last,
+    as in Turkish "not defterini ve hesap makinesini aç"). At most `limit` commands.
     """
     lang = lang or default_language()
-    # When a clause has no verb of its own ("... and calculator"), reuse the last one.
+    # When a clause has no verb of its own ("... and calculator"), reuse the neighbour's.
     verb_for_action = {"open_app": lang.open_words[0], "list_folder": lang.list_words[0]}
+    clauses = [c for c in lang.clause_split.split(fold(text)) if c and _words(c)]
+    if lang.verb_last:
+        clauses.reverse()                    # walk from the end, where the verbs are
     requests: list[dict] = []
     last_verb: str | None = None
-    for clause in lang.clause_split.split(text):
-        if not _words(clause):
-            continue
+    for clause in clauses:
         request = parse(clause, apps, folders, lang)
         if request is None and last_verb:
-            request = parse(f"{last_verb} {clause}", apps, folders, lang)
+            with_verb = f"{clause} {last_verb}" if lang.verb_last else f"{last_verb} {clause}"
+            request = parse(with_verb, apps, folders, lang)
         if request:
             requests.append(request)
             last_verb = verb_for_action.get(request["action"], last_verb)
+    if lang.verb_last:
+        requests.reverse()                   # back to the order they were said in
     return requests[:limit]
 
 
@@ -136,11 +154,11 @@ def describe_spoken(response: dict, folders: dict[str, str] | None = None,
     if response.get("executed"):
         r = response.get("result", {})
         if "opened" in r:
-            return lang.reply("opened", app=r["opened"])
+            return lang.reply("opened", app=lang.say_app(r["opened"]))
         if "entries" in r:
             n = len(r["entries"])
             name = _folder_name(r.get("path", ""), folders or {})
-            where = (lang.reply("in_named_folder", name=name) if name
+            where = (lang.reply("in_named_folder", name=lang.say_folder(name)) if name
                      else lang.reply("in_that_folder"))
             items = lang.reply("item_one" if n == 1 else "item_many")
             return lang.reply("folder_count", count=n, items=items, where=where)

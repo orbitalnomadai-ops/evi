@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from core.language import LanguagePack, default_language
+from core.language import LanguagePack, default_language, fold, words
 from core.llm import LLMError
 from voice.commands import describe, describe_spoken, parse_many
 
@@ -24,9 +24,8 @@ GOODBYE_MAX_WORDS = 6
 
 def is_goodbye(text: str, lang: LanguagePack | None = None) -> bool:
     lang = lang or default_language()
-    clean = re.sub(r"[^a-z ]+", " ", (text or "").lower().replace("'", ""))
-    words = clean.split()
-    return 0 < len(words) <= GOODBYE_MAX_WORDS and bool(lang.goodbye.search(" ".join(words)))
+    said = words(re.sub(r"['’]", "", text or ""))     # "that's all" -> "thats all"
+    return 0 < len(said) <= GOODBYE_MAX_WORDS and bool(lang.goodbye.search(" ".join(said)))
 
 
 @dataclass
@@ -71,7 +70,7 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
         return TurnResult(answer, printed, "router")
 
     if is_goodbye(text, lang):
-        thanked = any(w in text.lower() for w in lang.thanks_words)
+        thanked = any(w in fold(text) for w in lang.thanks_words)
         said = lang.reply("welcome" if thanked else "goodbye")
         return TurnResult(said, [said], "goodbye", True)
 

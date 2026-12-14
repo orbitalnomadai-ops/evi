@@ -16,7 +16,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from core.language import LanguagePack, default_language
+from core.language import LanguagePack, default_language, words as _words
 
 PROMPT_TEMPLATE = (
     "You are EVI, a calm, precise personal assistant speaking aloud to your owner.\n"
@@ -44,24 +44,25 @@ def system_prompt(lang: LanguagePack | None = None) -> str:
 CANNOT = default_language().reply("cannot")
 
 
-def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", (text or "").lower())
-
-
-def _mentions(name: str, user_text: str) -> bool:
-    """True if the owner's words contain this name (small mishearings allowed)."""
-    words = _words(user_text)
+def _mentions_one(name: str, words: list[str]) -> bool:
     parts = _words(name)
     return bool(parts) and all(
         p in words or difflib.get_close_matches(p, words, n=1, cutoff=0.8) for p in parts)
 
 
+def _mentions(names, user_text: str) -> bool:
+    """True if the owner's words contain one of these names (small mishearings allowed).
+    names: one name, or every way to say it ('calculator', 'calculatrice')."""
+    words = _words(user_text)
+    return any(_mentions_one(n, words) for n in ([names] if isinstance(names, str) else names))
+
+
 def blocked_word(user_text: str, lang: LanguagePack | None = None) -> str | None:
     """The first destructive/unsupported word in what the owner said, if any.
     Whole words only, so a misheard "copypill" is not mistaken for "copy"."""
-    blocked = (lang or default_language()).blocked_words
+    lang = lang or default_language()
     for w in _words(user_text):
-        if w in blocked:
+        if lang.is_blocked(w):
             return w
     return None
 
@@ -121,7 +122,7 @@ def proposals_to_requests(tool_calls, apps: list[str], folders: dict[str, str],
             app = str(args.get("name", "")).strip().lower()
             if app not in apps:
                 rejected.append(f"open_app: '{app}' is not an allowed app")
-            elif user_text is not None and not _mentions(app, user_text):
+            elif user_text is not None and not _mentions(lang.names_for_app(app), user_text):
                 rejected.append(f"open_app: '{app}' is not what was asked for")
             else:
                 req = {"action": "open_app", "params": {"name": app}}
@@ -129,7 +130,7 @@ def proposals_to_requests(tool_calls, apps: list[str], folders: dict[str, str],
             key = str(args.get("folder", "")).strip().lower()
             if key not in folders:
                 rejected.append(f"list_folder: '{key}' is not an allowed folder")
-            elif user_text is not None and not _mentions(key, user_text):
+            elif user_text is not None and not _mentions(lang.names_for_folder(key), user_text):
                 rejected.append(f"list_folder: '{key}' is not what was asked for")
             else:
                 req = {"action": "list_folder", "params": {"path": folders[key]}}

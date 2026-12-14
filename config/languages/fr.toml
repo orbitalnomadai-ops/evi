@@ -1,0 +1,61 @@
+# French language pack. DRAFT written by Claude: the owner must check every word.
+# Accents are optional everywhere (they are removed before comparing).
+# tools_allowed stays false until the owner has reviewed [safety]; until then EVI only chats in French.
+
+[language]
+code = "fr"
+name = "French"           # used in the model prompt: "plain spoken French"
+whisper = "fr"
+tools_allowed = false     # set to true only after reviewing [safety]
+
+[router]
+open_words = ["ouvre", "ouvrir", "ouvrez", "lance", "lancer", "lancez", "démarre", "démarrer"]
+list_words = ["affiche", "afficher", "affichez", "liste", "lister", "listez", "montre", "montrer", "montrez"]
+stats_words = ["statistiques", "stats", "état"]
+system_word = "système"
+clause_words = ["et ensuite", "et puis", "puis", "ensuite", "et", "aussi", "après ça"]
+hint_item = "ouvre {app}"
+stt_hint = "Commandes : {open_list}, statistiques système, affiche le dossier projet, affiche le dossier documents."
+
+[names]
+# config name = ["how you say it in French", ...]. The first one is what EVI says.
+apps.notepad = ["bloc-notes", "notepad"]
+apps.calculator = ["calculatrice"]
+apps.explorer = ["explorateur de fichiers", "explorateur"]
+folders.project = ["projet"]
+folders.documents = ["documents"]
+
+[conversation]
+goodbye_phrases = ["merci", "merci beaucoup", "c'est tout", "au revoir", "bonne nuit",
+                   "laisse tomber", "j'ai fini", "ça ira"]
+thanks_words = ["merci"]
+
+[safety]
+# Whole words that block every tool in the sentence.
+blocked_words = ["vide", "vider", "videz", "vidé", "tue", "tuer", "tuez", "passe", "passes",
+                 "mdp", "courriel", "courriels"]
+# Any word STARTING with one of these blocks every tool (covers all verb forms).
+blocked_prefixes = ["supprim", "effac", "format", "install", "désinstall", "renomm",
+                    "redémarr", "éteign", "étein", "arrêt", "envoi", "envoy", "mail",
+                    "télécharg", "déplac", "copi", "écri", "écrit", "modifi", "chang",
+                    "détrui", "remplac"]
+
+[replies]
+ready = "EVI est prêt."
+not_understood = "Désolé, je n'ai pas compris."
+welcome = "Avec plaisir."
+goodbye = "Au revoir."
+cannot = "Je ne peux pas encore faire cela."
+blocked = "Je ne peux pas faire cela."
+needs_confirmation = "Cela demande votre confirmation."
+opened = "J'ai ouvert l'application {app}."
+item_one = "élément"
+item_many = "éléments"
+in_named_folder = "dans le dossier {name}"
+in_that_folder = "dans ce dossier"
+folder_count = "{count} {items} {where}."
+stats = "Processeur {cpu} pour cent, mémoire {ram} pour cent, disque {disk} pour cent."
+done = "C'est fait."
+nothing_done = "Rien n'a été fait."
+hub_down = "Le hub ne fonctionne pas."
+llm_down = "Mon modèle de langage n'est pas disponible."

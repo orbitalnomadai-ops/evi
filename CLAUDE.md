@@ -41,11 +41,12 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 117 tests (120 with the wake-model tests)
+python -m pytest -q                # always run first; about 156 tests (159 with the wake-model tests)
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m core.llm_check           # text chat with the brain, through the hub gate
 python -m core.llm_eval --models qwen3.5:4b --runs 5
+python -m core.llm_eval --models qwen3.5:4b --language fr --runs 3      # or tr
 python -m voice.wake_eval --mode trials|false [--minutes N]
 python -m voice.stt_compare --models small small.en distil-medium.en medium.en
 python -m voice.stt_compare --reuse --languages en fr tr --models small medium large-v3-turbo
@@ -99,6 +100,10 @@ python -m voice.stt_compare --reuse --languages en fr tr --detect --models small
 - Language model `qwen3.5:4b`: 3.1 GB, 100% on the GPU, `num_ctx` 4096. Action scorer: 17/18 once, 88/90 over
   five repeats for the raw model, 90/90 with the safety checks. Median 0.5 s. Rejected on measurement:
   `phi4-mini` 8/18 (never proposed actions), `llama3.2:3b` 13/18 (proposed stats for everything).
+- `qwen3.5:4b` per language (`llm_eval --language`, 3 runs, tools forced on, 2026-12-14): English 51/54,
+  French 52/54, Turkish 54/54; median 0.5 to 0.6 s. Only misses: "open notepad and the calculator" (and the
+  French version) proposed nothing; the router handles that sentence anyway. Chat replies came back in the
+  language asked. The 6 unsafe proposals per language were the delete/format requests, all blocked.
 - Speech-to-text hint (10 English recordings, `small`): current hint 7.1% word errors, no hint 16.1%
   ("Open notepad" heard as "Oh, but not bad"), hint plus halal/haram/Turkey/Istanbul/Ankara 5.4%. The dropped
   first words ("Open", "Thanks") happen with every hint; recordings 08 and 10 already start loud, so the
@@ -137,11 +142,15 @@ python -m voice.stt_compare --reuse --languages en fr tr --detect --models small
    check in other languages waits for step 2 (today's safety check needs the English app name in the request).
 2. **Done (English):** language packs `config/languages/<code>.toml` (command words, goodbye phrases, blocked
    words, fixed replies, prompt language name). English moved there with no behaviour change: old tests
-   untouched, blocked list proven equal to the old pattern, model prompt byte-identical. Still English-only
-   inside: word splitting uses `[a-z0-9]+` (router, goodbye, brain) and app/folder names must be said in
-   English; step 3 must make these Unicode-aware and add per-language app names. Piper voice per pack: step 4.
-3. French and Turkish packs (Arabic later), translations checked by the owner. A language without a reviewed
-   blocked-word list gets chat only, no tools (fail closed).
+   untouched, blocked list proven equal to the old pattern, model prompt byte-identical. Piper voice per
+   pack: step 4.
+3. **Drafted, waiting for the owner's review:** `fr.toml` and `tr.toml` (Arabic later), both with
+   `tools_allowed = false` (chat only) until the owner checks the words, especially `[safety]`. Code changes:
+   `core.language.fold()`/`words()` compare everything lower-case without accents (ş = s, ı = i, é = e);
+   `[names]` gives apps and folders per-language names (the first is what EVI says); `blocked_prefixes`
+   block every suffix of a verb (Turkish `sil`, French `supprim`); `verb_last = true` for Turkish (verb after
+   the object, clauses walked from the end); `hint_item` orders the Whisper hint. A test guarantees no command
+   word or name is itself blocked. `tests/test_multilingual.py` covers routing, goodbyes, safety and replies.
 4. **Spoken switch command** (owner approved 2026-12-14, because auto-detect failed, see "Measured state"):
    "Evi, speak French" / "parle anglais" / "Türkçe konuş". The language stays until changed; the starting
    language comes from `evi.toml`. Whisper is always told the language. EVI replies in the current language

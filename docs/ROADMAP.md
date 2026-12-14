@@ -29,6 +29,8 @@ Last updated: 2026-11-24. Done 5, in progress 1, remaining 11.
       packs checked by the owner, reply in the right language with its own Piper voice. Languages without a
       reviewed blocked-word list get chat only, no tools.
       Done so far: step 2, the English pack (`config/languages/en.toml`, `core/language.py`), no behaviour change.
+      Step 3 drafted: `fr.toml` and `tr.toml` with tools off, waiting for the owner's review; the model scored
+      French 52/54 and Turkish 54/54. Still to do: owner review, then step 4 (switch command, voices).
 - [ ] 8. **Emergency stop, PIN, spoken confirmation** for MEDIUM-risk actions (M).
 - [ ] 9. **Religious-content rule in code**: keyword detection plus verified-sources module; otherwise
       "I do not know" (M).

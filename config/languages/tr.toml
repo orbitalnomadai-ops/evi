@@ -1,0 +1,62 @@
+# Turkish language pack. DRAFT written by Claude: the owner must check every word.
+# Accents are optional everywhere (they are removed before comparing: ş = s, ı = i, ğ = g).
+# tools_allowed stays false until the owner has reviewed [safety]; until then EVI only chats in Turkish.
+
+[language]
+code = "tr"
+name = "Turkish"          # used in the model prompt: "plain spoken Turkish"
+whisper = "tr"
+tools_allowed = false     # set to true only after reviewing [safety]
+
+[router]
+verb_last = true          # "hesap makinesini aç": the verb comes after the app or folder
+open_words = ["aç", "açın", "açar", "başlat", "başlatın", "çalıştır"]
+list_words = ["listele", "listeleyin", "göster", "gösterin"]
+stats_words = ["istatistik", "istatistikleri", "istatistiklerini", "durum", "durumu", "durumunu"]
+system_word = "sistem"
+clause_words = ["ve sonra", "sonra", "ve", "ayrıca"]
+hint_item = "{app} aç"
+stt_hint = "Bilgisayar komutları: {open_list}, sistem istatistikleri, proje klasörünü listele, belgeler klasörünü listele."
+
+[names]
+# config name = ["how you say it in Turkish", ...]. The first one is what EVI says.
+apps.notepad = ["not defteri", "notepad"]
+apps.calculator = ["hesap makinesi"]
+apps.explorer = ["dosya gezgini", "gezgin"]
+folders.project = ["proje"]
+folders.documents = ["belgeler"]
+
+[conversation]
+goodbye_phrases = ["teşekkürler", "teşekkür ederim", "sağ ol", "sağol", "eyvallah", "hoşça kal",
+                   "görüşürüz", "güle güle", "şimdilik bu kadar", "tamam bu kadar", "hepsi bu",
+                   "boş ver"]
+thanks_words = ["teşekkür", "sağ ol", "sağol", "eyvallah"]
+
+[safety]
+# Whole words that block every tool in the sentence (short words that would match too much as a prefix).
+blocked_words = ["kur", "kurun", "kurar", "kurdu", "kurmak", "kurulum", "yaz", "yazın", "yazdı",
+                 "yazmak", "yeniden", "posta"]
+# Any word STARTING with one of these blocks every tool (covers every suffix: sil, silin, sildi, ...).
+blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gönder", "kopyala",
+                    "taşı", "adlandır", "kapat", "indir", "yazdır", "şifre", "parola", "mail",
+                    "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
+
+[replies]
+ready = "EVI hazır."
+not_understood = "Üzgünüm, bunu anlamadım."
+welcome = "Rica ederim."
+goodbye = "Hoşça kal."
+cannot = "Bunu henüz yapamam."
+blocked = "Bunu yapamam."
+needs_confirmation = "Bunun için onayınız gerekiyor."
+opened = "{app} açıldı."
+item_one = "öğe"
+item_many = "öğe"
+in_named_folder = "{name} klasöründe"
+in_that_folder = "Bu klasörde"
+folder_count = "{where} {count} {items} var."
+stats = "İşlemci yüzde {cpu}, bellek yüzde {ram}, disk yüzde {disk}."
+done = "Tamam, yapıldı."
+nothing_done = "Hiçbir şey yapılmadı."
+hub_down = "Hub çalışmıyor."
+llm_down = "Dil modelim şu anda kullanılamıyor."
