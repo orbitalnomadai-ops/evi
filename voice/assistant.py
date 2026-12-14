@@ -1,6 +1,7 @@
 """EVI voice assistant (prototype): wake word -> listen -> transcribe -> router or brain -> hub -> speak."""
 import argparse
 import time
+from collections import deque
 
 import httpx
 import numpy as np
@@ -44,20 +45,27 @@ def beep(freq: int = 880, ms: int = 150) -> None:
         pass
 
 
+WAKE_KEEP_FRAMES = 32           # 2.6 s of sound before a wake-up, kept to explain false wake-ups
+
+
 def wait_for_wake(model, debounce: Debouncer, device: int | None,
-                  noise: NoiseFloor | None = None) -> float:
-    """Block until the wake word is heard. Returns the detection score.
+                  noise: NoiseFloor | None = None) -> tuple[float, np.ndarray]:
+    """Block until the wake word is heard.
+    Returns (detection score, the last 2.6 s of sound: what triggered it).
     noise: kept up to date with the room's background while waiting."""
+    recent: deque = deque(maxlen=WAKE_KEEP_FRAMES)
     with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="int16",
                         blocksize=FRAME, device=device) as stream:
         while True:
             audio, _ = stream.read(FRAME)
+            frame = audio.ravel()
+            recent.append(frame.copy())
             if noise is not None:
-                noise.add(frame_dbfs(audio.ravel()))
-            scores = model.predict(audio.ravel())
+                noise.add(frame_dbfs(frame))
+            scores = model.predict(frame)
             score = max(scores.values()) if scores else 0.0
             if debounce.check(score, time.monotonic()):
-                return score
+                return score, np.concatenate(recent)
 
 
 def load_speaker(voice_cfg: dict, voice_name: str | None = None):
@@ -124,7 +132,8 @@ def main() -> None:
     ap.add_argument("--no-llm", action="store_true",
                     help="exact commands only; do not use the language model")
     ap.add_argument("--save-empty", action="store_true",
-                    help="save recordings with no words, or with ignored made-up words, to data/wake_debug/")
+                    help="save recordings with no words or ignored made-up words, and the sound that woke "
+                         "EVI then, to data/wake_debug/")
     args = ap.parse_args()
 
     cfg = load_config()
@@ -186,9 +195,17 @@ def main() -> None:
         def send(request: dict) -> dict:
             return send_to_hub(client, hub_url, request)
 
+        def save_debug(kind: str, audio, stamp: str) -> None:
+            """--save-empty: keep a recording in data/wake_debug/ (git-ignored) to listen to."""
+            if args.save_empty and audio.size:
+                path = ROOT / "data" / "wake_debug" / f"{kind}_{stamp}.wav"
+                save_wav(path, audio, SAMPLE_RATE)
+                print(f"  (saved {path.relative_to(ROOT)})")
+
         try:
             while True:
-                score = wait_for_wake(wake, debounce, args.device, noise)
+                score, trigger = wait_for_wake(wake, debounce, args.device, noise)
+                stamp = time.strftime("%Y%m%d_%H%M%S")    # names this wake-up's debug files
                 wake.reset()                      # forget the audio that triggered us
                 print(f"  (wake word heard at {time.strftime('%H:%M:%S')}, score {score:.2f})")
                 beep()
@@ -208,6 +225,8 @@ def main() -> None:
                     if audio.size == 0:
                         print(f"  (heard nothing: {reason})" if turns == 0
                               else "  (no follow-up heard: conversation over)")
+                        if turns == 0:            # probably a false wake-up: keep what caused it
+                            save_debug("wake", trigger, stamp)
                         break
                     if reason == "max_length":
                         print("  (reached the maximum recording length; "
@@ -219,19 +238,16 @@ def main() -> None:
                         print(f"  (recorded {audio.size / SAMPLE_RATE:.1f} s, loudest "
                               f"{loudest_dbfs(audio):.0f} dBFS, speech starts at "
                               f"{endpointer.speech_db:.0f} dBFS; Whisper found no words)")
-                        if args.save_empty:
-                            path = (ROOT / "data" / "wake_debug"
-                                    / f"empty_{time.strftime('%Y%m%d_%H%M%S')}.wav")
-                            save_wav(path, audio, SAMPLE_RATE)
-                            print(f"  (saved {path.relative_to(ROOT)})")
+                        save_debug("empty", audio, stamp)
+                        if turns == 0:
+                            save_debug("wake", trigger, stamp)
 
                     turn = handle_text(text, apps, folders, max_commands, send, brain, lang,
                                        packs)
-                    if turn.source == "ignored" and args.save_empty:
-                        path = (ROOT / "data" / "wake_debug"
-                                / f"ignored_{time.strftime('%Y%m%d_%H%M%S')}.wav")
-                        save_wav(path, audio, SAMPLE_RATE)
-                        print(f"  (saved {path.relative_to(ROOT)})")
+                    if turn.source == "ignored":
+                        save_debug("ignored", audio, stamp)
+                        if turns == 0:
+                            save_debug("wake", trigger, stamp)
                     for line in turn.lines:
                         print(f"  {line}" if line.startswith("(") else f"  EVI: {line}")
                     print(f"  (answered by {turn.source}; "

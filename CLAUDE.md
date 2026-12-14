@@ -45,7 +45,7 @@ Phase 4 language model; Phase 6 Android.
 python -m pytest -q                # always run first; about 239 tests (242 with the wake-model tests)
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
-python -m voice.assistant --save-empty   # keep wake-ups with no words in data/wake_debug/
+python -m voice.assistant --save-empty   # keep empty or ignored turns, and the sound that woke EVI, in data/wake_debug/
 python -m core.llm_check           # text chat with the brain, through the hub gate
 python -m core.llm_eval --models qwen3.5:4b --runs 5
 python -m core.llm_eval --models qwen3.5:4b --language fr --runs 3      # or tr

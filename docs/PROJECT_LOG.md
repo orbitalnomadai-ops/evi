@@ -120,6 +120,15 @@ model, source "ignored", conversation ends. `--save-empty` also saves ignored re
 rule (any 5 hint words in a row) was dropped: it would block "open notepad, open calculator, open
 explorer". 239 tests (the real fabrications and 18 real sentences in `tests/test_language.py`).
 
+**EVI waking up by itself.** The copy that kept running was started at 13:37 (before the beep and noise
+fixes). Wake-ups nobody asked for: 14:39, 17:45, 17:53, 18:02 (twice), 18:21, 20:12, scores 0.73 to
+0.94. A lenient speech filter found no speech after 5 of the 7 beeps, and Whisper without its filter
+heard only "You" or "Thank you for watching!": the wake word fired on room sounds, not on someone
+talking to EVI. Raising `wake_threshold` to 0.8 would not help much (most scores were above 0.8).
+The sound that caused a wake-up was never saved, so `wait_for_wake` now keeps the last 2.6 s and
+`--save-empty` saves it as `wake_<time>.wav` when the wake-up led to nothing. Proposed next: turn on
+openWakeWord's speech filter (`wake_vad_threshold`) after measuring it with `wake_eval`.
+
 **Open.**
 - Owner reviews `fr.toml` and `tr.toml`, then sets `tools_allowed = true`.
 - Try the new switch rule with the microphone ("Evi, parle turc", "İngilizce konuş", "English!").
