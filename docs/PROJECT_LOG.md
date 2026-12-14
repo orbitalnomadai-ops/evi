@@ -37,8 +37,30 @@ Entries before 2026-12-14 were rebuilt from the git history.
 - Suggested order agreed: commit, project log, dropped-first-word fix, owner reviews the packs, step 4
   (switch command and voices), religious-content rule in code, then the rest of the roadmap.
 
+**Multilingual step 4 built (spoken language switch), not yet tried with the microphone.**
+- Each pack has `[switch]` phrases ("speak French", "parle anglais", "Türkçe konuş", ...) and a `switched`
+  reply; phrases from every pack are checked because Whisper is still in the old language when the switch is
+  said; only sentences of at most 6 words count.
+- The assistant loads every pack and one voice per language at start, so switching is instant; it changes
+  Whisper's language and hint, the model's reply language and the voice, then answers in the new voice.
+- Voices: `fr_FR-tom-medium` and `tr_TR-dfki-medium` (Piper has no other Turkish voice), 63 MB each;
+  `voice_compare --language fr|tr` lets the owner hear them first. Missing voices fall back to the
+  English voice with a message.
+- 177 tests pass (`tests/test_switch.py` new).
+- Voices downloaded (owner's yes): `fr_FR-tom-medium`, `fr_FR-gilles-low`, `tr_TR-dfki-medium`. The owner
+  listened and kept Tom for French (Gilles drops French nasal sounds: "Missing phoneme" warnings).
+- **First microphone test:** "AV, speak French" switched correctly (Tom's voice, French replies, goodbye
+  "Merci, c'est bon pour l'instant" worked). Failed: "Speak Fange", "Par le turc", "Et vie par le turc",
+  "Et vous parlez du turc", "Parle à Mangle", "English recognition". Whisper hears the language NAME but
+  mangles the verb. **Changed the rule:** a language name (start of a word) plus a speaking verb anywhere
+  in a sentence of at most 6 words, even split ("par le" = "parle"); or the name alone in at most 3 words.
+  All the real transcripts are now tests; only a misheard name ("Fange", "Mangle") still fails. 191 tests.
+- While a switch failed, the model answered "Je ne parle pas le turc", which is untrue. Possible fix: one
+  prompt line telling the model how switching works (would change the measured prompt; not done).
+
 **Open.**
 - Owner reviews `fr.toml` and `tr.toml`, then sets `tools_allowed = true`.
+- Try the new switch rule with the microphone ("Evi, parle turc", "İngilizce konuş", "English!").
 - First word sometimes dropped ("Open", "Thanks"). Cause: the recorder starts at the first frame above
   -35 dB and kept only 0.32 s before it; recording 08 begins at -41 dB, i.e. already mid-word. Fix made:
   `PRE_ROLL_FRAMES` 4 to 10 (0.8 s) in `voice/listen.py`. Old English clips kept in

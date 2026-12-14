@@ -19,7 +19,10 @@ LANGUAGE_DIR = ROOT / "config" / "languages"
 REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocked",
               "needs_confirmation", "opened", "item_one", "item_many", "in_named_folder",
               "in_that_folder", "folder_count", "stats", "done", "nothing_done",
-              "hub_down", "llm_down")
+              "hub_down", "llm_down", "switched")
+
+SWITCH_MAX_WORDS = 6     # "Evi, speak French" is short; a longer sentence is a question, not a switch
+SWITCH_NAME_ONLY_WORDS = 3   # "English!" or "Français, Evi" switches even without a verb
 
 REQUIRED = {
     "language": ("code", "name", "whisper", "tools_allowed"),
@@ -73,6 +76,9 @@ class LanguagePack:
     app_names: dict = field(default_factory=dict)      # config name -> names in this language
     folder_names: dict = field(default_factory=dict)
     hint_item: str = "open {app}"            # one item of the Whisper hint, e.g. "{app} aç"
+    tts_voice: str | None = None             # Piper voice; None = [voice] tts_voice in evi.toml
+    switch_verbs: tuple = ()                 # "speak", "parle", "konuş" ...
+    switch_names: dict = field(default_factory=dict)     # target code -> language names
 
     @property
     def clause_split(self) -> re.Pattern:
@@ -141,7 +147,34 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
         app_names={k: tuple(v) for k, v in names.get("apps", {}).items()},
         folder_names={k: tuple(v) for k, v in names.get("folders", {}).items()},
         hint_item=router.get("hint_item", router["open_words"][0] + " {app}"),
+        tts_voice=lang.get("tts_voice"),
+        switch_verbs=_fold_all(data.get("switch", {}).get("verbs", [])),
+        switch_names={code: _fold_all(names_) for code, names_ in data.get("switch", {}).items()
+                      if code != "verbs"},
     )
+
+
+def find_switch(text: str, packs) -> str | None:
+    """The language code a switch command asks for ("Evi, parle turc" -> "tr"), or None.
+
+    Whisper usually hears the language NAME right but mangles the words around it
+    ("parle turc" -> "Par le turc"), so a switch is: a language name (at the start of a word,
+    so "İngilizceye" counts) plus a speaking verb anywhere in the sentence, even split in two
+    ("par le" = "parle"); or a name alone in a sentence of at most 3 words ("English!").
+    Every pack is checked, because Whisper is still set to the old language. Only short
+    sentences count, so "how do you say bread when you speak French to a baker" is a question."""
+    said = words(text)                           # "l'anglais" -> "l", "anglais"
+    if not 0 < len(said) <= SWITCH_MAX_WORDS:
+        return None
+    joined = "".join(said)                       # "par le turc" -> "parleturc"
+    for pack in packs:
+        has_verb = any(v in joined for v in pack.switch_verbs)
+        if not (has_verb or len(said) <= SWITCH_NAME_ONLY_WORDS):
+            continue
+        for code, names in pack.switch_names.items():
+            if any(w.startswith(n) for w in said for n in names):
+                return code
+    return None
 
 
 @lru_cache(maxsize=None)

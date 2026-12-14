@@ -28,7 +28,8 @@ Last updated: 2026-12-14. Done 6, in progress 1, remaining 10.
       reviewed blocked-word list get chat only, no tools.
       Done so far: step 2, the English pack (`config/languages/en.toml`, `core/language.py`), no behaviour change.
       Step 3 drafted: `fr.toml` and `tr.toml` with tools off, waiting for the owner's review; the model scored
-      French 52/54 and Turkish 54/54. Still to do: owner review, then step 4 (switch command, voices).
+      French 52/54 and Turkish 54/54. Step 4 built: spoken switch command, one voice per language.
+      Still to do: owner review of the packs, download and hear the voices, try it with the microphone.
 
 ## Remaining
 

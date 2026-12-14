@@ -6,7 +6,7 @@ import httpx
 import sounddevice as sd
 
 from core.config import ROOT, load_config
-from core.language import load_language
+from core.language import available_languages, load_language
 from core.hub_client import send_to_hub
 from voice.listen import FRAME, SAMPLE_RATE, Endpointer, record_utterance
 from voice.stt import Transcriber
@@ -36,18 +36,35 @@ def wait_for_wake(model, debounce: Debouncer, device: int | None) -> float:
                 return score
 
 
-def load_speaker(voice_cfg: dict):
-    """Returns a Speaker, or None if speech is switched off or cannot start."""
+def load_speaker(voice_cfg: dict, voice_name: str | None = None):
+    """Returns a Speaker, or None if speech is switched off or cannot start.
+    voice_name: a Piper voice; None uses [voice] tts_voice from evi.toml."""
     if not voice_cfg.get("tts_enabled", True):
         return None
     from voice.tts import Speaker
     voice_dir = ROOT / voice_cfg.get("tts_voice_dir", "data/voices")
     try:
-        return Speaker(voice_dir, voice_cfg.get("tts_voice", "en_US-lessac-medium"),
+        return Speaker(voice_dir, voice_name or voice_cfg.get("tts_voice", "en_US-lessac-medium"),
                        voice_cfg.get("tts_length_scale", 1.0))
     except Exception as e:  # keep working as a text assistant
         print(f"  (spoken replies are off: {e})")
         return None
+
+
+def load_speakers(voice_cfg: dict, packs: dict) -> dict:
+    """One Speaker per language, loaded at start so switching is instant.
+    A language whose own voice is missing uses the default voice, with a message saying so."""
+    default = load_speaker(voice_cfg)
+    speakers = {}
+    for code, pack in packs.items():
+        if not pack.tts_voice:
+            speakers[code] = default
+            continue
+        speaker = load_speaker(voice_cfg, pack.tts_voice)
+        if speaker is None and default is not None:
+            print(f"  ({pack.name} uses the default voice until '{pack.tts_voice}' is downloaded)")
+        speakers[code] = speaker or default
+    return speakers
 
 
 def load_brain(cfg: dict, apps: list[str], folders: dict[str, str], lang=None):
@@ -106,15 +123,24 @@ def main() -> None:
     wake = Model(**wake_args)
     debounce = Debouncer(voice["wake_threshold"])
 
-    lang = load_language(voice["language"])       # config/languages/<code>.toml
-    print(f"Language: {lang.name}" + ("" if lang.tools_allowed else " (chat only, no tools)"))
+    # Every pack in config/languages; "Evi, parle français" switches between them.
+    packs = {code: load_language(code) for code in available_languages()}
+    lang = packs[voice["language"]]               # the language EVI starts in
+
+    def show_language() -> None:
+        print(f"Language: {lang.name}" + ("" if lang.tools_allowed else " (chat only, no tools)"))
+
+    show_language()
     print("Loading speech models...")
-    stt = Transcriber(voice["stt_model"], lang.whisper, initial_prompt=lang.stt_hint(apps))
-    speaker = load_speaker(voice)
+    # Whisper is always told the language; each language gets its own pack's hint.
+    stt = Transcriber(voice["stt_model"], lang.whisper,
+                      prompts={p.whisper: p.stt_hint(apps) for p in packs.values()})
+    speakers = load_speakers(voice, packs)
     brain = None if args.no_llm else load_brain(cfg, apps, folders, lang)
 
     def say(text: str, t0: float | None = None) -> None:
-        """Speak. If t0 is given, report how long you waited for the voice."""
+        """Speak in the current language's voice. If t0 is given, report the wait."""
+        speaker = speakers.get(lang.code)
         if speaker is None:
             return
         audio, rate, synth = speaker.synthesize(text)
@@ -153,14 +179,20 @@ def main() -> None:
                         print("  (reached the maximum recording length; "
                               "anything after that was not heard)")
                     t0 = time.monotonic()
-                    text = stt.transcribe(audio)
+                    text = stt.transcribe_detail(audio, lang.whisper)[0]
                     print(f"  You said: {text!r}  (speech-to-text {time.monotonic() - t0:.1f} s)")
 
-                    turn = handle_text(text, apps, folders, max_commands, send, brain, lang)
+                    turn = handle_text(text, apps, folders, max_commands, send, brain, lang,
+                                       packs)
                     for line in turn.lines:
                         print(f"  {line}" if line.startswith("(") else f"  EVI: {line}")
                     print(f"  (answered by {turn.source}; "
                           f"{time.monotonic() - t0:.1f} s after speech-to-text began)\n")
+                    if turn.switch_to:            # before speaking: the reply is in the new voice
+                        lang = packs[turn.switch_to]
+                        if brain is not None:
+                            brain.lang = lang     # the model now replies in this language
+                        show_language()
                     if turn.spoken:
                         say(turn.spoken, t0)
                     turns += 1

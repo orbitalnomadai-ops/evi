@@ -7,6 +7,7 @@ code = "tr"
 name = "Turkish"          # used in the model prompt: "plain spoken Turkish"
 whisper = "tr"
 tools_allowed = false     # set to true only after reviewing [safety]
+tts_voice = "tr_TR-dfki-medium"  # Piper voice for Turkish (data/voices)
 
 [router]
 verb_last = true          # "hesap makinesini aç": the verb comes after the app or folder
@@ -60,3 +61,12 @@ done = "Tamam, yapıldı."
 nothing_done = "Hiçbir şey yapılmadı."
 hub_down = "Hub çalışmıyor."
 llm_down = "Dil modelim şu anda kullanılamıyor."
+switched = "Tamam, artık Türkçe konuşuyorum."
+
+[switch]
+# How you switch language in Turkish: a language name plus a verb in a short sentence
+# ("Türkçe konuş", "İngilizceye geç"), or just the name. Names match the start of a word.
+verbs = ["konuş", "geç"]
+en = ["ingilizce", "english"]
+fr = ["fransızca"]
+tr = ["türkçe"]

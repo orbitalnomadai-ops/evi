@@ -42,7 +42,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 156 tests (159 with the wake-model tests)
+python -m pytest -q                # always run first; about 191 tests (194 with the wake-model tests)
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m core.llm_check           # text chat with the brain, through the hub gate
@@ -52,6 +52,7 @@ python -m voice.wake_eval --mode trials|false [--minutes N]
 python -m voice.stt_compare --models small small.en distil-medium.en medium.en
 python -m voice.stt_compare --reuse --languages en fr tr --models small medium large-v3-turbo
 python -m voice.stt_compare --reuse --languages en fr tr --detect --models small medium large-v3-turbo
+python -m voice.voice_compare --language fr      # hear candidate voices (en, fr, tr); downloads missing ones
 ```
 
 ## Layout
@@ -131,6 +132,8 @@ python -m voice.stt_compare --reuse --languages en fr tr --detect --models small
   conversation ends. Config keys (optional): `conversation_seconds`, `conversation_settle_seconds`,
   `conversation_max_turns`.
 - The microphone is closed while EVI speaks (half-duplex, no barge-in).
+- Language: starts in `[voice] language`; "Evi, speak French" / "parle anglais" / "Türkçe konuş" switches
+  (until changed or EVI restarts). Each language has its own Whisper hint, reply language and voice.
 
 ## Known limitations
 
@@ -163,6 +166,15 @@ python -m voice.stt_compare --reuse --languages en fr tr --detect --models small
    "Evi, speak French" / "parle anglais" / "Türkçe konuş". The language stays until changed; the starting
    language comes from `evi.toml`. Whisper is always told the language. EVI replies in the current language
    with that language's Piper voice.
+   **Built (2026-12-14), tried once with the microphone:** `[switch]` in each pack has `verbs` and, per
+   target code, language names. `core.language.find_switch()` (every pack checked; at most 6 words): a name
+   at the start of a word plus a verb anywhere, even split by Whisper ("par le turc"), or a name alone in at
+   most 3 words. Exact phrases failed in the first test because Whisper mangles the verb but keeps the name.
+   `handle_text(..., languages=packs)` checks it first and returns `switch_to`; the assistant then changes
+   Whisper's language and hint, `brain.lang` and the voice before speaking the `switched` reply. `tts_voice`
+   per pack (English keeps `[voice] tts_voice`); a missing voice falls back to the default with a message.
+   Voices (owner listened): `fr_FR-tom-medium` (Gilles drops nasal sounds), `tr_TR-dfki-medium` (Piper's
+   only Turkish voice). `tests/test_switch.py` holds the real transcripts.
 
 ## Next steps (in rough order; full milestone list with ticks in `docs/ROADMAP.md`)
 

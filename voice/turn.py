@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from core.language import LanguagePack, default_language, fold, words
+from core.language import LanguagePack, default_language, find_switch, fold, words
 from core.llm import LLMError
 from voice.commands import describe, describe_spoken, parse_many
 
@@ -32,8 +32,9 @@ def is_goodbye(text: str, lang: LanguagePack | None = None) -> bool:
 class TurnResult:
     spoken: str
     lines: list[str] = field(default_factory=list)   # what to print; "(...)" = side note
-    source: str = "none"                              # "router", "brain", "goodbye" or "none"
-    ends_conversation: bool = False                   # True: go back to waiting for the wake word
+    source: str = "none"                    # "router", "brain", "goodbye", "switch" or "none"
+    ends_conversation: bool = False         # True: go back to waiting for the wake word
+    switch_to: str | None = None            # a language code: the caller switches language
 
 
 def run_requests(requests: list[dict], folders: dict[str, str], send,
@@ -55,10 +56,19 @@ def run_requests(requests: list[dict], folders: dict[str, str], send,
 
 
 def handle_text(text: str, apps: list[str], folders: dict[str, str], max_commands: int,
-                send, brain=None, lang: LanguagePack | None = None) -> TurnResult:
+                send, brain=None, lang: LanguagePack | None = None,
+                languages: dict[str, LanguagePack] | None = None) -> TurnResult:
+    """languages: every pack EVI can switch to ({"en": ..., "fr": ...}); None = no switching."""
     lang = lang or default_language()
     if not (text or "").strip():                     # silence or noise: nothing to answer
         return TurnResult("", ["(I could not make out any words)"], "none", True)
+
+    if languages:                                    # "Evi, parle français": checked first
+        target = find_switch(text, languages.values())
+        if target in languages:
+            said = languages[target].reply("switched")
+            return TurnResult(said, [said, f"(language: {languages[target].name})"], "switch",
+                              switch_to=target)
 
     # A language whose blocked words are not reviewed yet runs no tools (fail closed).
     requests = parse_many(text, apps, folders, max_commands, lang) if lang.tools_allowed else []

@@ -9,6 +9,7 @@ code = "en"
 name = "English"          # used in the model prompt: "plain spoken English"
 whisper = "en"            # language code given to Whisper
 tools_allowed = true      # true only after the owner has reviewed [safety] blocked_words
+# tts_voice: not set, so the voice comes from [voice] tts_voice in evi.toml
 
 [router]
 # The fast keyword router. The first word of open_words and list_words is also used when a
@@ -77,3 +78,13 @@ done = "Done."
 nothing_done = "Nothing was done."
 hub_down = "The hub is not running."
 llm_down = "My language model is not available."
+switched = "I will speak English now."
+
+[switch]
+# How you switch EVI to another language: a language name plus a speaking verb in a short
+# sentence ("speak French", "Evi, switch to Turkish"), or just the name ("French!").
+# Names are matched at the start of a word; a verb may be split by Whisper ("par le" = "parle").
+verbs = ["speak", "switch", "change", "talk"]
+en = ["english"]
+fr = ["french"]
+tr = ["turkish"]

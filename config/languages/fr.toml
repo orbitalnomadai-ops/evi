@@ -7,6 +7,7 @@ code = "fr"
 name = "French"           # used in the model prompt: "plain spoken French"
 whisper = "fr"
 tools_allowed = false     # set to true only after reviewing [safety]
+tts_voice = "fr_FR-tom-medium"   # Piper voice for French (data/voices)
 
 [router]
 open_words = ["ouvre", "ouvrir", "ouvrez", "lance", "lancer", "lancez", "démarre", "démarrer"]
@@ -59,3 +60,12 @@ done = "C'est fait."
 nothing_done = "Rien n'a été fait."
 hub_down = "Le hub ne fonctionne pas."
 llm_down = "Mon modèle de langage n'est pas disponible."
+switched = "D'accord, je parle français maintenant."
+
+[switch]
+# How you switch language in French: a language name plus a verb in a short sentence
+# ("parle turc"), or just the name ("Anglais !"). Whisper sometimes splits "parle" into "par le".
+verbs = ["parle", "parlez", "parler", "passe", "passez", "passer"]
+en = ["anglais", "english"]
+fr = ["français"]
+tr = ["turc", "turque"]
