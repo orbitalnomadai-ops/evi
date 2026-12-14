@@ -85,6 +85,24 @@ the latter 6.8 s to transcribe). Then 14 wake-ups in a row that ended with no wo
 assistant now prints the wake time and score, and for an empty result the recording length and its
 loudest frame; `--save-empty` keeps those recordings in `data/wake_debug/` to listen to. 205 tests.
 
+**Empty turns explained and fixed (owner approved adapting to noise).** Run with `--save-empty`:
+both empty turns were follow-ups, not false wake-ups (wake scores 0.70, 0.76, 0.91). Two causes:
+1. The room was about 20 dB louder than in the earlier recordings: background -37 dBFS with most
+   frames at -30 (fan-like, 300 to 3000 Hz), above `speech_threshold_dbfs = -35`, so noise counted as
+   speech for about 8 s. Earlier recordings: background -48 to -59 dBFS.
+2. The loud spike in both (-12/-14 dBFS, 2 frames) is 660 Hz: EVI's own follow-up beep, recorded
+   0.6 to 1 s after the microphone opened because `winsound.Beep` returned before the sound played.
+Changes: `NoiseFloor` in `voice/listen.py` (10th percentile of the last 30 s, fed while waiting for
+the wake word and while recording); the speech threshold is max(config, background + 10 dB), capped
+at -20. Speech must be loud for 3 frames in a row (240 ms) to start a recording; the owner's speech
+starts with at least 15. The beep is played with sounddevice and waited for, like EVI's voice.
+New `[voice]` keys `noise_margin_db = 10.0`, `speech_start_frames = 3`. Margin chosen on the saved
+noise: 6 dB still let 36 noise frames through, 8 to 12 dB only the beep.
+Replayed: 21/22 speech recordings identical (start at most 2 frames later, inside the pre-roll);
+fr_01 now ignores a one-frame click before the speech. Both noisy follow-ups now end as "no speech".
+Not covered: the first second after EVI starts (no background heard yet, the threshold is -35).
+Not tried with the microphone yet. 211 tests.
+
 **Open.**
 - Owner reviews `fr.toml` and `tr.toml`, then sets `tools_allowed = true`.
 - Try the new switch rule with the microphone ("Evi, parle turc", "İngilizce konuş", "English!").

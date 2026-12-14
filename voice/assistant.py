@@ -3,12 +3,14 @@ import argparse
 import time
 
 import httpx
+import numpy as np
 import sounddevice as sd
 
 from core.config import ROOT, load_config
 from core.language import available_languages, load_language
 from core.hub_client import send_to_hub
-from voice.listen import FRAME, SAMPLE_RATE, Endpointer, loudest_dbfs, record_utterance
+from voice.listen import (FRAME, SAMPLE_RATE, Endpointer, NoiseFloor, frame_dbfs, loudest_dbfs,
+                          record_utterance)
 from voice.mic_check import save_wav
 from voice.stt import Transcriber
 from voice.turn import handle_text
@@ -16,21 +18,42 @@ from voice.wakeword_check import Debouncer
 from voice.wake_model import resolve_wake_model, wake_label
 
 
+BEEP_RATE = 16000
+
+
+def beep_tone(freq: int = 880, ms: int = 150, rate: int = BEEP_RATE) -> np.ndarray:
+    """A short sine tone with 10 ms fade in and out (no click), as 16-bit samples."""
+    n = int(rate * ms / 1000)
+    tone = 0.3 * np.sin(2 * np.pi * freq * np.arange(n) / rate)
+    fade = min(n // 2, int(rate * 0.01))
+    if fade:
+        ramp = np.linspace(0.0, 1.0, fade)
+        tone[:fade] *= ramp
+        tone[-fade:] *= ramp[::-1]
+    return (tone * 32767).astype(np.int16)
+
+
 def beep(freq: int = 880, ms: int = 150) -> None:
-    """Short tone meaning 'I'm listening'. Windows only; skipped elsewhere."""
+    """Short tone meaning 'I'm listening'. Played like EVI's voice and waited for, so it has
+    finished before the microphone opens. (winsound.Beep returned early: the follow-up beep was
+    recorded 0.6 to 1 s after the microphone opened, 2026-12-14.)"""
     try:
-        import winsound
-        winsound.Beep(freq, ms)
+        sd.play(beep_tone(freq, ms), BEEP_RATE)
+        sd.wait()
     except Exception:
         pass
 
 
-def wait_for_wake(model, debounce: Debouncer, device: int | None) -> float:
-    """Block until the wake word is heard. Returns the detection score."""
+def wait_for_wake(model, debounce: Debouncer, device: int | None,
+                  noise: NoiseFloor | None = None) -> float:
+    """Block until the wake word is heard. Returns the detection score.
+    noise: kept up to date with the room's background while waiting."""
     with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="int16",
                         blocksize=FRAME, device=device) as stream:
         while True:
             audio, _ = stream.read(FRAME)
+            if noise is not None:
+                noise.add(frame_dbfs(audio.ravel()))
             scores = model.predict(audio.ravel())
             score = max(scores.values()) if scores else 0.0
             if debounce.check(score, time.monotonic()):
@@ -125,6 +148,9 @@ def main() -> None:
         wake_args["vad_threshold"] = voice["wake_vad_threshold"]
     wake = Model(**wake_args)
     debounce = Debouncer(voice["wake_threshold"])
+    noise = NoiseFloor()                  # the room's background; raises the speech threshold
+    noise_margin = voice.get("noise_margin_db", 10.0)
+    start_frames = voice.get("speech_start_frames", 3)
 
     # Every pack in config/languages; "Evi, parle français" switches between them.
     packs = {code: load_language(code) for code in available_languages()}
@@ -162,7 +188,7 @@ def main() -> None:
 
         try:
             while True:
-                score = wait_for_wake(wake, debounce, args.device)
+                score = wait_for_wake(wake, debounce, args.device, noise)
                 wake.reset()                      # forget the audio that triggered us
                 print(f"  (wake word heard at {time.strftime('%H:%M:%S')}, score {score:.2f})")
                 beep()
@@ -173,8 +199,12 @@ def main() -> None:
                         silence_seconds=end_silence,
                         max_seconds=voice.get("max_command_seconds", 30.0),
                         start_timeout=FIRST_LISTEN_SECONDS if turns == 0 else conv_seconds,
+                        start_frames=start_frames, noise=noise, noise_margin_db=noise_margin,
                     )
                     audio, reason = record_utterance(endpointer, args.device)
+                    if endpointer.speech_db > endpointer.base_db:
+                        print(f"  (noisy room: background {noise.level():.0f} dBFS, speech counted "
+                              f"from {endpointer.speech_db:.0f} dBFS)")
                     if audio.size == 0:
                         print(f"  (heard nothing: {reason})" if turns == 0
                               else "  (no follow-up heard: conversation over)")
@@ -188,7 +218,7 @@ def main() -> None:
                     if not text.strip():          # explain it: noise, or speech Whisper missed?
                         print(f"  (recorded {audio.size / SAMPLE_RATE:.1f} s, loudest "
                               f"{loudest_dbfs(audio):.0f} dBFS, speech starts at "
-                              f"{voice['speech_threshold_dbfs']:.0f} dBFS; Whisper found no words)")
+                              f"{endpointer.speech_db:.0f} dBFS; Whisper found no words)")
                         if args.save_empty:
                             path = (ROOT / "data" / "wake_debug"
                                     / f"empty_{time.strftime('%Y%m%d_%H%M%S')}.wav")

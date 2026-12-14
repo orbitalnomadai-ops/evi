@@ -42,7 +42,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 205 tests (208 with the wake-model tests)
+python -m pytest -q                # always run first; about 211 tests (214 with the wake-model tests)
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --save-empty   # keep wake-ups with no words in data/wake_debug/
@@ -135,6 +135,10 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   conversation ends. Config keys (optional): `conversation_seconds`, `conversation_settle_seconds`,
   `conversation_max_turns`.
 - The microphone is closed while EVI speaks (half-duplex, no barge-in).
+- Noisy rooms: the speech threshold rises to background + `noise_margin_db` (10 dB, capped at -20 dBFS);
+  background = 10th percentile of the last 30 s. Speech must be loud for `speech_start_frames` (3 x 80 ms)
+  in a row, so a click or a late beep does not start a recording. The beep is played with sounddevice
+  and waited for (`winsound.Beep` returned early and the beep was recorded).
 - Language: starts in `[voice] language`; "Evi, speak French" / "parle anglais" / "Türkçe konuş" switches
   (until changed or EVI restarts). Each language has its own Whisper hint, reply language and voice.
 
