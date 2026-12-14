@@ -18,6 +18,7 @@ system_word = "sistem"
 clause_words = ["ve sonra", "sonra", "ve", "ayrıca"]
 hint_item = "{app} aç"
 stt_hint = "Bilgisayar komutları: {open_list}, sistem istatistikleri, proje klasörünü listele, belgeler klasörünü listele."
+made_up = ["izlediğiniz için teşekkürler", "abone olmayı unutmayın", "altyazı"]
 
 [names]
 # config name = ["how you say it in Turkish", ...]. The first one is what EVI says.

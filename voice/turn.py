@@ -32,7 +32,7 @@ def is_goodbye(text: str, lang: LanguagePack | None = None) -> bool:
 class TurnResult:
     spoken: str
     lines: list[str] = field(default_factory=list)   # what to print; "(...)" = side note
-    source: str = "none"                    # "router", "brain", "goodbye", "switch" or "none"
+    source: str = "none"                    # "router", "brain", "goodbye", "switch", "ignored", "none"
     ends_conversation: bool = False         # True: go back to waiting for the wake word
     switch_to: str | None = None            # a language code: the caller switches language
 
@@ -62,6 +62,9 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
     lang = lang or default_language()
     if not (text or "").strip():                     # silence or noise: nothing to answer
         return TurnResult("", ["(I could not make out any words)"], "none", True)
+    made_up = lang.made_up(text, apps)               # noise turned into words: never act on it
+    if made_up:
+        return TurnResult("", [f"(ignored: {made_up})"], "ignored", True)
 
     if languages:                                    # "Evi, parle français": checked first
         target = find_switch(text, languages.values())

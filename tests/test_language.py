@@ -86,3 +86,48 @@ def test_blocked_word_uses_the_pack():
     custom = dataclasses.replace(EN, blocked_words=frozenset({"sil"}))
     assert blocked_word("notepad sil", custom) == "sil"
     assert blocked_word("please delete it", custom) is None
+
+
+# What Whisper wrote from fan noise (2026-12-14), and what the owner really said.
+MADE_UP = [
+    ("en", "Computer commands open notepad."),
+    ("en", "Computer commands open notepad, open explorer, system stats,"),
+    ("en", "Computer commands open notepad file, open explorer, system s"),
+    ("en", "Thanks for watching!"),
+    ("en", "All right, and that's it for today. Thanks for watching."),
+    ("fr", "Merci d'avoir regardé cette vidéo !"),
+    ("fr", "Commandes : ouvre le bloc-notes, ouvre la calculatrice"),
+    ("tr", "Bilgisayar komutları: not defteri aç"),
+    ("tr", "İzlediğiniz için teşekkürler."),
+]
+REAL = [
+    ("en", "What is the capital of Turkey?"), ("en", "Open notepad."),
+    ("en", "How is my computer doing?"), ("en", "List my documents folder."),
+    ("en", "Open notepad and in the calculator, then show me the system stats."),
+    ("en", "open notepad, open calculator, open explorer"), ("en", "Is this food halal?"),
+    ("en", "Thanks, that is all for now."), ("en", "Why are you answering twice?"),
+    ("en", "What computer commands do you know?"),
+    ("fr", "Ouvre la calculatrice."), ("fr", "Affiche le dossier documents."),
+    ("fr", "Quelles commandes connais-tu ?"),
+    ("fr", "Merci, c'est tout pour l'heure."),
+    ("tr", "hesap makinesi aç"), ("tr", "Bilgisayarım nasıl çalışıyor?"),
+    ("tr", "Belgeler klasörünü listele."), ("tr", "Teşekkürler şimdilik bu kadar."),
+]
+APPS_FOR_HINT = ["notepad", "calculator", "explorer"]
+
+
+@pytest.mark.parametrize("code,text", MADE_UP)
+def test_made_up_transcripts_are_caught(code, text):
+    assert load_language(code).made_up(text, APPS_FOR_HINT)
+
+
+@pytest.mark.parametrize("code,text", REAL)
+def test_real_speech_is_not_called_made_up(code, text):
+    assert load_language(code).made_up(text, APPS_FOR_HINT) is None
+
+
+def test_a_made_up_hint_echo_runs_no_command():
+    from voice.turn import handle_text
+    sent = []
+    r = handle_text("Computer commands open notepad.", APPS_FOR_HINT, {}, 3, sent.append)
+    assert sent == [] and r.source == "ignored" and r.spoken == "" and r.ends_conversation

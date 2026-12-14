@@ -81,6 +81,7 @@ class LanguagePack:
     switch_names: dict = field(default_factory=dict)     # target code -> language names
     switch_whole: dict = field(default_factory=dict)     # target code -> names matched as whole words
     switch_example: str = ""                 # e.g. "parle turc": the model tells the owner to say it
+    made_up_phrases: tuple = ()              # "thanks for watching": Whisper invents these from noise
 
     @property
     def clause_split(self) -> re.Pattern:
@@ -113,6 +114,28 @@ class LanguagePack:
         """Vocabulary hint for Whisper: 'Computer commands: open notepad, open calculator, ...'"""
         open_list = ", ".join(self.hint_item.format(app=self.say_app(app)) for app in apps)
         return self.stt_hint_template.format(open_list=open_list)
+
+    def made_up(self, text: str, apps) -> str | None:
+        """Why a transcript is probably invented by Whisper rather than said, or None.
+
+        Measured 2026-12-14: on fan noise Whisper wrote its own hint back ("Computer commands open
+        notepad.") and "Thanks for watching!"; the first one ran a command. Whisper's confidence
+        numbers did not separate these from the owner's real speech, so the words are checked:
+        - the hint's opening ("computer commands open"): every echo measured started with it, and
+          real requests never do (checking any run of hint words would block "open notepad,
+          open calculator, open explorer");
+        - a phrase from [router] made_up."""
+        said = _phrase(text).split()
+        if not said:
+            return None
+        hint = _phrase(self.stt_hint(apps)).split()
+        opening = hint[:len(words(self.stt_hint_template.split(":")[0])) + 1]
+        joined = f" {' '.join(said)} "
+        if opening and f" {' '.join(opening)} " in joined:
+            return "Whisper repeated its hint"
+        if any(f" {p} " in joined for p in self.made_up_phrases):
+            return "a sentence Whisper makes up from noise"
+        return None
 
     def is_blocked(self, word: str) -> bool:
         return word in self.blocked_words or word.startswith(self.blocked_prefixes)
@@ -156,6 +179,7 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
         switch_whole={code: _fold_all(names_)
                       for code, names_ in data.get("switch", {}).get("whole", {}).items()},
         switch_example=data.get("switch", {}).get("example", ""),
+        made_up_phrases=tuple(_phrase(p) for p in router.get("made_up", [])),
     )
 
 

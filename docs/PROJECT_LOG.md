@@ -103,6 +103,23 @@ fr_01 now ignores a one-frame click before the speech. Both noisy follow-ups now
 Not covered: the first second after EVI starts (no background heard yet, the threshold is -35).
 Not tried with the microphone yet. 211 tests.
 
+**Microphone test of the noise fix.** Worked: "(noisy room: background -37 dBFS, speech counted from
+-27 dBFS)", a silent follow-up ended with "no follow-up heard", "Open notepad", "Dance", "Bye" heard.
+The hub was not running. Speech-to-text was slower (3.3 to 4.1 s), so the CPU was probably busy (the
+fan). **New problem: Whisper made up words from noise**: "Computer commands open notepad." (its own
+hint, which ran "open notepad" again) and "All right, and that's it for today. Thanks for watching."
+Reproduced on the saved noise with the voice filter off: the hint echo every time, and "Thanks for
+watching!". **Whisper's confidence numbers do not separate them** (measured): fabrications had
+"no speech" 0.24 to 0.64 and log-probability -0.57 to -1.05; the owner's real speech up to 0.73 (two
+Turkish sentences) and down to -1.01. Whisper's own discard rule would drop real speech, so not used.
+**Fix (owner approved blocking them):** `LanguagePack.made_up()` rejects a transcript containing the
+hint's opening ("computer commands open", "commandes ouvre", "bilgisayar komutlari not") or a phrase
+from `[router] made_up` ("thanks for watching", "merci d'avoir regardé", "izlediğiniz için
+teşekkürler", ...). `handle_text` checks it right after the empty check: no switch, no router, no
+model, source "ignored", conversation ends. `--save-empty` also saves ignored recordings. A broader
+rule (any 5 hint words in a row) was dropped: it would block "open notepad, open calculator, open
+explorer". 239 tests (the real fabrications and 18 real sentences in `tests/test_language.py`).
+
 **Open.**
 - Owner reviews `fr.toml` and `tr.toml`, then sets `tools_allowed = true`.
 - Try the new switch rule with the microphone ("Evi, parle turc", "İngilizce konuş", "English!").

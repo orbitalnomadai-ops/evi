@@ -124,7 +124,7 @@ def main() -> None:
     ap.add_argument("--no-llm", action="store_true",
                     help="exact commands only; do not use the language model")
     ap.add_argument("--save-empty", action="store_true",
-                    help="save recordings in which Whisper found no words to data/wake_debug/")
+                    help="save recordings with no words, or with ignored made-up words, to data/wake_debug/")
     args = ap.parse_args()
 
     cfg = load_config()
@@ -227,6 +227,11 @@ def main() -> None:
 
                     turn = handle_text(text, apps, folders, max_commands, send, brain, lang,
                                        packs)
+                    if turn.source == "ignored" and args.save_empty:
+                        path = (ROOT / "data" / "wake_debug"
+                                / f"ignored_{time.strftime('%Y%m%d_%H%M%S')}.wav")
+                        save_wav(path, audio, SAMPLE_RATE)
+                        print(f"  (saved {path.relative_to(ROOT)})")
                     for line in turn.lines:
                         print(f"  {line}" if line.startswith("(") else f"  EVI: {line}")
                     print(f"  (answered by {turn.source}; "

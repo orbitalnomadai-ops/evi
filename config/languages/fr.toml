@@ -17,6 +17,7 @@ system_word = "système"
 clause_words = ["et ensuite", "et puis", "puis", "ensuite", "et", "aussi", "après ça"]
 hint_item = "ouvre {app}"
 stt_hint = "Commandes : {open_list}, statistiques système, affiche le dossier projet, affiche le dossier documents."
+made_up = ["merci d'avoir regardé", "sous-titres réalisés par", "sous-titrage", "abonnez-vous"]
 
 [names]
 # config name = ["how you say it in French", ...]. The first one is what EVI says.

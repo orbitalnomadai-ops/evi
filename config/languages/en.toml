@@ -22,6 +22,9 @@ system_word = "system"
 clause_words = ["and then", "then", "and", "also", "after that"]
 # Vocabulary hint for Whisper. {open_list} becomes "open notepad, open calculator, ...".
 stt_hint = "Computer commands: {open_list}, system stats, list project folder, list documents folder."
+# Sentences Whisper makes up from noise (it learned them from video subtitles). Ignored when heard.
+made_up = ["thanks for watching", "thank you for watching", "please subscribe",
+           "see you in the next video"]
 
 [conversation]
 # Short phrases that end a conversation (only checked for short sentences).
