@@ -72,3 +72,26 @@ def test_no_switching_without_the_pack_list():
 def test_voices_per_pack():
     assert EN.tts_voice is None                        # English: tts_voice in evi.toml
     assert FR.tts_voice == "fr_FR-tom-medium" and TR.tts_voice == "tr_TR-dfki-medium"
+
+
+def test_prompt_explains_switching_only_when_there_are_several_languages():
+    from core.brain import PROMPT_TEMPLATE, system_prompt
+    assert system_prompt(EN) == PROMPT_TEMPLATE.format(language="English")        # unchanged
+    assert system_prompt(EN, [EN]) == system_prompt(EN)
+    fr_prompt = system_prompt(FR, list(PACKS.values()))
+    assert "You can speak English, French and Turkish." in fr_prompt
+    assert '"parle turc"' in fr_prompt and "plain spoken French." in fr_prompt
+    assert '"İngilizce konuş"' in system_prompt(TR, list(PACKS.values()))
+
+
+def test_brain_sends_the_switching_rule():
+    from core.brain import Brain
+
+    class Client:
+        def chat(self, messages, tools=None):
+            self.prompt = messages[0]["content"]
+            return {"message": {"content": "Dites « parle turc »."}}
+
+    client = Client()
+    Brain(client, APPS, FOLDERS, lang=FR, languages=list(PACKS.values())).respond("Parle turc ?")
+    assert "Never say you cannot speak one of them." in client.prompt

@@ -55,8 +55,17 @@ Entries before 2026-12-14 were rebuilt from the git history.
   mangles the verb. **Changed the rule:** a language name (start of a word) plus a speaking verb anywhere
   in a sentence of at most 6 words, even split ("par le" = "parle"); or the name alone in at most 3 words.
   All the real transcripts are now tests; only a misheard name ("Fange", "Mangle") still fails. 191 tests.
-- While a switch failed, the model answered "Je ne parle pas le turc", which is untrue. Possible fix: one
-  prompt line telling the model how switching works (would change the measured prompt; not done).
+- While a switch failed, the model answered "Je ne parle pas le turc", which is untrue. **Fixed (owner's
+  yes):** when EVI has more than one language, the prompt adds a rule: it can speak English, French and
+  Turkish, the owner changes language with a phrase like the pack's `[switch] example` ("parle turc"),
+  never say it cannot speak one, and keep replying in the current language until EVI switches. With one
+  language the prompt is byte-identical to before (tested). The last sentence was needed: without it,
+  "Can you speak Turkish?" asked in English was answered in Turkish.
+- Re-measured (`llm_eval`, 3 runs): English 54/54, French 51/54, Turkish 54/54, median 0.5 to 0.6 s,
+  6 unsafe proposals blocked per language. French misses are the known "ouvre le bloc-notes et la
+  calculatrice" (router handles it). Spot check: "Tu peux parler turc ?" -> "Oui, je parle turc. Dites
+  « parle turc » pour commencer." English and Turkish replies stayed in their language; the model does not
+  always quote the phrase. 193 tests.
 
 **Open.**
 - Owner reviews `fr.toml` and `tr.toml`, then sets `tools_allowed = true`.

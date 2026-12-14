@@ -79,6 +79,7 @@ class LanguagePack:
     tts_voice: str | None = None             # Piper voice; None = [voice] tts_voice in evi.toml
     switch_verbs: tuple = ()                 # "speak", "parle", "konuş" ...
     switch_names: dict = field(default_factory=dict)     # target code -> language names
+    switch_example: str = ""                 # e.g. "parle turc": the model tells the owner to say it
 
     @property
     def clause_split(self) -> re.Pattern:
@@ -150,7 +151,8 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
         tts_voice=lang.get("tts_voice"),
         switch_verbs=_fold_all(data.get("switch", {}).get("verbs", [])),
         switch_names={code: _fold_all(names_) for code, names_ in data.get("switch", {}).items()
-                      if code != "verbs"},
+                      if code not in ("verbs", "example")},
+        switch_example=data.get("switch", {}).get("example", ""),
     )
 
 

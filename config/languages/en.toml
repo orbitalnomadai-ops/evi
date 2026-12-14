@@ -85,6 +85,7 @@ switched = "I will speak English now."
 # sentence ("speak French", "Evi, switch to Turkish"), or just the name ("French!").
 # Names are matched at the start of a word; a verb may be split by Whisper ("par le" = "parle").
 verbs = ["speak", "switch", "change", "talk"]
+example = "speak French"      # shown by the model when asked to change language
 en = ["english"]
 fr = ["french"]
 tr = ["turkish"]

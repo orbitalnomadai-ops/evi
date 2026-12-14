@@ -66,6 +66,7 @@ switched = "D'accord, je parle français maintenant."
 # How you switch language in French: a language name plus a verb in a short sentence
 # ("parle turc"), or just the name ("Anglais !"). Whisper sometimes splits "parle" into "par le".
 verbs = ["parle", "parlez", "parler", "passe", "passez", "passer"]
+example = "parle turc"
 en = ["anglais", "english"]
 fr = ["français"]
 tr = ["turc", "turque"]

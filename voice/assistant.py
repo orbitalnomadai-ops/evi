@@ -67,7 +67,7 @@ def load_speakers(voice_cfg: dict, packs: dict) -> dict:
     return speakers
 
 
-def load_brain(cfg: dict, apps: list[str], folders: dict[str, str], lang=None):
+def load_brain(cfg: dict, apps: list[str], folders: dict[str, str], lang=None, languages=None):
     """Returns a Brain with the model loaded, or None if the model cannot be used.
     EVI then works as before: exact commands only."""
     llm = cfg.get("llm")
@@ -80,7 +80,7 @@ def load_brain(cfg: dict, apps: list[str], folders: dict[str, str], lang=None):
                           num_ctx=llm.get("num_ctx", 4096),
                           temperature=llm.get("temperature", 0.2))
     brain = Brain(client, apps, folders, cfg["voice"].get("max_commands", 3),
-                  llm.get("max_history_messages", 12), lang)
+                  llm.get("max_history_messages", 12), lang, languages)
     t0 = time.monotonic()
     try:
         brain.respond("hello")        # loads the model onto the graphics card now, not mid-chat
@@ -136,7 +136,7 @@ def main() -> None:
     stt = Transcriber(voice["stt_model"], lang.whisper,
                       prompts={p.whisper: p.stt_hint(apps) for p in packs.values()})
     speakers = load_speakers(voice, packs)
-    brain = None if args.no_llm else load_brain(cfg, apps, folders, lang)
+    brain = None if args.no_llm else load_brain(cfg, apps, folders, lang, list(packs.values()))
 
     def say(text: str, t0: float | None = None) -> None:
         """Speak in the current language's voice. If t0 is given, report the wait."""

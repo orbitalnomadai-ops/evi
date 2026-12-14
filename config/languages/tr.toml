@@ -67,6 +67,7 @@ switched = "Tamam, artık Türkçe konuşuyorum."
 # How you switch language in Turkish: a language name plus a verb in a short sentence
 # ("Türkçe konuş", "İngilizceye geç"), or just the name. Names match the start of a word.
 verbs = ["konuş", "geç"]
+example = "İngilizce konuş"
 en = ["ingilizce", "english"]
 fr = ["fransızca"]
 tr = ["türkçe"]

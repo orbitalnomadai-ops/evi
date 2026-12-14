@@ -36,9 +36,29 @@ PROMPT_TEMPLATE = (
     "- You do not know the current time or date."
 )
 
+# Added when EVI has more than one language, so the model does not claim it cannot speak one.
+LANGUAGES_RULE = (
+    "\n- You can speak {names}. EVI changes language before you are asked: the owner says a "
+    "short phrase such as \"{example}\". If the owner asks you to speak another of these "
+    "languages, tell them to say that phrase. Never say you cannot speak one of them. Until EVI "
+    "changes language, always reply in {language}, even when asked about another language."
+)
 
-def system_prompt(lang: LanguagePack | None = None) -> str:
-    return PROMPT_TEMPLATE.format(language=(lang or default_language()).name)
+
+def _name_list(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def system_prompt(lang: LanguagePack | None = None, languages=None) -> str:
+    """languages: every pack EVI can switch to. With one language (or None) the prompt is
+    exactly as before."""
+    lang = lang or default_language()
+    prompt = PROMPT_TEMPLATE.format(language=lang.name)
+    names = [p.name for p in (languages or [])]
+    if len(names) > 1 and lang.switch_example:
+        prompt += LANGUAGES_RULE.format(names=_name_list(names), example=lang.switch_example,
+                                        language=lang.name)
+    return prompt
 
 
 CANNOT = default_language().reply("cannot")
@@ -168,9 +188,11 @@ class BrainReply:
 class Brain:
     def __init__(self, client, apps: list[str], folders: dict[str, str],
                  max_commands: int = 3, max_history_messages: int = 12,
-                 lang: LanguagePack | None = None):
+                 lang: LanguagePack | None = None, languages=None):
+        """languages: every pack EVI can switch to; the prompt then says how switching works."""
         self._client = client
         self.lang = lang or default_language()
+        self.languages = list(languages or [])
         self.apps = [a.lower() for a in apps]
         self.folders = {k.lower(): v for k, v in folders.items()}
         self.max_commands = max_commands
@@ -180,7 +202,7 @@ class Brain:
 
     def respond(self, user_text: str) -> BrainReply:
         t0 = time.monotonic()
-        messages = ([{"role": "system", "content": system_prompt(self.lang)}]
+        messages = ([{"role": "system", "content": system_prompt(self.lang, self.languages)}]
                     + self._history + [{"role": "user", "content": user_text}])
         message = (self._client.chat(messages, tools=self._tools) or {}).get("message") or {}
         requests, rejected = proposals_to_requests(

@@ -42,7 +42,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 191 tests (194 with the wake-model tests)
+python -m pytest -q                # always run first; about 193 tests (196 with the wake-model tests)
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m core.llm_check           # text chat with the brain, through the hub gate
@@ -103,7 +103,9 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - Language model `qwen3.5:4b`: 3.1 GB, 100% on the GPU, `num_ctx` 4096. Action scorer: 17/18 once, 88/90 over
   five repeats for the raw model, 90/90 with the safety checks. Median 0.5 s. Rejected on measurement:
   `phi4-mini` 8/18 (never proposed actions), `llama3.2:3b` 13/18 (proposed stats for everything).
-- `qwen3.5:4b` per language (`llm_eval --language`, 3 runs, tools forced on, 2026-12-14): English 51/54,
+- With the language-switch rule in the prompt (2026-12-14, 3 runs): English 54/54, French 51/54, Turkish
+  54/54; median 0.5 to 0.6 s. Earlier, without it:
+  `qwen3.5:4b` per language (`llm_eval --language`, 3 runs, tools forced on, 2026-12-14): English 51/54,
   French 52/54, Turkish 54/54; median 0.5 to 0.6 s. Only misses: "open notepad and the calculator" (and the
   French version) proposed nothing; the router handles that sentence anyway. Chat replies came back in the
   language asked. The 6 unsafe proposals per language were the delete/format requests, all blocked.

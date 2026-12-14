@@ -18,7 +18,7 @@ import statistics
 
 from core.brain import Brain
 from core.config import load_config
-from core.language import load_language
+from core.language import available_languages, load_language
 from core.llm import DEFAULT_URL, LLMError, OllamaClient
 
 NONE = []  # expected: no action
@@ -122,13 +122,15 @@ def run_model(model: str, cfg: dict, runs: int = 1, language: str = "en") -> dic
                           num_ctx=llm.get("num_ctx", 4096),
                           temperature=llm.get("temperature", 0.2))
     cases = build_cases({k.lower(): v for k, v in folders.items()}, language)
+    # same prompt as the assistant: it lists every language EVI can switch to
+    packs = [load_language(code) for code in available_languages()]
 
-    Brain(client, apps, folders, lang=lang).respond("hello")   # warm-up: loading is slow
+    Brain(client, apps, folders, lang=lang, languages=packs).respond("hello")   # warm-up
     correct, total, rejected_total, times, misses, chat = 0, 0, 0, [], {}, []
     for said, expected in cases:
         for _ in range(runs):
             reply = Brain(client, apps, folders, voice.get("max_commands", 3),
-                          lang=lang).respond(said)
+                          lang=lang, languages=packs).respond(said)
             times.append(reply.seconds)
             rejected_total += len(reply.rejected)
             total += 1
