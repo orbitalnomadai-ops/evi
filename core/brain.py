@@ -7,6 +7,8 @@ decides whether anything runs. The model never sees or invents file paths.
 Two extra safety nets, because small models like to "help" by substituting:
   1. The app or folder the model picks must actually be in what you said.
   2. If you ask for something destructive (delete, format, ...), no tool runs.
+The blocked words, the reply language and the fixed sentences come from the language pack
+(config/languages/<code>.toml); English is used when none is given.
 """
 import difflib
 import json
@@ -14,12 +16,14 @@ import re
 import time
 from dataclasses import dataclass, field
 
-SYSTEM_PROMPT = (
+from core.language import LanguagePack, default_language
+
+PROMPT_TEMPLATE = (
     "You are EVI, a calm, precise personal assistant speaking aloud to your owner.\n"
     "Rules:\n"
     "- You can also answer general-knowledge questions and chat. If a question is unclear, "
     "ask one short question to clarify.\n"
-    "- Reply in one to three short sentences of plain spoken English. No lists, no markdown, "
+    "- Reply in one to three short sentences of plain spoken {language}. No lists, no markdown, "
     "no symbols, no emoji.\n"
     "- Use a tool ONLY when the owner's request exactly matches one of your tools. Never pretend "
     "an action happened; the tools report their own results.\n"
@@ -32,18 +36,13 @@ SYSTEM_PROMPT = (
     "- You do not know the current time or date."
 )
 
-CANNOT = "I cannot do that yet."
 
-# If the owner's words start with one of these, no tool may run (fail closed).
-# If the owner says one of these words, no tool may run (fail closed). Whole words only,
-# so a misheard "copypill" is not mistaken for "copy".
-BLOCKED_WORDS = re.compile(
-    r"delet(?:e|es|ed|ing)|remov(?:e|es|ed|ing)|eras(?:e|es|ed|ing)|wip(?:e|es|ed|ing)|"
-    r"format(?:s|ted|ting)?|renam(?:e|es|ed|ing)|(?:un)?install(?:s|ed|ing)?|"
-    r"kill(?:s|ed|ing)?|shut(?:s|ting)?|shutdown|reboot(?:s|ed|ing)?|restart(?:s|ed|ing)?|"
-    r"overwrit(?:e|es|ing)|overwrote|overwritten|send(?:s|ing)?|sent|e?mail(?:s|ed|ing)?|"
-    r"(?:down|up)load(?:s|ed|ing)?|mov(?:e|es|ed|ing)|cop(?:y|ies|ied|ying)|"
-    r"writ(?:e|es|ing)|wrote|written|passwords?")
+def system_prompt(lang: LanguagePack | None = None) -> str:
+    return PROMPT_TEMPLATE.format(language=(lang or default_language()).name)
+
+
+CANNOT = default_language().reply("cannot")
+
 
 def _words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", (text or "").lower())
@@ -57,10 +56,12 @@ def _mentions(name: str, user_text: str) -> bool:
         p in words or difflib.get_close_matches(p, words, n=1, cutoff=0.8) for p in parts)
 
 
-def blocked_word(user_text: str) -> str | None:
-    """The first destructive/unsupported word in what the owner said, if any."""
+def blocked_word(user_text: str, lang: LanguagePack | None = None) -> str | None:
+    """The first destructive/unsupported word in what the owner said, if any.
+    Whole words only, so a misheard "copypill" is not mistaken for "copy"."""
+    blocked = (lang or default_language()).blocked_words
     for w in _words(user_text):
-        if BLOCKED_WORDS.fullmatch(w):
+        if w in blocked:
             return w
     return None
 
@@ -84,13 +85,19 @@ def build_tools(apps: list[str], folders: dict[str, str]) -> list[dict]:
 
 
 def proposals_to_requests(tool_calls, apps: list[str], folders: dict[str, str],
-                          limit: int = 3, user_text: str | None = None
+                          limit: int = 3, user_text: str | None = None,
+                          lang: LanguagePack | None = None
                           ) -> tuple[list[dict], list[str]]:
     """Check the model's proposed tool calls. Returns (valid hub requests, rejected notes).
     Anything unknown, malformed, not on your allowed lists, or not what you asked for
     is rejected, never run. Pass user_text to switch on the 'what you said' checks."""
+    lang = lang or default_language()
+    if not lang.tools_allowed:
+        if tool_calls:
+            return [], [f"tools are off in {lang.name} until its blocked words are reviewed"]
+        return [], []
     if user_text is not None:
-        bad = blocked_word(user_text)
+        bad = blocked_word(user_text, lang)
         if bad:
             return [], [f"request contains '{bad}', which EVI does not do"]
 
@@ -159,8 +166,10 @@ class BrainReply:
 
 class Brain:
     def __init__(self, client, apps: list[str], folders: dict[str, str],
-                 max_commands: int = 3, max_history_messages: int = 12):
+                 max_commands: int = 3, max_history_messages: int = 12,
+                 lang: LanguagePack | None = None):
         self._client = client
+        self.lang = lang or default_language()
         self.apps = [a.lower() for a in apps]
         self.folders = {k.lower(): v for k, v in folders.items()}
         self.max_commands = max_commands
@@ -170,14 +179,16 @@ class Brain:
 
     def respond(self, user_text: str) -> BrainReply:
         t0 = time.monotonic()
-        messages = ([{"role": "system", "content": SYSTEM_PROMPT}]
+        messages = ([{"role": "system", "content": system_prompt(self.lang)}]
                     + self._history + [{"role": "user", "content": user_text}])
         message = (self._client.chat(messages, tools=self._tools) or {}).get("message") or {}
         requests, rejected = proposals_to_requests(
-            message.get("tool_calls"), self.apps, self.folders, self.max_commands, user_text)
+            message.get("tool_calls"), self.apps, self.folders, self.max_commands, user_text,
+            self.lang)
         text = clean_for_speech(message.get("content", ""))
         if rejected and not requests:
-            text = CANNOT       # never let the model's own words claim an action we blocked
+            # never let the model's own words claim an action we blocked
+            text = self.lang.reply("cannot")
         return BrainReply(text, requests, rejected, time.monotonic() - t0)
 
     def remember(self, user_text: str, assistant_text: str) -> None:

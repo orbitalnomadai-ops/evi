@@ -1,0 +1,157 @@
+# EVI: project briefing for Claude Code
+
+EVI is a personal AI assistant in the spirit of EDITH: voice and text, runs on the owner's PC first,
+later on other devices. The owner is learning professional application development, so this is a
+**learning project**. Work the way we have worked so far.
+
+## How to work with the owner
+
+- Beginner-friendly, step by step. Give exact file paths and complete, tested code. Explain what a step
+  does in one or two plain sentences, not jargon.
+- **No silent architecture changes.** If a task needs a different design, say so and get approval first.
+- **Measure before choosing.** Models, thresholds and timings were picked from numbers measured on the
+  owner's laptop (see "Measured state"). Add a small measuring tool when a choice is open.
+- Say plainly what you could not test (microphone, real model, GPU) and ask the owner to run it.
+- Keep a running project log of what changed and why. If you cannot find one in the repo, ask where it lives.
+- The owner pastes code into PowerShell/editors by hand. Prefer whole-file replacements over scattered edits.
+- Never commit secrets. `data/` is git-ignored (token, audit database, voices, wake model, recordings).
+
+## Requirements
+
+- Voice and text. Online, offline and hybrid. Automation and reminders.
+- Cross-device later: desktop first, then Android and watch.
+- **Islamic adherence:** prayer-time reminders, and religious content only from verified sources; otherwise
+  EVI says it does not know. Not enforced in code yet (see "Known limitations").
+- Languages: English, French and Turkish being added (see "Multilingual plan"); Arabic later.
+- Spoken replies: Piper, a calm, logical male voice. Wake word: custom "Evi" (EH-vee), the phrase is just "Evi".
+
+## Architecture ("Approach B")
+
+Local-first hub on the owner's PC, lightweight device agents later, optional cloud. The hub is the PC for now,
+with a path to move it later. Phase order decided by the owner: Phase 3 (voice) before Phase 8 (prayer module);
+Phase 4 language model; Phase 6 Android.
+
+## Environment
+
+- Windows laptop, Quadro RTX 3000 (6 GB VRAM), 64 GB RAM, built in. Python 3.12.10, project root `C:\Dev\evi`,
+  virtual environment `.venv` (prompt shows `(.venv)`), PowerShell.
+- Ollama local models. `openwakeword` on Python 3.12 needs `pip install --no-deps openwakeword` plus onnxruntime
+  and its other dependencies by hand. Piper is `piper-tts` (GPL-3.0). `winsound` beeps are Windows only.
+
+## Run
+
+```powershell
+python -m pytest -q                # always run first; about 117 tests (120 with the wake-model tests)
+python -m core.run                 # the hub (keep running)
+python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
+python -m core.llm_check           # text chat with the brain, through the hub gate
+python -m core.llm_eval --models qwen3.5:4b --runs 5
+python -m voice.wake_eval --mode trials|false [--minutes N]
+python -m voice.stt_compare --models small small.en distil-medium.en medium.en
+python -m voice.stt_compare --reuse --languages en fr tr --models small medium large-v3-turbo
+python -m voice.stt_compare --reuse --languages en fr tr --detect --models small medium large-v3-turbo
+```
+
+## Layout
+
+- `config/evi.toml`: all settings. **TOML rejects duplicate keys and a repeated table**: edit existing lines in
+  place, and add keys inside the right table (keys placed after a later `[table]` header belong to that table).
+  `tests/test_config.py` guards this.
+- `core/`: `config.py`, `auth.py` (bearer token), `policy.py` (risk tiers), `audit.py` (SQLite, append-only via
+  triggers), `actions.py` (request/confirm/audit endpoints), `tools.py` (registry), `main.py`, `run.py`,
+  `hub_client.py` (send to hub), `llm.py` (Ollama client, `keep_alive` 30 min, `think: false`),
+  `brain.py` (prompt, tool schema, proposal validation), `llm_check.py`, `llm_eval.py`,
+  `language.py` (loads and checks language packs).
+- `config/languages/<code>.toml`: language packs (router words, goodbye phrases, blocked words, spoken
+  replies, Whisper hint). `voice.language` in `evi.toml` picks the pack. Functions take an optional `lang`
+  and fall back to English. `tools_allowed = false` means chat only, no tools (router skipped, model
+  proposals rejected).
+- `voice/`: `listen.py` (Endpointer, recording), `stt.py` (faster-whisper), `commands.py` (keyword router),
+  `turn.py` (one turn: router first, then brain; goodbye phrases), `assistant.py` (wake loop and conversation
+  mode), `tts.py` (Piper), `wake_model.py`, `wake_eval.py`, `wakeword_check.py`, `stt_compare.py`,
+  `mic_check.py`, `stt_check.py`, `tts_check.py`, `voice_compare.py`.
+- `docs/ROADMAP.md`: milestones, done and remaining; tick them off as they finish.
+- `tests/`: one test file per module. `data/` is git-ignored: `hub_token.txt`, `audit.db`, `voices/`,
+  `wake/evi.onnx`, `stt_samples/`.
+
+## Security model (do not weaken)
+
+- Hub requires a bearer token (`secrets.compare_digest`). Every action is audit-logged.
+- Risk tiers: LOW runs automatically; MEDIUM needs confirmation (60 s expiry); HIGH blocked until a PIN exists;
+  CRITICAL never; unknown actions denied. Pipeline: intent, plan, risk, permission, execute, verify, log.
+- Tools: `open_app` (allowlist in config, no shell), `list_folder` (`allowed_roots`, resolves `..`),
+  `system_stats` (psutil).
+- The language model only **proposes** actions. In `core/brain.py` the model picks app and folder names from
+  fixed lists (never paths), and every proposal is validated: unknown tools, apps or folders are rejected;
+  the app or folder must actually appear in what the owner said; a request containing a destructive word
+  (delete, format, install, send, ...) runs no tool at all; repeats are dropped and the count is capped.
+  Blocked requests get the fixed reply "I cannot do that yet." The hub gate still decides last.
+- Never let model text claim an action that was blocked.
+
+## Measured state (owner's laptop)
+
+- Microphone signal-to-noise 27.7 dB. `end_silence_seconds = 2.2` (owner's choice).
+- Speech-to-text `small`, CPU int8: about 2.0 to 2.5 s per command (Whisper reads 30 s windows, so short clips
+  cost the same). Piper synthesis 0.0 to 0.4 s.
+- Wake word "Evi" (custom model, `data/wake/evi.onnx`): detection 20/20 at 0.5, 19/20 at 0.6, 18/20 at 0.7,
+  17/20 at 0.8 (20 trials, small sample). False triggers in 60 minutes of normal room sound: 2 at 0.3 to 0.5,
+  1 at 0.6, 0 at 0.7 and 0.8. **`wake_threshold = 0.7`.**
+- Language model `qwen3.5:4b`: 3.1 GB, 100% on the GPU, `num_ctx` 4096. Action scorer: 17/18 once, 88/90 over
+  five repeats for the raw model, 90/90 with the safety checks. Median 0.5 s. Rejected on measurement:
+  `phi4-mini` 8/18 (never proposed actions), `llama3.2:3b` 13/18 (proposed stats for everything).
+- Speech-to-text hint (10 English recordings, `small`): current hint 7.1% word errors, no hint 16.1%
+  ("Open notepad" heard as "Oh, but not bad"), hint plus halal/haram/Turkey/Istanbul/Ankara 5.4%. The dropped
+  first words ("Open", "Thanks") happen with every hint; recordings 08 and 10 already start loud, so the
+  0.32 s pre-roll in `voice/listen.py` is the likely cause (not yet tested).
+- Language detection (`--detect`, `small`, choosing among en/fr/tr): only 5/10 English recordings guessed
+  English, word errors 46% (Whisper's top guesses were Yoruba, French, Turkish). `large-v3-turbo` (CPU):
+  forced English 5.4% word errors but 9.2 s per sentence; with detection only 6/10 right, 30.4% errors,
+  17.5 s. Per-sentence auto-detect does not work for the owner's voice, even with the biggest model.
+- Reply starts about 4.4 to 6.3 s after the owner stops speaking: about 2.2 s end-of-speech wait, about 2.1 s
+  speech-to-text, 0.5 to 1.5 s model, under 0.5 s voice synthesis.
+
+## Behaviour
+
+- Exact commands go through the keyword router (instant, no model). Anything else goes to the model.
+- Conversation mode: after EVI speaks, it listens 8 s for a follow-up without the wake word (soft beep).
+  "Thanks", "that's all", "goodbye", "bye", "never mind" end it. Max 10 turns. Memory is cleared when a
+  conversation ends. Config keys (optional): `conversation_seconds`, `conversation_settle_seconds`,
+  `conversation_max_turns`.
+- The microphone is closed while EVI speaks (half-duplex, no barge-in).
+
+## Known limitations
+
+- Speech recognition errors are the main quality problem ("capital" heard as "copypill", "captain"). A
+  comparison tool exists (`stt_compare`); GPU Whisper needs cuBLAS for CUDA 12 and cuDNN 9, and the pip route
+  for those is Linux only, so Windows setup is fiddly. Check current install steps before suggesting it.
+- Religious-content rule is only a line in the system prompt. It must become a fixed rule in code (keyword
+  detection plus a verified-sources module) before any Islamic content is offered.
+- Blocked-word list is crude and fails closed. `system_stats` has no argument to cross-check.
+- No emergency stop, no PIN, no voice confirmation for MEDIUM-risk actions, no speaker verification.
+- Replies are not streamed; long answers are spoken only after full synthesis.
+- Hub is one PC. No device agents, cloud, reminders or prayer times yet.
+
+## Multilingual plan (approved by the owner: English, French, Turkish; Arabic set aside for later)
+
+1. Measure (in progress): `stt_compare --languages ... [--detect]` per language and model. The language-model
+   check in other languages waits for step 2 (today's safety check needs the English app name in the request).
+2. **Done (English):** language packs `config/languages/<code>.toml` (command words, goodbye phrases, blocked
+   words, fixed replies, prompt language name). English moved there with no behaviour change: old tests
+   untouched, blocked list proven equal to the old pattern, model prompt byte-identical. Still English-only
+   inside: word splitting uses `[a-z0-9]+` (router, goodbye, brain) and app/folder names must be said in
+   English; step 3 must make these Unicode-aware and add per-language app names. Piper voice per pack: step 4.
+3. French and Turkish packs (Arabic later), translations checked by the owner. A language without a reviewed
+   blocked-word list gets chat only, no tools (fail closed).
+4. **Spoken switch command** (owner approved 2026-12-14, because auto-detect failed, see "Measured state"):
+   "Evi, speak French" / "parle anglais" / "Türkçe konuş". The language stays until changed; the starting
+   language comes from `evi.toml`. Whisper is always told the language. EVI replies in the current language
+   with that language's Piper voice.
+
+## Next steps (in rough order; full milestone list with ticks in `docs/ROADMAP.md`)
+
+1. Run `stt_compare`; pick a speech model (maybe move Whisper to the GPU; VRAM budget: model 3.1 GB plus
+   about 1.5 GB for large-v3-turbo int8 fits in 6 GB, fp16 is tight).
+2. Emergency stop and PIN; spoken confirmation for MEDIUM-risk actions.
+3. Religious-content rule in code; prayer-time reminders (Phase 8).
+4. Stream spoken replies; speaker verification.
+5. Device agents and Android (Phase 6); a way to move the hub off the PC.

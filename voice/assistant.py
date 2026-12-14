@@ -6,6 +6,7 @@ import httpx
 import sounddevice as sd
 
 from core.config import ROOT, load_config
+from core.language import load_language
 from core.hub_client import send_to_hub
 from voice.listen import FRAME, SAMPLE_RATE, Endpointer, record_utterance
 from voice.stt import Transcriber
@@ -49,7 +50,7 @@ def load_speaker(voice_cfg: dict):
         return None
 
 
-def load_brain(cfg: dict, apps: list[str], folders: dict[str, str]):
+def load_brain(cfg: dict, apps: list[str], folders: dict[str, str], lang=None):
     """Returns a Brain with the model loaded, or None if the model cannot be used.
     EVI then works as before: exact commands only."""
     llm = cfg.get("llm")
@@ -62,7 +63,7 @@ def load_brain(cfg: dict, apps: list[str], folders: dict[str, str]):
                           num_ctx=llm.get("num_ctx", 4096),
                           temperature=llm.get("temperature", 0.2))
     brain = Brain(client, apps, folders, cfg["voice"].get("max_commands", 3),
-                  llm.get("max_history_messages", 12))
+                  llm.get("max_history_messages", 12), lang)
     t0 = time.monotonic()
     try:
         brain.respond("hello")        # loads the model onto the graphics card now, not mid-chat
@@ -105,12 +106,12 @@ def main() -> None:
     wake = Model(**wake_args)
     debounce = Debouncer(voice["wake_threshold"])
 
-    hint = ("Computer commands: open " + ", open ".join(apps)
-            + ", system stats, list project folder, list documents folder.")
+    lang = load_language(voice["language"])       # config/languages/<code>.toml
+    print(f"Language: {lang.name}" + ("" if lang.tools_allowed else " (chat only, no tools)"))
     print("Loading speech models...")
-    stt = Transcriber(voice["stt_model"], voice["language"], initial_prompt=hint)
+    stt = Transcriber(voice["stt_model"], lang.whisper, initial_prompt=lang.stt_hint(apps))
     speaker = load_speaker(voice)
-    brain = None if args.no_llm else load_brain(cfg, apps, folders)
+    brain = None if args.no_llm else load_brain(cfg, apps, folders, lang)
 
     def say(text: str, t0: float | None = None) -> None:
         """Speak. If t0 is given, report how long you waited for the voice."""
@@ -125,7 +126,7 @@ def main() -> None:
 
     print(f"Ready. Say '{wake_label(voice['wake_word_model'])}', wait for the beep, "
           "then speak. Ctrl+C quits.\n")
-    say("EVI is ready.")
+    say(lang.reply("ready"))
     with httpx.Client(timeout=10) as client:
         def send(request: dict) -> dict:
             return send_to_hub(client, hub_url, request)
@@ -155,7 +156,7 @@ def main() -> None:
                     text = stt.transcribe(audio)
                     print(f"  You said: {text!r}  (speech-to-text {time.monotonic() - t0:.1f} s)")
 
-                    turn = handle_text(text, apps, folders, max_commands, send, brain)
+                    turn = handle_text(text, apps, folders, max_commands, send, brain, lang)
                     for line in turn.lines:
                         print(f"  {line}" if line.startswith("(") else f"  EVI: {line}")
                     print(f"  (answered by {turn.source}; "

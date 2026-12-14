@@ -15,7 +15,7 @@ allowed_roots = ["C:/Dev/evi", "~/Documents"]
 
 [voice]
 stt_model = "small"            # tiny, base, small, medium: bigger = slower but more accurate
-language = "en"
+language = "en"                # language pack: config/languages/<code>.toml
 speech_threshold_dbfs = -35.0  # louder than this counts as speech
 wake_word_model = "data/wake/evi.onnx"
 wake_threshold = 0.7

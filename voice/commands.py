@@ -1,4 +1,7 @@
-"""Turns recognized text into action requests for the hub (English only).
+"""Turns recognized text into action requests for the hub.
+
+The words it listens for come from a language pack (config/languages/<code>.toml);
+English is used when no pack is given.
 
 Deliberately strict: it can only produce actions that already exist, and the
 hub's permission gate still decides whether they run. Matching is fuzzy so a
@@ -8,16 +11,7 @@ import difflib
 import re
 from pathlib import Path
 
-OPEN_WORDS = ("open", "launch", "start")
-LIST_WORDS = ("list", "show")
-STATS_WORDS = ("stats", "statistics", "status")
-
-# Splits a long sentence into separate commands at punctuation or linking words.
-CLAUSE_SPLIT = re.compile(r"[,.;?!]|\b(?:and then|then|and|also|after that)\b",
-                          re.IGNORECASE)
-
-# When a clause has no verb of its own ("... and calculator"), reuse the last one.
-VERB_FOR_ACTION = {"open_app": "open", "list_folder": "list"}
+from core.language import LanguagePack, default_language
 
 
 def _words(text: str) -> list[str]:
@@ -42,26 +36,28 @@ def _candidates(words: list[str]) -> list[str]:
     return words + [a + b for a, b in zip(words, words[1:])]
 
 
-def parse(text: str, apps: list[str], folders: dict[str, str]) -> dict | None:
+def parse(text: str, apps: list[str], folders: dict[str, str],
+          lang: LanguagePack | None = None) -> dict | None:
     """Return {"action": ..., "params": {...}} for ONE command, or None."""
+    lang = lang or default_language()
     words = _words(text)
     if not words:
         return None
 
     # System stats: needs the word "system" plus something stats-like.
-    if _close("system", words):
-        others = [w for w in words if not _close("system", [w])]
-        if any(_close(w, STATS_WORDS) for w in others):
+    if _close(lang.system_word, words):
+        others = [w for w in words if not _close(lang.system_word, [w])]
+        if any(_close(w, lang.stats_words) for w in others):
             return {"action": "system_stats", "params": {}}
 
-    vi = _verb_index(words, OPEN_WORDS)
+    vi = _verb_index(words, lang.open_words)
     if vi is not None:
         for cand in _candidates(words[vi + 1:]):
             app = _close(cand, apps)
             if app:
                 return {"action": "open_app", "params": {"name": app}}
 
-    vi = _verb_index(words, LIST_WORDS)
+    vi = _verb_index(words, lang.list_words)
     if vi is not None:
         for cand in _candidates(words[vi + 1:]):
             name = _close(cand, folders.keys())
@@ -72,28 +68,31 @@ def parse(text: str, apps: list[str], folders: dict[str, str]) -> dict | None:
 
 
 def parse_many(text: str, apps: list[str], folders: dict[str, str],
-               limit: int = 3) -> list[dict]:
+               limit: int = 3, lang: LanguagePack | None = None) -> list[dict]:
     """Split a long sentence into clauses and route each one, in order.
 
     "open notepad and calculator" works: a clause with no verb of its own
     reuses the previous clause's verb. At most `limit` commands are returned.
     """
+    lang = lang or default_language()
+    # When a clause has no verb of its own ("... and calculator"), reuse the last one.
+    verb_for_action = {"open_app": lang.open_words[0], "list_folder": lang.list_words[0]}
     requests: list[dict] = []
     last_verb: str | None = None
-    for clause in CLAUSE_SPLIT.split(text):
+    for clause in lang.clause_split.split(text):
         if not _words(clause):
             continue
-        request = parse(clause, apps, folders)
+        request = parse(clause, apps, folders, lang)
         if request is None and last_verb:
-            request = parse(f"{last_verb} {clause}", apps, folders)
+            request = parse(f"{last_verb} {clause}", apps, folders, lang)
         if request:
             requests.append(request)
-            last_verb = VERB_FOR_ACTION.get(request["action"], last_verb)
+            last_verb = verb_for_action.get(request["action"], last_verb)
     return requests[:limit]
 
 
 def describe(response: dict) -> str:
-    """Turn the hub's JSON answer into one plain sentence."""
+    """Turn the hub's JSON answer into one plain sentence (printed on screen, English)."""
     if response.get("status") == "blocked":
         return f"I can't do that: {response.get('reason', 'blocked')}"
     if response.get("status") == "needs_confirmation":
@@ -126,23 +125,27 @@ def _folder_name(path: str, folders: dict[str, str]) -> str | None:
     return None
 
 
-def describe_spoken(response: dict, folders: dict[str, str] | None = None) -> str:
-    """Like describe(), but worded for the ear: no paths, no symbols, short."""
+def describe_spoken(response: dict, folders: dict[str, str] | None = None,
+                    lang: LanguagePack | None = None) -> str:
+    """Like describe(), but worded for the ear, in the pack's language: no paths, no symbols."""
+    lang = lang or default_language()
     if response.get("status") == "blocked":
-        return "I can't do that."
+        return lang.reply("blocked")
     if response.get("status") == "needs_confirmation":
-        return "That needs your confirmation."
+        return lang.reply("needs_confirmation")
     if response.get("executed"):
         r = response.get("result", {})
         if "opened" in r:
-            return f"Opened {r['opened']}."
+            return lang.reply("opened", app=r["opened"])
         if "entries" in r:
             n = len(r["entries"])
             name = _folder_name(r.get("path", ""), folders or {})
-            where = f"in the {name} folder" if name else "in that folder"
-            return f"{n} {'item' if n == 1 else 'items'} {where}."
+            where = (lang.reply("in_named_folder", name=name) if name
+                     else lang.reply("in_that_folder"))
+            items = lang.reply("item_one" if n == 1 else "item_many")
+            return lang.reply("folder_count", count=n, items=items, where=where)
         if "cpu_percent" in r:
-            return (f"CPU {round(r['cpu_percent'])} percent, memory "
-                    f"{round(r['ram_percent'])} percent, disk {round(r['disk_percent'])} percent.")
-        return "Done."
-    return response.get("error") or "Nothing was done."
+            return lang.reply("stats", cpu=round(r["cpu_percent"]), ram=round(r["ram_percent"]),
+                              disk=round(r["disk_percent"]))
+        return lang.reply("done")
+    return response.get("error") or lang.reply("nothing_done")

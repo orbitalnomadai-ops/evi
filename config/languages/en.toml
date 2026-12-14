@@ -1,0 +1,79 @@
+# English language pack.
+# To add a language: copy this file to config/languages/<code>.toml (for example fr.toml),
+# translate every value (keep the keys and the {placeholders} as they are), then run the tests.
+# A new pack starts with tools_allowed = false: EVI only chats in that language until the owner
+# has checked the blocked words below and set it to true.
+
+[language]
+code = "en"
+name = "English"          # used in the model prompt: "plain spoken English"
+whisper = "en"            # language code given to Whisper
+tools_allowed = true      # true only after the owner has reviewed [safety] blocked_words
+
+[router]
+# The fast keyword router. The first word of open_words and list_words is also used when a
+# clause has no verb of its own ("open notepad and calculator").
+open_words = ["open", "launch", "start"]
+list_words = ["list", "show"]
+stats_words = ["stats", "statistics", "status"]
+system_word = "system"
+# Linking words that split one sentence into several commands (longer phrases first).
+clause_words = ["and then", "then", "and", "also", "after that"]
+# Vocabulary hint for Whisper. {open_list} becomes "open notepad, open calculator, ...".
+stt_hint = "Computer commands: {open_list}, system stats, list project folder, list documents folder."
+
+[conversation]
+# Short phrases that end a conversation (only checked for short sentences).
+goodbye_phrases = ["thanks", "thank you", "that is all", "thats all", "goodbye", "good bye",
+                   "bye", "never mind", "nevermind", "i am done", "im done"]
+# If the goodbye contains one of these, EVI says "welcome" instead of "goodbye".
+thanks_words = ["thank"]
+
+[safety]
+# If the owner says any of these words, no tool runs at all (fail closed).
+# Every form is listed, because only whole words are compared.
+blocked_words = [
+    "delete", "deletes", "deleted", "deleting",
+    "remove", "removes", "removed", "removing",
+    "erase", "erases", "erased", "erasing",
+    "wipe", "wipes", "wiped", "wiping",
+    "format", "formats", "formatted", "formatting",
+    "rename", "renames", "renamed", "renaming",
+    "install", "installs", "installed", "installing",
+    "uninstall", "uninstalls", "uninstalled", "uninstalling",
+    "kill", "kills", "killed", "killing",
+    "shut", "shuts", "shutting", "shutdown",
+    "reboot", "reboots", "rebooted", "rebooting",
+    "restart", "restarts", "restarted", "restarting",
+    "overwrite", "overwrites", "overwriting", "overwrote", "overwritten",
+    "send", "sends", "sending", "sent",
+    "mail", "mails", "mailed", "mailing",
+    "email", "emails", "emailed", "emailing",
+    "download", "downloads", "downloaded", "downloading",
+    "upload", "uploads", "uploaded", "uploading",
+    "move", "moves", "moved", "moving",
+    "copy", "copies", "copied", "copying",
+    "write", "writes", "writing", "wrote", "written",
+    "password", "passwords",
+]
+
+[replies]
+# Everything EVI says out loud with fixed words. Keep the {placeholders}.
+ready = "EVI is ready."
+not_understood = "Sorry, I did not understand that."
+welcome = "You're welcome."
+goodbye = "Goodbye."
+cannot = "I cannot do that yet."
+blocked = "I can't do that."
+needs_confirmation = "That needs your confirmation."
+opened = "Opened {app}."
+item_one = "item"
+item_many = "items"
+in_named_folder = "in the {name} folder"
+in_that_folder = "in that folder"
+folder_count = "{count} {items} {where}."
+stats = "CPU {cpu} percent, memory {ram} percent, disk {disk} percent."
+done = "Done."
+nothing_done = "Nothing was done."
+hub_down = "The hub is not running."
+llm_down = "My language model is not available."
