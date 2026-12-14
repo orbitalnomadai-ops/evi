@@ -8,7 +8,8 @@ import sounddevice as sd
 from core.config import ROOT, load_config
 from core.language import available_languages, load_language
 from core.hub_client import send_to_hub
-from voice.listen import FRAME, SAMPLE_RATE, Endpointer, record_utterance
+from voice.listen import FRAME, SAMPLE_RATE, Endpointer, loudest_dbfs, record_utterance
+from voice.mic_check import save_wav
 from voice.stt import Transcriber
 from voice.turn import handle_text
 from voice.wakeword_check import Debouncer
@@ -99,6 +100,8 @@ def main() -> None:
     ap.add_argument("--device", type=int, default=None, help="input device number")
     ap.add_argument("--no-llm", action="store_true",
                     help="exact commands only; do not use the language model")
+    ap.add_argument("--save-empty", action="store_true",
+                    help="save recordings in which Whisper found no words to data/wake_debug/")
     args = ap.parse_args()
 
     cfg = load_config()
@@ -159,8 +162,9 @@ def main() -> None:
 
         try:
             while True:
-                wait_for_wake(wake, debounce, args.device)
+                score = wait_for_wake(wake, debounce, args.device)
                 wake.reset()                      # forget the audio that triggered us
+                print(f"  (wake word heard at {time.strftime('%H:%M:%S')}, score {score:.2f})")
                 beep()
                 turns = 0
                 while True:                       # one conversation: several turns, one wake word
@@ -181,6 +185,15 @@ def main() -> None:
                     t0 = time.monotonic()
                     text = stt.transcribe_detail(audio, lang.whisper)[0]
                     print(f"  You said: {text!r}  (speech-to-text {time.monotonic() - t0:.1f} s)")
+                    if not text.strip():          # explain it: noise, or speech Whisper missed?
+                        print(f"  (recorded {audio.size / SAMPLE_RATE:.1f} s, loudest "
+                              f"{loudest_dbfs(audio):.0f} dBFS, speech starts at "
+                              f"{voice['speech_threshold_dbfs']:.0f} dBFS; Whisper found no words)")
+                        if args.save_empty:
+                            path = (ROOT / "data" / "wake_debug"
+                                    / f"empty_{time.strftime('%Y%m%d_%H%M%S')}.wav")
+                            save_wav(path, audio, SAMPLE_RATE)
+                            print(f"  (saved {path.relative_to(ROOT)})")
 
                     turn = handle_text(text, apps, folders, max_commands, send, brain, lang,
                                        packs)

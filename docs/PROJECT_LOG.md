@@ -77,6 +77,14 @@ now switch; the garbled ones cannot be rescued. The model still sometimes says "
 English" despite the prompt rule; for "Parle France" it proposed Notepad, which the safety check
 blocked. 204 tests.
 
+**Third microphone test.** "Parle français" switched to French while EVI was in English (Whisper
+wrote it correctly). Two garbled lines ("Victor, n'as-tu pas ?", "C'est un peu... Parle de chiens.",
+the latter 6.8 s to transcribe). Then 14 wake-ups in a row that ended with no words. The wake model's
+`reset()` clears its audio buffers, so it is not leftover "Evi" audio; the recordings were louder than
+`speech_threshold_dbfs` but Whisper's voice filter found no speech in them. Cause not known yet, so the
+assistant now prints the wake time and score, and for an empty result the recording length and its
+loudest frame; `--save-empty` keeps those recordings in `data/wake_debug/` to listen to. 205 tests.
+
 **Open.**
 - Owner reviews `fr.toml` and `tr.toml`, then sets `tools_allowed = true`.
 - Try the new switch rule with the microphone ("Evi, parle turc", "İngilizce konuş", "English!").

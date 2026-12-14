@@ -42,9 +42,10 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 204 tests (207 with the wake-model tests)
+python -m pytest -q                # always run first; about 205 tests (208 with the wake-model tests)
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
+python -m voice.assistant --save-empty   # keep wake-ups with no words in data/wake_debug/
 python -m core.llm_check           # text chat with the brain, through the hub gate
 python -m core.llm_eval --models qwen3.5:4b --runs 5
 python -m core.llm_eval --models qwen3.5:4b --language fr --runs 3      # or tr

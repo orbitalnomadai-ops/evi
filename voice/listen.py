@@ -77,3 +77,9 @@ def record_utterance(endpointer: Endpointer, device: int | None = None):
             if reason:
                 data = np.concatenate(audio) if audio else np.zeros(0, dtype=np.int16)
                 return data, reason
+
+def loudest_dbfs(audio: np.ndarray) -> float:
+    """Loudness of the loudest 80 ms frame in a recording (dBFS). Used to explain empty wake-ups."""
+    if audio.size == 0:
+        return frame_dbfs(audio)
+    return max(frame_dbfs(audio[i:i + FRAME]) for i in range(0, audio.size, FRAME))
