@@ -89,3 +89,10 @@ example = "speak French"      # shown by the model when asked to change language
 en = ["english"]
 fr = ["french"]
 tr = ["turkish"]
+
+[switch.whole]
+# How Whisper, listening in English, writes French or Turkish language names ("parle français" ->
+# "Parle France", "parle turc" -> "Parle Turk"). Whole word only ("Turkey" is not "Turk"), and only
+# together with a speaking verb ("Is France big?" does not switch).
+fr = ["france"]
+tr = ["turk"]

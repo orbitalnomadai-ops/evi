@@ -79,6 +79,7 @@ class LanguagePack:
     tts_voice: str | None = None             # Piper voice; None = [voice] tts_voice in evi.toml
     switch_verbs: tuple = ()                 # "speak", "parle", "konuş" ...
     switch_names: dict = field(default_factory=dict)     # target code -> language names
+    switch_whole: dict = field(default_factory=dict)     # target code -> names matched as whole words
     switch_example: str = ""                 # e.g. "parle turc": the model tells the owner to say it
 
     @property
@@ -151,7 +152,9 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
         tts_voice=lang.get("tts_voice"),
         switch_verbs=_fold_all(data.get("switch", {}).get("verbs", [])),
         switch_names={code: _fold_all(names_) for code, names_ in data.get("switch", {}).items()
-                      if code not in ("verbs", "example")},
+                      if code not in ("verbs", "example", "whole")},
+        switch_whole={code: _fold_all(names_)
+                      for code, names_ in data.get("switch", {}).get("whole", {}).items()},
         switch_example=data.get("switch", {}).get("example", ""),
     )
 
@@ -163,18 +166,25 @@ def find_switch(text: str, packs) -> str | None:
     ("parle turc" -> "Par le turc"), so a switch is: a language name (at the start of a word,
     so "İngilizceye" counts) plus a speaking verb anywhere in the sentence, even split in two
     ("par le" = "parle"); or a name alone in a sentence of at most 3 words ("English!").
-    Every pack is checked, because Whisper is still set to the old language. Only short
+    Verbs and names from every pack are mixed, because the owner may say the switch in another
+    language than the one Whisper listens in ("parle français" heard in English as "Parle
+    France"). [switch.whole] names count only as a whole word ("turk", not "turkey") and only
+    with a verb. Only short
     sentences count, so "how do you say bread when you speak French to a baker" is a question."""
     said = words(text)                           # "l'anglais" -> "l", "anglais"
     if not 0 < len(said) <= SWITCH_MAX_WORDS:
         return None
+    packs = list(packs)
     joined = "".join(said)                       # "par le turc" -> "parleturc"
+    has_verb = any(v in joined for pack in packs for v in pack.switch_verbs)
+    if not (has_verb or len(said) <= SWITCH_NAME_ONLY_WORDS):
+        return None
     for pack in packs:
-        has_verb = any(v in joined for v in pack.switch_verbs)
-        if not (has_verb or len(said) <= SWITCH_NAME_ONLY_WORDS):
-            continue
         for code, names in pack.switch_names.items():
             if any(w.startswith(n) for w in said for n in names):
+                return code
+        for code, names in pack.switch_whole.items():     # only with a verb: "Is France big?"
+            if has_verb and any(w in names for w in said):
                 return code
     return None
 

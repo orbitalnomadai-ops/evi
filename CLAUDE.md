@@ -42,7 +42,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 193 tests (196 with the wake-model tests)
+python -m pytest -q                # always run first; about 204 tests (207 with the wake-model tests)
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m core.llm_check           # text chat with the brain, through the hub gate
@@ -172,6 +172,9 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
    target code, language names. `core.language.find_switch()` (every pack checked; at most 6 words): a name
    at the start of a word plus a verb anywhere, even split by Whisper ("par le turc"), or a name alone in at
    most 3 words. Exact phrases failed in the first test because Whisper mangles the verb but keeps the name.
+   Verbs and names from every pack are mixed; `[switch.whole]` (en: "france", "turk") are how
+   English Whisper writes French phrases, whole words and only with a verb. Say the switch in the
+   current language for best results ("speak French" while in English).
    `handle_text(..., languages=packs)` checks it first and returns `switch_to`; the assistant then changes
    Whisper's language and hint, `brain.lang` and the voice before speaking the `switched` reply. `tts_voice`
    per pack (English keeps `[voice] tts_voice`); a missing voice falls back to the default with a message.

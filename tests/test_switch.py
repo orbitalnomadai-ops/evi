@@ -21,6 +21,9 @@ APPS, FOLDERS = ["notepad", "calculator"], {"documents": "~/Documents"}
     ("Et vous parlez français.", "fr"),
     # a name alone in a very short sentence
     ("English!", "en"), ("Français, Evi.", "fr"), ("İngilizceye geçelim", "en"),
+    # French phrases said while Whisper listened in English (owner's second test, 2026-12-14)
+    ("Evie, me parle France.", "fr"), ("Parle France.", "fr"), ("Parle Turk", "tr"),
+    ("English to Konush.", "en"),
 ])
 def test_switch_phrases_in_every_language(said, target):
     assert find_switch(said, PACKS.values()) == target
@@ -29,6 +32,7 @@ def test_switch_phrases_in_every_language(said, target):
 @pytest.mark.parametrize("said", [
     "Speak Fange.",                 # the name itself was misheard: cannot be recovered
     "Parle à Mangle.",
+    "For LeFrance.", "Barley Chirk.", "Parliu-Chirka", "Parlechirik",
 ])
 def test_misheard_language_names_are_not_guessed(said):
     assert find_switch(said, PACKS.values()) is None
@@ -42,6 +46,9 @@ def test_misheard_language_names_are_not_guessed(said):
     "What is French for cat?",                      # a name, but no verb and 5 words
     "Parle-moi de la Turquie",                      # Turquie is not "turc"
     "Speak slowly please",                          # a verb, but no language
+    "Speak about Turkey",                           # "Turk" counts only as a whole word
+    "What is the capital of Turkey?",
+    "Is France big?",                               # a name, but no verb and 3 words
     "",
 ])
 def test_not_a_switch(said):

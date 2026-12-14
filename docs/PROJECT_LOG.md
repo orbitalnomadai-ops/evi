@@ -67,6 +67,16 @@ Entries before 2026-12-14 were rebuilt from the git history.
   « parle turc » pour commencer." English and Turkish replies stayed in their language; the model does not
   always quote the phrase. 193 tests.
 
+**Second microphone test.** In English, Whisper turns French switch phrases into English-sounding
+words: "For LeFrance", "Evie, me parle France", "Parle France", "Parle Turk", "Barley Chirk",
+"Parliu-Chirka". "English to Konush" switched. Lesson: say the switch in the language EVI speaks now.
+Fix (owner's yes): verbs and names from every pack are mixed, and `[switch.whole]` in `en.toml` adds
+"france" and "turk", matched only as whole words and only with a verb ("Speak about Turkey" and
+"Is France big?" do not switch; "talk about France" does, accepted). "Parle France" and "Parle Turk"
+now switch; the garbled ones cannot be rescued. The model still sometimes says "I can only speak
+English" despite the prompt rule; for "Parle France" it proposed Notepad, which the safety check
+blocked. 204 tests.
+
 **Open.**
 - Owner reviews `fr.toml` and `tr.toml`, then sets `tools_allowed = true`.
 - Try the new switch rule with the microphone ("Evi, parle turc", "İngilizce konuş", "English!").
