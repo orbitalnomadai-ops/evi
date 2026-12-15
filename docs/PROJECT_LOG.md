@@ -4,6 +4,35 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-15: EVI waking up by itself; wake-word speech filter
+
+**Problem.** EVI woke up 7 times on its own (scores 0.73 to 0.94). The copy running was an old one from before
+the beep and noise fixes; the owner stopped it. The sound after those wake-ups held no speech (Silero found
+none in 5 of 7; Whisper heard only "You" or "Thanks for watching"), so the wake model fired on room sounds.
+
+**Commits.**
+- `1ea50fa` `--save-empty` also saves the 2.6 s that triggered a wake-up that led to nothing
+  (`data/wake_debug/wake_<time>.wav`).
+- `8dedc3c` `wake_eval` records a speech score (openWakeWord's own Silero filter) next to every wake score, so
+  one run reports the filter off, 0.3, 0.5 and 0.7.
+
+**Measured (owner's laptop, normal room).** Detection, 20 attempts: 20/20 at every wake threshold for every
+filter setting. False wake-ups in 60 minutes:
+
+| Wake threshold | Filter off | 0.3 | 0.5 | 0.7 |
+|---|---|---|---|---|
+| 0.5 | 8 | 2 | 1 | 0 |
+| 0.6 | 5 | 0 | 0 | 0 |
+| 0.7 | 4 | 0 | 0 | 0 |
+| 0.8 | 2 | 0 | 0 | 0 |
+
+(The 2026-12-14 hour gave 0 at 0.7 without the filter; this hour gave 4, so room sound varies a lot.)
+
+- **Decision: `wake_vad_threshold = 0.7`, `wake_threshold` stays 0.7.** No real "Evi" was lost, and it is the
+  only filter setting with no false wake-up down to wake threshold 0.4, so it has the most margin.
+- Still open: a whispered or far-away "Evi" may score lower on speech; not tested. Watch for missed wake-ups
+  and run EVI with `--save-empty` for a day to confirm.
+
 ## 2026-12-14: Speech model choice, French and Turkish packs
 
 **Measured (speech-to-text, the owner's 22 recordings: 10 English, 6 French, 6 Turkish).**

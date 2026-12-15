@@ -100,7 +100,10 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   cost the same). Piper synthesis 0.0 to 0.4 s.
 - Wake word "Evi" (custom model, `data/wake/evi.onnx`): detection 20/20 at 0.5, 19/20 at 0.6, 18/20 at 0.7,
   17/20 at 0.8 (20 trials, small sample). False triggers in 60 minutes of normal room sound: 2 at 0.3 to 0.5,
-  1 at 0.6, 0 at 0.7 and 0.8. **`wake_threshold = 0.7`.**
+  1 at 0.6, 0 at 0.7 and 0.8. **`wake_threshold = 0.7`.** A second hour (2026-12-15) gave 4 at 0.7: EVI woke on room
+  sounds. With openWakeWord's speech filter (`wake_vad_threshold`, measured by `wake_eval` in the same run):
+  detection still 20/20 at every setting; false wake-ups at 0.7: 4 off, 0 with filter 0.3, 0.5 or 0.7
+  (filter 0.7: 0 down to wake threshold 0.4). **`wake_vad_threshold = 0.7`.**
 - Language model `qwen3.5:4b`: 3.1 GB, 100% on the GPU, `num_ctx` 4096. Action scorer: 17/18 once, 88/90 over
   five repeats for the raw model, 90/90 with the safety checks. Median 0.5 s. Rejected on measurement:
   `phi4-mini` 8/18 (never proposed actions), `llama3.2:3b` 13/18 (proposed stats for everything).

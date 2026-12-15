@@ -21,6 +21,7 @@ noise_margin_db = 10.0         # in a noisy room speech must be this much louder
 speech_start_frames = 3        # loud 80 ms frames in a row before it counts as speech (not a click)
 wake_word_model = "data/wake/evi.onnx"
 wake_threshold = 0.7
+wake_vad_threshold = 0.7     # speech filter: "Evi" counts only with a voice behind it (measured 2026-12-15)
 end_silence_seconds = 2.2      # pause that ends a command
 max_command_seconds = 30.0     # longest single command
 max_commands = 3               # most commands run from one sentence
