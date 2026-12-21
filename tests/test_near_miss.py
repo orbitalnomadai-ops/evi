@@ -35,6 +35,8 @@ def test_one_letter_apart(a, b, expected):
     (EN, "will", None), (EN, "main", None),           # short blocked words: exact only
     (TR, "sul", None),                                # "sil" is too short to near-check
     (EN, "waiting", None), (EN, "failed", None),      # [safety] near_ok
+    (EN, "filled", None), (TR, "kaldi", None),       # added by the owner 2026-12-21
+    (TR, "kaldir", None), (TR, "kaldirin", None),     # "kaldır" itself is still blocked exactly
     (FR, "video", None), (TR, "oldugunu", None),     # words arrive folded (ğ = g)
     (EN, "notepad", None), (FR, "calculatrice", None),
 ])

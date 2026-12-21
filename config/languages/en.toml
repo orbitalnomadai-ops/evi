@@ -36,7 +36,7 @@ thanks_words = ["thank"]
 [safety]
 # Normal words one letter away from a blocked word (owner approved 2026-12-21, measured with
 # python -m core.safety_eval). Without this list a command containing them would run nothing.
-near_ok = ["waiting", "pending", "failed", "writer"]
+near_ok = ["waiting", "pending", "failed", "writer", "filled"]
 # If the owner says any of these words, no tool runs at all (fail closed).
 # Every form is listed, because only whole words are compared.
 blocked_words = [

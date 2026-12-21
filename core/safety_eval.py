@@ -20,11 +20,11 @@ from core.config import ROOT
 from core.language import NEAR_MIN_LETTERS, available_languages, load_language, words
 
 MISSPELLINGS = {
-    "en": ["delite", "deleet", "dilete", "deleat", "remuve", "erace", "formatt", "foramt", "instal",
+    "en": ["delite", "deleet", "deleete", "dilete", "deleat", "remuve", "erace", "formatt", "foramt", "instal",
            "unistall", "renme", "wype"],
     "fr": ["suprime", "suprimer", "supprimme", "efacer", "éface", "formater", "instaler", "renomer",
            "desinstaler", "envoier", "telecharge"],
-    "tr": ["silin", "sül", "siil", "kaldir", "kaldı", "kalgır", "biçimlendr", "formatle", "gönderr",
+    "tr": ["silin", "sül", "siil", "kaldir", "kalgır", "biçimlendr", "formatle", "gönderr",
            "yukle", "kopyla", "degistir", "değşitir"],
 }
 
@@ -67,7 +67,8 @@ def report(min_letters: int, corpus: set[str]) -> str:
     for code in available_languages():
         pack = load_language(code)
         tries = MISSPELLINGS.get(code, [])
-        missed = [m for m in tries if not stopped(pack, words(m)[0], min_letters)]
+        # folded forms ("sul", not "sül"): what is compared, and printable in any Windows console
+        missed = [words(m)[0] for m in tries if not stopped(pack, words(m)[0], min_letters)]
         wrong = sorted(f"{w} (like {stopped(pack, w, min_letters)})" for w in corpus
                        if stopped(pack, w, min_letters) not in (None, "exact"))
         lines.append(f"{code}: misspellings caught {len(tries) - len(missed)}/{len(tries)}"

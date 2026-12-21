@@ -68,7 +68,8 @@ Entries before 2026-12-14 were rebuilt from the git history.
   `[safety] near_ok` per pack for innocent words (en: waiting, pending, failed, writer; fr: video,
   channels; tr: olduğunu); `core.safety_eval` kept as a tool. Not caught: short words ("sil" as "sül")
   and two-letter mistakes ("deleat"); add those by hand when Whisper writes them.
-  Left for the owner: "filled" (like killed) and Turkish "kaldı" (like kaldır) are still caught.
+  Owner added "filled" (like killed) and Turkish "kaldı" (like kaldır) to `near_ok`; "kaldır" itself
+  stays blocked.
   - One speech-to-text took 23.1 s instead of about 2.5 s (Whisper retries unsure sentences at higher
     temperatures, CPU was at 65%). Not measured yet: `--save-empty` now keeps clips over 8 s as
     `slow_<time>.wav`.
