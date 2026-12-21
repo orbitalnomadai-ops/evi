@@ -34,9 +34,25 @@ def is_goodbye(text: str, lang: LanguagePack | None = None) -> bool:
 class TurnResult:
     spoken: str
     lines: list[str] = field(default_factory=list)   # what to print; "(...)" = side note
-    source: str = "none"   # "router", "brain", "religion", "goodbye", "switch", "ignored", "none"
+    source: str = "none"   # router, brain, religion, connection, goodbye, switch, ignored, none
     ends_conversation: bool = False         # True: go back to waiting for the wake word
     switch_to: str | None = None            # a language code: the caller switches language
+
+
+SWITCH_NOTICES = {"online": "went_online", "offline": "went_offline", "cap": "cap_reached"}
+
+
+def connection_reply(command: str, brain, lang: LanguagePack) -> str:
+    """What EVI says to "go online", "go offline" or "how much did I spend?"."""
+    hybrid = getattr(brain, "hybrid", None)
+    if hybrid is None or hybrid.online is None:
+        return lang.reply("no_online")
+    if command == "spend":
+        total = hybrid.spend.this_month() if hybrid.spend else None
+        return lang.reply("spend_report", cost=lang.money(total.dollars if total else 0.0),
+                          calls=total.answers if total else 0, cap=lang.money(hybrid.cap))
+    hybrid.set_mode("local" if command == "offline" else "auto")
+    return lang.reply(f"use_{command}")
 
 
 def run_requests(requests: list[dict], folders: dict[str, str], send,
@@ -74,6 +90,12 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
             said = languages[target].reply("switched")
             return TurnResult(said, [said, f"(language: {languages[target].name})"], "switch",
                               switch_to=target)
+
+    # "Evi, go offline", "how much did I spend?". Never with a blocked word in the sentence.
+    command = lang.connection_command(text)
+    if command and not blocked_word(text, lang):
+        said = connection_reply(command, brain, lang)
+        return TurnResult(said, [said], "connection")
 
     # A language whose blocked words are not reviewed yet runs no tools (fail closed).
     # A sentence with a blocked word ("delete ... and open notepad") skips the router too:
@@ -113,13 +135,21 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
         return TurnResult(lang.reply("llm_down"), [str(e)], "none")
 
     spoken, printed = run_requests(reply.requests, folders, send, lang)
-    parts = ([reply.text] if reply.text else []) + spoken
+    change = brain.connection_change() if hasattr(brain, "connection_change") else None
+    notice = [lang.reply(SWITCH_NOTICES[change])] if change else []
+    parts = notice + ([reply.text] if reply.text else []) + spoken
     answer = " ".join(parts) or not_understood
-    lines = ([reply.text] if reply.text else []) + printed
+    lines = notice + ([reply.text] if reply.text else []) + printed
     if reply.rejected:
         lines.append(f"(ignored for safety: {reply.rejected})")
     if reply.note:
         lines.append(reply.note)
-    lines.append(f"(language model {reply.seconds:.1f} s)")
+    hybrid = getattr(brain, "hybrid", None)
+    if hybrid is not None and not reply.note:
+        lines.append(f"(language model {hybrid.state}: {hybrid.model_name}, {reply.seconds:.1f} s"
+                     + (f"; {hybrid.last_problem}" if change in ("offline",) and hybrid.last_problem else "")
+                     + ")")
+    else:
+        lines.append(f"(language model {reply.seconds:.1f} s)")
     brain.remember(text, answer)                     # religious turns are not kept
     return TurnResult(answer, lines, "religion" if reply.note else "brain")

@@ -67,6 +67,15 @@ llm_down = "Dil modelim şu anda kullanılamıyor."
 switched = "Tamam, artık Türkçe konuşuyorum."
 religious = "Bilmiyorum. Lütfen yetkin bir âlime danışın."
 sourced = "{answer} Kaynak: {source}."
+went_online = "Tekrar çevrimiçiyim, Claude kullanıyorum."
+went_offline = "Çevrimdışıyım, yerel modelimi kullanıyorum."
+cap_reached = "Bu ayın Claude harcama sınırına ulaştım, yerel modelimi kullanıyorum."
+use_online = "Tamam, internet çalıştığında Claude kullanacağım."
+use_offline = "Tamam, çevrimdışı kalıp yerel modelimi kullanacağım."
+spend_report = "Bu ay Claude {calls} cevap için {cost} tuttu. Sınır {cap}."
+no_online = "Claude kurulu değil, sadece yerel modelimi kullanıyorum."
+cents = "{n} sent"
+dollars = "{n} dolar"
 
 [switch]
 # How you switch language in Turkish: a language name plus a verb in a short sentence
@@ -96,3 +105,9 @@ words = ["allah", "tanri", "rab", "rabbim", "din", "dini", "dinde", "dinimiz", "
          "cehennem"]
 prefixes = ["kuran", "sunnet", "namaz", "oruc", "abdest", "peygamber", "dua", "ramazan", "umre",
             "gunah", "islam", "musluman", "imam", "ezan", "ayet"]
+
+[connection]
+go_online = ["çevrimiçi ol", "çevrimiçi mod", "claude kullan"]
+go_offline = ["çevrimdışı ol", "çevrimdışı kal", "çevrimdışı mod"]
+spend = ["ne kadar harcadım", "claude ne kadar tuttu", "harcamam ne kadar", "harcamalarım"]
+decimal = ","

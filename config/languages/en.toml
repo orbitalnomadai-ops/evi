@@ -87,6 +87,15 @@ llm_down = "My language model is not available."
 switched = "I will speak English now."
 religious = "I do not know. Please ask a qualified scholar."
 sourced = "{answer} Source: {source}."
+went_online = "I am online again, using Claude."
+went_offline = "I am offline now, using my local model."
+cap_reached = "I reached this month's Claude spending limit, so I am using my local model."
+use_online = "Okay, I will use Claude whenever the internet works."
+use_offline = "Okay, I will stay offline and use my local model."
+spend_report = "This month Claude cost {cost} for {calls} answers. The limit is {cap}."
+no_online = "Claude is not set up, so I only use my local model."
+cents = "{n} cents"
+dollars = "{n} dollars"
 
 [switch]
 # How you switch EVI to another language: a language name plus a speaking verb in a short
@@ -119,3 +128,12 @@ words = ["allah", "god", "gods", "quran", "koran", "quranic", "hadith", "hadiths
          "mashallah", "alhamdulillah", "subhanallah"]
 # Any word starting with one of these (plurals and other forms).
 prefixes = ["pray", "prophet", "islam", "muslim", "mosque", "ramadan", "ramadhan"]
+
+[connection]
+# Spoken commands for the online brain (short sentences only). "go offline" keeps EVI on the
+# local model until "go online"; the spending question reads EVI's own count (core/spend.py).
+go_online = ["go online", "online mode", "use claude"]
+go_offline = ["go offline", "stay offline", "offline mode"]
+# not "spending": one letter from the blocked word "sending"
+spend = ["how much did i spend", "how much have i spent", "how much does claude cost", "claude cost"]
+decimal = "."

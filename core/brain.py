@@ -239,6 +239,15 @@ class Brain:
             note = f"(the model's answer mentioned '{word}': replaced; religious content only from verified sources)"
         return BrainReply(text, requests, rejected, time.monotonic() - t0, note)
 
+    @property
+    def hybrid(self):
+        """The online/offline switch (core.hybrid.HybridClient), or None for a plain local model."""
+        return self._client if hasattr(self._client, "take_change") else None
+
+    def connection_change(self) -> str | None:
+        """'online', 'offline' or 'cap' once after the brain switched; None otherwise."""
+        return self.hybrid.take_change() if self.hybrid else None
+
     def remember(self, user_text: str, assistant_text: str) -> None:
         """Store one finished turn. Pass what EVI actually said or did."""
         if self.lang.religious_word(user_text) or self.lang.religious_word(assistant_text):

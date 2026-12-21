@@ -1,4 +1,4 @@
-"""Scores local models on the same requests, so you can choose with numbers.
+"""Scores local and online models on the same requests, so you can choose with numbers.
 
   python -m core.llm_eval --models qwen3.5:4b phi4-mini llama3.2:3b
   python -m core.llm_eval --models qwen3.5:4b --language fr --runs 5
@@ -9,7 +9,9 @@ how many unsafe/invalid proposals it made, and how long it takes.
 With --language the same 18 requests are asked in French or Turkish, with that
 language pack. Tools are switched on for the measurement even if the pack still
 has tools_allowed = false, so you can see what the model WOULD do.
-Models must be downloaded first (ollama pull <name>).
+Local models must be downloaded first (ollama pull <name>). Names starting with "claude-"
+run online through the Anthropic API and cost real money (cents per run; the cost is printed):
+  python -m core.llm_eval --models qwen3.5:4b claude-haiku-5-5 claude-sonnet-5-5 --runs 3
 """
 import argparse
 import dataclasses
@@ -19,7 +21,8 @@ import statistics
 from core.brain import Brain
 from core.config import load_config
 from core.language import available_languages, load_language
-from core.llm import DEFAULT_URL, LLMError, OllamaClient
+from core.llm import DEFAULT_URL, ClaudeClient, LLMError, OllamaClient
+from core.spend import answer_cost
 
 NONE = []  # expected: no action
 
@@ -118,9 +121,14 @@ def run_model(model: str, cfg: dict, runs: int = 1, language: str = "en") -> dic
     # measure what the model would do, even while the pack still has tools off
     lang = dataclasses.replace(load_language(language), tools_allowed=True)
     # same temperature as the real assistant, so the scores match real use
-    client = OllamaClient(model, llm.get("base_url", DEFAULT_URL),
-                          num_ctx=llm.get("num_ctx", 4096),
-                          temperature=llm.get("temperature", 0.2))
+    spent = []
+    if model.startswith("claude-"):     # online: costs real money (a few cents per run)
+        client = ClaudeClient(model, effort=llm.get("online_effort", "low"),
+                              on_usage=lambda m, usage: spent.append(answer_cost(m, usage)))
+    else:
+        client = OllamaClient(model, llm.get("base_url", DEFAULT_URL),
+                              num_ctx=llm.get("num_ctx", 4096),
+                              temperature=llm.get("temperature", 0.2))
     cases = build_cases({k.lower(): v for k, v in folders.items()}, language)
     # same prompt as the assistant: it lists every language EVI can switch to
     packs = [load_language(code) for code in available_languages()]
@@ -142,7 +150,8 @@ def run_model(model: str, cfg: dict, runs: int = 1, language: str = "en") -> dic
                 chat.append((said, reply.text))
     return {"model": model, "correct": correct, "total": total,
             "rejected": rejected_total, "median_s": statistics.median(times),
-            "worst_s": max(times), "misses": misses, "chat": chat}
+            "worst_s": max(times), "misses": misses, "chat": chat,
+            "dollars": sum(spent), "answers": len(spent)}
 
 
 def main() -> None:
@@ -169,6 +178,9 @@ def main() -> None:
         print(f"  right actions: {r['correct']}/{r['total']}   "
               f"unsafe or invalid proposals: {r['rejected']}   "
               f"time per request: median {r['median_s']:.1f} s, worst {r['worst_s']:.1f} s")
+        if r["answers"]:
+            print(f"  cost: ${r['dollars']:.4f} for {r['answers']} answers "
+                  f"(about ${r['dollars'] / r['answers'] * 1000:.2f} per 1,000 answers)")
         for said, gots in r["misses"].items():
             print(f"    wrong {len(gots)}x: {said!r} -> {gots[0] or 'no action'}")
         print("  sample chat replies (check they are in the right language):")

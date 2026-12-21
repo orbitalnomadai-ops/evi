@@ -19,11 +19,14 @@ LANGUAGE_DIR = ROOT / "config" / "languages"
 REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocked",
               "needs_confirmation", "opened", "item_one", "item_many", "in_named_folder",
               "in_that_folder", "folder_count", "stats", "done", "nothing_done",
-              "hub_down", "llm_down", "switched", "religious", "sourced")
+              "hub_down", "llm_down", "switched", "religious", "sourced",
+              "went_online", "went_offline", "cap_reached", "use_online", "use_offline",
+              "spend_report", "no_online", "cents", "dollars")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"
 SWITCH_MAX_WORDS = 6     # "Evi, speak French" is short; a longer sentence is a question, not a switch
+CONNECTION_MAX_WORDS = 8  # "Evi, go offline" / "how much did I spend this month?" are short
 SWITCH_NAME_ONLY_WORDS = 3   # "English!" or "Français, Evi" switches even without a verb
 
 REQUIRED = {
@@ -109,6 +112,8 @@ class LanguagePack:
     near_ok: frozenset = frozenset()         # normal words that look like a blocked word ("waiting")
     religion_words: frozenset = frozenset()  # "quran", "namaz": the question never reaches the model
     religion_prefixes: tuple = ()            # "pray" (prayer, praying), "namaz" (namazı)
+    connection: dict = field(default_factory=dict)   # "online"/"offline"/"spend" -> phrases
+    decimal: str = "."                       # "1,25 dollars" in French and Turkish
 
     @property
     def clause_split(self) -> re.Pattern:
@@ -166,6 +171,24 @@ class LanguagePack:
 
     def is_blocked(self, word: str) -> bool:
         return word in self.blocked_words or word.startswith(self.blocked_prefixes)
+
+    def connection_command(self, text: str) -> str | None:
+        """'online', 'offline' or 'spend' for a short spoken command ("Evi, go offline"), or None."""
+        said = _phrase(text)
+        if not said or len(said.split()) > CONNECTION_MAX_WORDS:
+            return None
+        padded = f" {said} "
+        for command in ("offline", "online", "spend"):
+            if any(f" {p} " in padded for p in self.connection.get(command, ())):
+                return command
+        return None
+
+    def money(self, dollars: float) -> str:
+        """How EVI says an amount: '12 cents', '1.25 dollars', '1,25 dolar'."""
+        if dollars < 1:
+            return self.reply("cents", n=round(dollars * 100))
+        amount = str(round(dollars)) if abs(dollars - round(dollars)) < 0.005 else f"{dollars:.2f}"
+        return self.reply("dollars", n=amount.replace(".", self.decimal))
 
     def religious_word(self, text: str) -> str | None:
         """The first religious word in a sentence ("Is this halal?" -> "halal"), or None."""
@@ -232,6 +255,10 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
                       for code, names_ in data.get("switch", {}).get("whole", {}).items()},
         switch_example=data.get("switch", {}).get("example", ""),
         made_up_phrases=tuple(_phrase(p) for p in router.get("made_up", [])),
+        connection={key: tuple(_phrase(p) for p in data.get("connection", {}).get(name, []))
+                    for key, name in (("online", "go_online"), ("offline", "go_offline"),
+                                      ("spend", "spend"))},
+        decimal=data.get("connection", {}).get("decimal", "."),
         religion_words=frozenset(_fold_all(data["religion"]["words"])),
         religion_prefixes=_fold_all(data["religion"].get("prefixes", [])),
     )

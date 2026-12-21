@@ -107,10 +107,11 @@ class Endpointer:
 
 
 def record_utterance(endpointer: Endpointer, device: int | None = None,
-                     heard: list | None = None):
+                     heard: list | None = None, on_level=None):
     """Record from the microphone until the endpointer says stop.
     Returns (int16 audio, reason). Audio is empty if nothing was said.
-    heard: if a list is given, every frame read is added to it (to save what a "no_speech" heard)."""
+    heard: if a list is given, every frame read is added to it (to save what a "no_speech" heard).
+    on_level: called with each frame's loudness in dBFS (the floating bar's light)."""
     preroll: deque = deque(maxlen=PRE_ROLL_FRAMES)
     audio: list = []
     with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="int16",
@@ -121,7 +122,10 @@ def record_utterance(endpointer: Endpointer, device: int | None = None,
             if heard is not None:
                 heard.append(frame)
             was_started = endpointer.started
-            reason = endpointer.feed(frame_dbfs(frame))
+            db = frame_dbfs(frame)
+            if on_level is not None:
+                on_level(db)
+            reason = endpointer.feed(db)
             if endpointer.started:
                 if not was_started:
                     audio.extend(preroll)     # includes the first loud frames of a start_frames run

@@ -17,6 +17,8 @@ from voice.stt import Transcriber
 from voice.turn import handle_text
 from voice.wakeword_check import Debouncer
 from voice.wake_model import resolve_wake_model, wake_label
+from ui.status import Status, db_to_level, speech_levels
+from voice.tts import LEAD_SILENCE_SECONDS
 
 
 BEEP_RATE = 16000
@@ -49,9 +51,10 @@ WAKE_KEEP_FRAMES = 32           # 2.6 s of sound before a wake-up, kept to expla
 
 
 def wait_for_wake(model, debounce: Debouncer, device: int | None,
-                  noise: NoiseFloor | None = None) -> tuple[float, np.ndarray]:
-    """Block until the wake word is heard.
-    Returns (detection score, the last 2.6 s of sound: what triggered it).
+                  noise: NoiseFloor | None = None, status: Status | None = None):
+    """Block until the wake word is heard, or the hotkey or the floating bar asks.
+    Returns (detection score, the last 2.6 s of sound: what triggered it, command).
+    command: None for the wake word, ('listen', '') or ('typed', text) from the hotkey or bar.
     noise: kept up to date with the room's background while waiting."""
     recent: deque = deque(maxlen=WAKE_KEEP_FRAMES)
     with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="int16",
@@ -60,12 +63,31 @@ def wait_for_wake(model, debounce: Debouncer, device: int | None,
             audio, _ = stream.read(FRAME)
             frame = audio.ravel()
             recent.append(frame.copy())
+            command = status.take_command() if status is not None else None
+            if command is not None:
+                return 0.0, np.concatenate(recent), command
             if noise is not None:
                 noise.add(frame_dbfs(frame))
             scores = model.predict(frame)
             score = max(scores.values()) if scores else 0.0
             if debounce.check(score, time.monotonic()):
-                return score, np.concatenate(recent)
+                return score, np.concatenate(recent), None
+
+
+def start_hotkey(combo: str, status: Status):
+    """Ctrl+Alt+E (or [voice] hotkey) starts listening without the wake word. "" turns it off."""
+    if not combo or not hasattr(__import__("ctypes"), "windll"):
+        return None
+    from ui.hotkey import Hotkey
+    try:
+        hotkey = Hotkey(combo, status.ask_listen)
+    except ValueError as e:
+        print(f"  (hotkey off: {e})")
+        return None
+    if not hotkey.start():
+        print(f"  (hotkey off: {hotkey.error})")
+        return None
+    return hotkey
 
 
 def load_speaker(voice_cfg: dict, voice_name: str | None = None):
@@ -107,15 +129,18 @@ def load_brain(cfg: dict, apps: list[str], folders: dict[str, str], lang=None, l
         print("  (no [llm] section in config: exact commands only)")
         return None
     from core.brain import Brain
-    from core.llm import DEFAULT_URL, LLMError, LLMTimeout, OllamaClient
-    client = OllamaClient(llm["model"], llm.get("base_url", DEFAULT_URL),
-                          num_ctx=llm.get("num_ctx", 4096),
-                          temperature=llm.get("temperature", 0.2))
+    from core.hybrid import make_client
+    from core.llm import LLMError, LLMTimeout
+    client = make_client(llm)
     brain = Brain(client, apps, folders, cfg["voice"].get("max_commands", 3),
                   llm.get("max_history_messages", 12), lang, languages)
+    if client.online is not None:
+        print(f"  online model '{client.online.model}' (mode {client.mode}; "
+              f"limit ${client.cap:.2f} a month)")
     t0 = time.monotonic()
     try:
-        brain.respond("hello")        # loads the model onto the graphics card now, not mid-chat
+        # loads the local model onto the graphics card now, not mid-chat (costs nothing online)
+        Brain(client.local, apps, folders, lang=lang, languages=languages).respond("hello")
     except LLMTimeout as e:
         # Ollama is running but slow: the first load after the laptop starts took over 2 minutes
         # (2026-12-21). Keep the model; it is ready by the time it is needed.
@@ -140,8 +165,24 @@ def main() -> None:
     ap.add_argument("--save-empty", action="store_true",
                     help="save recordings with no words or ignored made-up words, and the sound that woke "
                          "EVI then, to data/wake_debug/")
+    ap.add_argument("--bar", action="store_true",
+                    help="show the floating bar (light, last lines, typing, stop button)")
     args = ap.parse_args()
+    status = Status()            # what the floating bar shows; harmless without the bar
+    if not args.bar:
+        run(args, status)
+        return
+    import threading
 
+    from ui.bar import run_bar   # PySide6 is only needed with --bar
+    # The bar's window needs the main thread; the assistant listens and talks in a second one.
+    worker = threading.Thread(target=run, args=(args, status), name="evi-assistant", daemon=True)
+    worker.start()
+    run_bar(status, load_config()["voice"].get("hotkey", ""), worker.is_alive)
+
+
+def run(args, status: Status) -> None:
+    """The assistant itself: wake word, listen, answer, speak. Updates status for the bar."""
     cfg = load_config()
     voice = cfg["voice"]
     apps = list(cfg["tools"]["open_app"]["allowed"].keys())
@@ -181,6 +222,17 @@ def main() -> None:
                       prompts={p.whisper: p.stt_hint(apps) for p in packs.values()})
     speakers = load_speakers(voice, packs)
     brain = None if args.no_llm else load_brain(cfg, apps, folders, lang, list(packs.values()))
+    hybrid = getattr(brain, "hybrid", None)
+
+    def show_status(**changes) -> None:
+        """Keep the bar's language and online/offline tags current."""
+        if hybrid is not None and hybrid.online is not None:
+            changes.setdefault("online", hybrid.state != "offline" if hybrid.state else hybrid.mode != "local")
+            changes.setdefault("model", hybrid.model_name if hybrid.state else hybrid.online.model)
+        status.set(language=lang.code.upper(), **changes)
+
+    status.stop_speaking = sd.stop           # the bar's stop button cuts EVI's voice off
+    hotkey = start_hotkey(voice.get("hotkey", "ctrl+alt+e"), status)
 
     def say(text: str, t0: float | None = None) -> None:
         """Speak in the current language's voice. If t0 is given, report the wait."""
@@ -192,10 +244,13 @@ def main() -> None:
             waited = time.monotonic() - t0 + end_silence
             print(f"  (voice ready: {synth:.1f} s to synthesize; reply starts about "
                   f"{waited:.1f} s after you stopped speaking)")
+        status.speaking(speech_levels(audio, int(rate * 0.08)), LEAD_SILENCE_SECONDS)
         speaker.play(audio, rate)
 
-    print(f"Ready. Say '{wake_label(voice['wake_word_model'])}', wait for the beep, "
-          "then speak. Ctrl+C quits.\n")
+    print(f"Ready. Say '{wake_label(voice['wake_word_model'])}'"
+          + (f" or press {hotkey.combo}" if hotkey else "")
+          + ", wait for the beep, then speak. Ctrl+C quits.\n")
+    show_status(state="idle")
     say(lang.reply("ready"))
     with httpx.Client(timeout=10) as client:
         def send(request: dict) -> dict:
@@ -210,11 +265,19 @@ def main() -> None:
 
         try:
             while True:
-                score, trigger = wait_for_wake(wake, debounce, args.device, noise)
+                score, trigger, command = wait_for_wake(wake, debounce, args.device, noise, status)
                 stamp = time.strftime("%Y%m%d_%H%M%S")    # names this wake-up's debug files
                 wake.reset()                      # forget the audio that triggered us
-                print(f"  (wake word heard at {time.strftime('%H:%M:%S')}, score {score:.2f})")
-                beep()
+                typed = ""
+                if command is None:
+                    print(f"  (wake word heard at {time.strftime('%H:%M:%S')}, score {score:.2f})")
+                elif command[0] == "listen":
+                    print(f"  ({hotkey.combo if hotkey else 'bar'}: listening)")
+                else:
+                    typed = command[1]
+                    print(f"  You typed: {typed!r}")
+                if not typed:
+                    beep()
                 turns = 0
                 while True:                       # one conversation: several turns, one wake word
                     endpointer = Endpointer(
@@ -225,11 +288,17 @@ def main() -> None:
                         start_frames=start_frames, noise=noise, noise_margin_db=noise_margin,
                     )
                     heard: list = []
-                    audio, reason = record_utterance(endpointer, args.device, heard)
+                    if typed:                     # a sentence typed into the bar: no recording
+                        audio, reason = np.zeros(0, dtype=np.int16), "typed"
+                    else:
+                        show_status(state="listening")
+                        audio, reason = record_utterance(
+                            endpointer, args.device, heard,
+                            on_level=lambda db: status.set_level(db_to_level(db)))
                     if endpointer.speech_db > endpointer.base_db:
                         print(f"  (noisy room: background {noise.level():.0f} dBFS, speech counted "
                               f"from {endpointer.speech_db:.0f} dBFS)")
-                    if audio.size == 0:
+                    if audio.size == 0 and not typed:
                         if turns == 0:
                             # quiet speech, or a false wake-up? the loudest sound tells which
                             print(f"  (heard nothing: {reason}; loudest sound after the beep "
@@ -245,12 +314,17 @@ def main() -> None:
                         print("  (reached the maximum recording length; "
                               "anything after that was not heard)")
                     t0 = time.monotonic()
-                    text = stt.transcribe_detail(audio, lang.whisper)[0]
-                    stt_seconds = time.monotonic() - t0
-                    print(f"  You said: {text!r}  (speech-to-text {stt_seconds:.1f} s)")
+                    show_status(state="thinking")
+                    if typed:
+                        text, stt_seconds = typed, 0.0
+                    else:
+                        text = stt.transcribe_detail(audio, lang.whisper)[0]
+                        stt_seconds = time.monotonic() - t0
+                        print(f"  You said: {text!r}  (speech-to-text {stt_seconds:.1f} s)")
+                    show_status(heard=text)
                     if stt_seconds > SLOW_STT_SECONDS:   # 23 s once (2026-12-21): keep it to measure
                         save_debug("slow", audio, stamp)
-                    if not text.strip():          # explain it: noise, or speech Whisper missed?
+                    if not text.strip() and not typed:   # noise, or speech Whisper missed?
                         print(f"  (recorded {audio.size / SAMPLE_RATE:.1f} s, loudest "
                               f"{loudest_dbfs(audio):.0f} dBFS, speech starts at "
                               f"{endpointer.speech_db:.0f} dBFS; Whisper found no words)")
@@ -273,9 +347,12 @@ def main() -> None:
                         if brain is not None:
                             brain.lang = lang     # the model now replies in this language
                         show_language()
+                    show_status(said=turn.spoken)
                     if turn.spoken:
-                        say(turn.spoken, t0)
+                        say(turn.spoken, None if typed else t0)
+                    show_status(state="idle")
                     turns += 1
+                    typed = ""                    # after a typed sentence, follow-ups are spoken
                     if turn.ends_conversation or conv_seconds <= 0 or turns >= max_turns:
                         break
                     time.sleep(settle)            # the microphone was closed while we spoke
@@ -284,11 +361,15 @@ def main() -> None:
                 if brain is not None:
                     brain.forget()                # a new conversation starts with a clean memory
                 wake.reset()                      # ignore echo of our own voice
+                show_status(state="idle")
                 print("  (waiting for the wake word)\n")
         except KeyboardInterrupt:
             print("\nStopped.")
         except sd.PortAudioError as e:
             print(f"Audio problem: {e}")
+        finally:
+            if hotkey:
+                hotkey.stop()
 
 
 if __name__ == "__main__":

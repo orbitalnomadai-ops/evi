@@ -4,6 +4,55 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21 (evening): floating bar groundwork
+
+- **Owner approved the floating bar design** with the recommended choices: one program
+  (`voice.assistant --bar`), hotkey Ctrl+Alt+E, a stop button for EVI's voice (no talking over it yet),
+  heard/said lines fade after 10 s with a "hide text" setting, light colours grey/blue/purple/green/amber.
+- **Glow test** (`python -m ui.glow_test`, 10 s per toolkit, all five states, 30 frames a second asked):
+  tkinter 2.2% of one core, PySide6 0.8%; both about 21 frames a second (Windows' timer), worst gap
+  49 ms and 62 ms. Both under the 3% target. tkinter cannot draw see-through colours, so its soft edge
+  is mixed toward black; PySide6 draws a real see-through glow. PySide6-Essentials installed (216 MB)
+  for the test; not in requirements until the owner picks.
+- **Built (no window yet):** `ui/glow.py` (what the light draws, shared by both toolkits), `ui/status.py`
+  (state, sound level, heard/said lines, language, online/offline, and commands from the bar: listen,
+  typed sentence, stop), `ui/hotkey.py` (Windows RegisterHotKey, nothing to install). The assistant now
+  fills the status, follows the microphone level and EVI's own voice, and Ctrl+Alt+E starts listening
+  without "Evi" (`[voice] hotkey`, "" turns it off). A typed sentence takes the same turn as a spoken
+  one (same safety checks), then follow-ups are spoken. Windows accepted the hotkey on the laptop.
+- **Owner picked PySide6.** `ui/bar.py`: the bar window (dark pill bottom centre, drag to move, position
+  and "hide text" kept in `data/ui.json`), the light (amber when offline while waiting or thinking), the
+  headline and the last heard/said line, language and online/offline tags, keyboard button (type, Enter
+  sends, Esc cancels), stop button while EVI speaks, right-click menu (spending, go offline/online, hide
+  text, quit). Menu questions are sent as typed sentences in the current language, so EVI answers them
+  through its normal turn. `python -m voice.assistant --bar` runs the assistant in a second thread.
+  Looked at a picture of every state: the text ran under the tags and the light was faint; both fixed.
+  `PySide6-Essentials` added to requirements.
+- 400 tests (the bar's are drawn off-screen). Not tried: the bar with the microphone, the hotkey.
+
+## 2026-12-21 (later): online brain (Claude) with offline fallback
+
+- **Owner approved the hybrid design** (voice call, same day) with the recommended choices: mode `auto`,
+  measure before picking the online model, only the transcribed text and the short conversation memory go
+  online (never audio or files), a monthly spending limit ($5), the religious-content rule stays the same
+  online. Left for their own designs: floating bar, wider folder access, cloud voices, auto language detection.
+- **Prices checked in Anthropic's docs (2026-12-21):** Claude Haiku 5.5 $0.10 in / $0.50 out per million
+  tokens (prompts under 100,000 tokens); Sonnet 5.5 $2 / $10; Opus 5.5 $4 / $20. Estimate at 60 model
+  questions a day: Haiku about $0.50 a month. Not measured yet.
+- **Built:** `ClaudeClient` in `core/llm.py` (same `chat()` shape as the Ollama client, so the Brain and every
+  safety check are unchanged; strict tool schemas; refusals propose nothing; Sonnet/Opus get Anthropic's
+  refusal fallback). `core/hybrid.py`: `HybridClient` picks Claude or the local model, retries Claude 60 s
+  after a failure, and reports each switch once; EVI says "I am offline now, using my local model." /
+  "I am online again, using Claude." before its answer. `core/spend.py`: EVI's own cost count per month in
+  `data/spend.json`, `python -m core.spend`. Spoken commands per pack (`[connection]`): "go offline",
+  "go online", "how much did I spend?" (and French/Turkish). `llm_eval` measures `claude-*` models and
+  prints their cost. The key comes from `ANTHROPIC_API_KEY`, never the project files.
+- **The owner asked to see their pricing from the API key:** a normal API key cannot read the account's
+  bill, so EVI reports its own count; the real bill is in the Claude Console (Usage, Billing).
+- **Found by a test:** "my spending" was one letter from the blocked word "sending" (near-miss check),
+  so it was dropped from the phrases. A sentence with a blocked word never runs a connection command.
+- 362 tests. Not tried: a real Claude call (package not installed, no key set), the microphone.
+
 ## 2026-12-21: French and Turkish packs reviewed, tools on
 
 - **Owner's review:** every word in `fr.toml` and `tr.toml` approved as drafted (commands, names, goodbye

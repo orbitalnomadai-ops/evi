@@ -43,11 +43,15 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 322 tests
+python -m pytest -q                # always run first; about 400 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
+python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
 python -m voice.assistant --save-empty   # keep empty, ignored, unheard or slow (>8 s) turns, and the sound that woke EVI, in data/wake_debug/
 python -m core.llm_check           # text chat with the brain, through the hub gate
+python -m core.spend               # this month's Claude cost (EVI's own count)
+python -m ui.glow_test             # floating bar light in tkinter and PySide6: CPU use, smoothness
+python -m core.llm_eval --models qwen3.5:4b claude-haiku-5-5 --runs 3   # claude-* costs real money
 python -m core.llm_eval --models qwen3.5:4b --runs 5
 python -m core.llm_eval --models qwen3.5:4b --language fr --runs 3      # or tr
 python -m voice.wake_eval --mode trials|false [--minutes N]
@@ -68,7 +72,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   triggers), `actions.py` (request/confirm/audit endpoints), `tools.py` (registry), `main.py`, `run.py`,
   `hub_client.py` (send to hub), `llm.py` (Ollama client, `keep_alive` 30 min, `think: false`),
   `brain.py` (prompt, tool schema, proposal validation), `llm_check.py`, `llm_eval.py`, `safety_eval.py`,
-  `religion.py` (religious-content rule), `religion_eval.py`,
+  `religion.py` (religious-content rule), `religion_eval.py`, `hybrid.py` (online/offline switch,
+  `make_client`), `spend.py` (Claude cost count, `data/spend.json`),
   `language.py` (loads and checks language packs).
 - `config/languages/<code>.toml`: language packs (router words, goodbye phrases, blocked words, spoken
   replies, Whisper hint). `voice.language` in `evi.toml` picks the pack. Functions take an optional `lang`
@@ -78,6 +83,9 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   `turn.py` (one turn: router first, then brain; goodbye phrases), `assistant.py` (wake loop and conversation
   mode), `tts.py` (Piper), `wake_model.py`, `wake_eval.py`, `wakeword_check.py`, `stt_compare.py`,
   `mic_check.py`, `stt_check.py`, `tts_check.py`, `voice_compare.py`.
+- `ui/`: floating bar. `glow.py` (the light: colour and rings per state and sound level), `status.py`
+  (what the assistant shares with the bar, and the bar's commands), `hotkey.py` (Windows hotkey),
+  `glow_test.py`, `bar.py` (the PySide6 window, owner's pick; `python -m voice.assistant --bar`).
 - `docs/ROADMAP.md`: milestones, done and remaining; tick them off as they finish.
 - `docs/PROJECT_LOG.md`: what changed and why, per session.
 - `tests/`: one test file per module. `data/` is git-ignored: `hub_token.txt`, `audit.db`, `voices/`,
@@ -149,12 +157,18 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 ## Behaviour
 
 - Exact commands go through the keyword router (instant, no model). Anything else goes to the model.
+- Online brain (owner approved 2026-12-21): `[llm] mode = "auto"` uses Claude (`online_model`, Haiku 5.5)
+  through the Anthropic API when it answers, and the local Ollama model when it does not (retry after 60 s)
+  or when this month's count reaches `monthly_cap_usd`. EVI says when it switches. "Go offline" / "go online"
+  / "how much did I spend?" (`[connection]` in each pack). Only text goes online, never audio or files. Key:
+  `ANTHROPIC_API_KEY` environment variable. Without the package or key EVI runs local only.
   A sentence with a blocked word skips the router.
 - Conversation mode: after EVI speaks, it listens 8 s for a follow-up without the wake word (soft beep).
   "Thanks", "that's all", "goodbye", "bye", "never mind" end it. Max 10 turns. Memory is cleared when a
   conversation ends. Config keys (optional): `conversation_seconds`, `conversation_settle_seconds`,
   `conversation_max_turns`.
 - The microphone is closed while EVI speaks (half-duplex, no barge-in).
+- Ctrl+Alt+E (`[voice] hotkey`) starts listening without the wake word, from any window.
 - Made-up transcripts are ignored before anything else runs: Whisper writes its own hint back
   ("Computer commands open notepad") or "Thanks for watching" from noise. `LanguagePack.made_up()`:
   the hint's opening, or a `[router] made_up` phrase. Whisper's confidence numbers were measured and
@@ -183,7 +197,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - Replies are not streamed; long answers are spoken only after full synthesis.
 - A slow first model load (over 120 s after the laptop starts) no longer switches the model off; a
   missing Ollama still does.
-- Hub is one PC. No device agents, cloud, reminders or prayer times yet.
+- Hub is one PC. No device agents, reminders or prayer times yet. The online brain is built but not yet
+  tried with a real key; no floating bar.
 
 ## Multilingual plan (approved by the owner: English, French, Turkish; Arabic set aside for later)
 

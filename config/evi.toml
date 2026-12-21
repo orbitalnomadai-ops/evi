@@ -16,6 +16,7 @@ allowed_roots = ["C:/Dev/evi", "~/Documents"]
 [voice]
 stt_model = "small"            # tiny, base, small, medium: bigger = slower but more accurate
 language = "en"                # language pack: config/languages/<code>.toml
+hotkey = "ctrl+alt+e"          # listen without the wake word, from any window; "" = off
 speech_threshold_dbfs = -35.0  # louder than this counts as speech
 noise_margin_db = 10.0         # in a noisy room speech must be this much louder than the background
 speech_start_frames = 3        # loud 80 ms frames in a row before it counts as speech (not a click)
@@ -41,6 +42,15 @@ base_url = "http://127.0.0.1:11434"
 num_ctx = 4096
 temperature = 0.2
 max_history_messages = 12
+
+# Online brain (owner approved 2026-12-21). "auto": Claude when the internet works, the local
+# model above when it does not; "local": never online; "online": Claude only. The API key comes
+# from the ANTHROPIC_API_KEY environment variable (never this file). EVI stops using Claude for
+# the month once its own spending count reaches monthly_cap_usd (python -m core.spend).
+mode = "auto"
+online_model = "claude-haiku-5-5"
+online_effort = "low"
+monthly_cap_usd = 5.0
 
 conversation_seconds = 8.0
 conversation_settle_seconds = 0.4

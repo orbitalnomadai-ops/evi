@@ -4,7 +4,7 @@ Milestones in rough order. Tick a box when a milestone is finished and tested on
 Sizes are rough: S = a session or two, M = several sessions, L = a phase of its own.
 Details and measured numbers live in `CLAUDE.md`.
 
-Last updated: 2026-12-21. Done 7, in progress 1, remaining 8.
+Last updated: 2026-12-21. Done 7, in progress 3, remaining 7.
 
 ## Done
 
@@ -31,6 +31,17 @@ Last updated: 2026-12-21. Done 7, in progress 1, remaining 8.
       answers checked too. Measured with `core.religion_eval`: 44/44 religious samples caught, 41/43 normal
       sentences passed. Still to do: the owner chooses trusted sources and adds entries.
 
+- [ ] 14. **Online and hybrid mode** (L; brain part built 2026-12-21, not yet tried with a real key):
+      Claude Haiku 5.5 through the Anthropic API when the internet works, the local model otherwise
+      (`[llm] mode`), EVI says when it switches, a monthly spending limit and a spoken spending report.
+      Still to do: install `anthropic`, set the key, measure Haiku and Sonnet with `llm_eval`, microphone
+      test. Floating bar, wider folder access, cloud voices: each needs its own design.
+- [ ] 18. **Floating bar** (M; owner approved 2026-12-21): always-on-top pill with a light that shows
+      listening, thinking, speaking and offline, the last heard and said lines, typing, a stop button,
+      hotkey Ctrl+Alt+E. Built: the light's maths, the assistant's shared status, the hotkey, typed
+      sentences. Glow test: tkinter 2.2% CPU, PySide6 0.8%; owner picked PySide6. Window built
+      (`python -m voice.assistant --bar`). Still to do: microphone test on the laptop.
+
 ## Remaining
 
 - [ ] 8. **Emergency stop, PIN, spoken confirmation** for MEDIUM-risk actions (M).
@@ -38,7 +49,6 @@ Last updated: 2026-12-21. Done 7, in progress 1, remaining 8.
 - [ ] 11. **General reminders and automation** (M; not planned in detail yet).
 - [ ] 12. **Streamed spoken replies** (S).
 - [ ] 13. **Speaker verification**: EVI obeys only the owner's voice (M).
-- [ ] 14. **Online and hybrid mode**: optional cloud part (L).
 - [ ] 15. **Device agents and Android (Phase 6)** (L).
 - [ ] 16. **Watch** (L).
 - [ ] 17. **Move the hub off the PC** (L).

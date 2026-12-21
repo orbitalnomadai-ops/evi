@@ -1,0 +1,111 @@
+"""What the floating bar shows, and what it asks the assistant to do (owner approved 2026-12-21).
+
+The assistant writes here (state, sound level, what was heard and said, language, online or
+offline); the bar reads a snapshot about 20 times a second. The bar writes commands back
+(listen now, a typed sentence, stop speaking), which the assistant picks up between microphone
+frames. Thread-safe and free of window code, so it is tested without a screen.
+Without the bar nothing reads it and EVI works as before.
+"""
+import math
+import queue
+import threading
+import time
+from dataclasses import dataclass, field, replace
+
+STATES = ("idle", "listening", "thinking", "speaking")
+SPEECH_FRAME_SECONDS = 0.08     # EVI's voice is cut into 80 ms pieces for the light
+TEXT_SECONDS = 10.0             # heard/said lines fade after this long
+
+
+def db_to_level(dbfs: float) -> float:
+    """Microphone loudness to 0..1 for the light: -60 dBFS (quiet room) = 0, -10 dBFS = 1."""
+    return max(0.0, min(1.0, (dbfs + 60.0) / 50.0))
+
+
+def speech_levels(audio, frame: int) -> list[float]:
+    """0..1 loudness for every 80 ms piece of EVI's own voice (int16 samples), before playing."""
+    import numpy as np
+    out = []
+    for i in range(0, len(audio), frame):
+        piece = audio[i:i + frame].astype(np.float32)
+        rms = float(np.sqrt(np.mean(piece * piece))) if piece.size else 0.0
+        out.append(db_to_level(20 * math.log10(rms / 32768) if rms > 0 else -120.0))
+    return out
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    state: str = "idle"
+    level: float = 0.0          # 0..1, microphone while listening, EVI's voice while speaking
+    heard: str = ""             # what Whisper wrote
+    said: str = ""              # what EVI answered
+    text_age: float = 1e9       # seconds since heard/said changed (the bar fades them)
+    language: str = "EN"
+    online: bool | None = None  # None: no online model set up
+    model: str = ""
+
+
+@dataclass
+class Status:
+    clock: callable = time.monotonic
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    _snap: Snapshot = field(default_factory=Snapshot)
+    _text_at: float = -1e9
+    _speech: list = field(default_factory=list)
+    _speech_start: float = 0.0
+    commands: queue.SimpleQueue = field(default_factory=queue.SimpleQueue, repr=False)
+    stop_speaking: callable = None      # set by the assistant: cuts EVI's voice off
+
+    # ---- written by the assistant -----------------------------------------------------------
+    def set(self, **changes) -> None:
+        with self._lock:
+            if "state" in changes and changes["state"] not in STATES:
+                raise ValueError(f"unknown state {changes['state']!r}")
+            if "heard" in changes or "said" in changes:
+                self._text_at = self.clock()
+            if changes.get("state") not in (None, "listening", "speaking"):
+                changes.setdefault("level", 0.0)
+            self._snap = replace(self._snap, **changes)
+
+    def set_level(self, level: float) -> None:
+        with self._lock:
+            self._snap = replace(self._snap, level=max(0.0, min(1.0, level)))
+
+    def speaking(self, levels: list[float], lead_seconds: float = 0.0) -> None:
+        """EVI starts speaking now; levels from speech_levels() drive the light as it plays."""
+        with self._lock:
+            self._speech = list(levels)
+            self._speech_start = self.clock() + lead_seconds
+            self._snap = replace(self._snap, state="speaking", level=0.0)
+
+    # ---- read by the bar --------------------------------------------------------------------
+    def snapshot(self) -> Snapshot:
+        with self._lock:
+            snap, now = self._snap, self.clock()
+            if snap.state == "speaking" and self._speech:
+                i = int((now - self._speech_start) / SPEECH_FRAME_SECONDS)
+                level = self._speech[i] if 0 <= i < len(self._speech) else 0.0
+                snap = replace(snap, level=level)
+            return replace(snap, text_age=now - self._text_at)
+
+    # ---- commands from the bar --------------------------------------------------------------
+    def ask_listen(self) -> None:
+        """Hotkey or the bar's button: listen now, as if "Evi" was heard."""
+        self.commands.put(("listen", ""))
+
+    def ask_typed(self, text: str) -> None:
+        """A sentence typed into the bar: answered like a spoken one, through the same checks."""
+        if text.strip():
+            self.commands.put(("typed", text.strip()))
+
+    def ask_stop(self) -> None:
+        """Stop EVI's voice now (the rest of the reply is not spoken)."""
+        if self.stop_speaking is not None:
+            self.stop_speaking()
+
+    def take_command(self):
+        """('listen', '') or ('typed', text), or None. Called by the assistant between frames."""
+        try:
+            return self.commands.get_nowait()
+        except queue.Empty:
+            return None
