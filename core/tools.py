@@ -1,4 +1,5 @@
 """The actual tools. They run only after the permission gate allows an action."""
+import time
 import subprocess
 from pathlib import Path
 
@@ -154,6 +155,52 @@ def type_text(params: dict) -> dict:
     return {"typed": len(text), "into": app}
 
 
+def press_button(params: dict) -> dict:
+    """Press buttons inside an allowed app ("seven", "7 plus 3 equals", "File"). In the named app,
+    or in the window in front. Nothing is pressed if any button is unknown or refused."""
+    from core.desktop import app_matches, find_windows, get_desktop, plan_presses, refused
+    from core.language import available_languages, load_language
+    spoken = str(params.get("button", "")).strip()
+    if not spoken:
+        raise ToolError("Which button?")
+    tools_cfg = load_config().get("tools", {})
+    dcfg = tools_cfg.get("desktop", {})
+    allowed = [a for a in dcfg.get("press_in", []) if a in app_matches(tools_cfg)]
+    matches = app_matches(tools_cfg)
+    desktop = get_desktop()
+    name = str(params.get("name", "") or "").strip().lower()
+    if name:
+        if name not in allowed:
+            raise ToolError(f"I only press buttons in {', '.join(allowed) or 'no app yet'}")
+        found = find_windows(desktop.windows(), matches[name])
+        if not found:
+            raise ToolError(f"{name} is not open")
+        window = found[0]
+    else:
+        front = desktop.foreground()
+        name = next((a for a in allowed if front and matches[a].matches(front)), "")
+        if not name:
+            raise ToolError(f"I only press buttons in {', '.join(allowed) or 'no app yet'}; "
+                            "name the app or bring it to the front")
+        window = front
+    if desktop.is_minimized(window):           # a minimised Store app shows no buttons
+        desktop.show(window, "restore")
+        time.sleep(0.6)
+    packs = [load_language(code) for code in available_languages()]
+    with desktop.ui_session():
+        plan = plan_presses(spoken, desktop.controls(window), dcfg.get("aliases", {}))
+        if not plan:
+            raise ToolError(f"I could not find '{spoken}' in {name}")
+        for control in plan:                    # check every one before pressing any
+            bad = refused(control.name, dcfg.get("never_press", []), packs)
+            if bad:
+                raise ToolError(f"I never press '{control.name}' (because of '{bad}')")
+        for control in plan:
+            desktop.activate(control)
+            time.sleep(0.05)
+    return {"pressed": [c.name for c in plan], "in": name}
+
+
 # The registry: an action name maps to its tool. Actions with no tool do nothing.
 TOOLS = {
     "open_app": open_app,
@@ -165,4 +212,5 @@ TOOLS = {
     "media": media,
     "volume": volume,
     "type_text": type_text,
+    "press_button": press_button,
 }

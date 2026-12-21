@@ -25,7 +25,7 @@ def test_tools_offer_only_allowed_choices():
     assert tools["open_app"]["parameters"]["properties"]["name"]["enum"] == APPS
     assert tools["list_folder"]["parameters"]["properties"]["folder"]["enum"] == list(FOLDERS)
     assert set(tools) == {"open_app", "list_folder", "system_stats", "switch_to_app",
-                          "window_size", "close_app", "media", "volume"}
+                          "window_size", "close_app", "media", "volume", "press_button"}
     assert "type_text" not in tools        # typing only through the exact "type ..." command
 
 

@@ -5,13 +5,22 @@ online. Only apps in [tools.open_app.allowed] can be switched to, minimised, max
 and EVI types only into apps listed in [tools.desktop] type_into, and only while one of them is
 the window in front. Typing never presses Enter or shortcuts, so it cannot run a command.
 
+Buttons inside apps (2026-12-21): Windows' accessibility interface (UI Automation, through the
+`uiautomation` package, chosen over pywinauto on measurement: `python -m core.uia_compare`). Only in
+[tools.desktop] press_in apps; a button whose name holds a never_press word or any blocked word is
+never pressed; buttons are pressed through their own accessibility action, the mouse never moves.
+
 Tools (core/tools.py) call `get_desktop()`; tests replace it with a fake, so they never touch
 your real windows, keys or volume.
 """
+import contextlib
 import ctypes
+import difflib
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+from core.language import fold, words
 
 # Windows that are part of Windows itself, never an app window: the desktop, the taskbar, and
 # the inner part of a Store app (its outer frame is the window to act on).
@@ -63,6 +72,78 @@ def app_matches(tools_cfg: dict) -> dict[str, AppMatch]:
         out[name] = AppMatch(spec.get("process", os.path.basename(exe)),
                              spec.get("title", ""), spec.get("class", ""))
     return out
+
+
+@dataclass(frozen=True)
+class Control:
+    """A button, menu item or tab inside an app's window."""
+    kind: str             # "Button", "MenuItem", "TabItem", ...
+    name: str             # what Windows calls it: "Seven", "File", "Close Calculator"
+    ref: object = field(default=None, compare=False, repr=False)
+
+
+# Pressable kinds, in the order preferred when two have the same name (Notepad: menu "File").
+PRESSABLE = ("Button", "MenuItem", "TabItem", "SplitButton", "Hyperlink", "CheckBox",
+             "RadioButton", "ListItem")
+MAX_PRESSES = 12
+MAX_CONTROLS = 600
+DIGITS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+
+
+def _key(text: str) -> str:
+    return " ".join(words(text))
+
+
+def plan_presses(spoken: str, controls: list[Control], aliases: dict | None = None) -> list[Control] | None:
+    """Which controls, in order, for what was said. "seven" -> [Seven]; "7 plus 3 equals" ->
+    [Seven, Plus, Three, Equals]. The whole phrase first, then word by word (longest match
+    first, digits as their English names, aliases such as "times" -> "Multiply by"), then one
+    close match for the whole phrase. None if any part matches nothing."""
+    aliases = {_key(k): _key(v) for k, v in (aliases or {}).items()}
+    by_name: dict[str, Control] = {}
+    for kind in PRESSABLE:                         # preferred kinds win a shared name
+        for c in controls:
+            if c.kind == kind and _key(c.name):
+                by_name.setdefault(_key(c.name), c)
+
+    def lookup(phrase: str) -> Control | None:
+        return by_name.get(phrase) or by_name.get(aliases.get(phrase, ""))
+
+    said = words(spoken)
+    if not said:
+        return None
+    whole = lookup(" ".join(said))
+    if whole:
+        return [whole]
+    tokens = []
+    for w in said:                                  # "73" -> seven three
+        tokens += [DIGITS[int(d)] for d in w] if w.isdigit() else [w]
+    plan, i = [], 0
+    while i < len(tokens):
+        for j in range(min(len(tokens), i + 4), i, -1):
+            found = lookup(" ".join(tokens[i:j]))
+            if found:
+                plan.append(found)
+                i = j
+                break
+        else:
+            plan = None
+            break
+    if plan:
+        return plan[:MAX_PRESSES] if len(plan) <= MAX_PRESSES else None
+    close = difflib.get_close_matches(" ".join(said), list(by_name), n=1, cutoff=0.8)
+    return [by_name[close[0]]] if close else None
+
+
+def refused(name: str, never: list[str], packs=()) -> str | None:
+    """The word that makes a button unpressable ("close" in "Close Calculator"), or None."""
+    for w in words(name):
+        if w in {fold(n) for n in never}:
+            return w
+        for pack in packs:
+            if pack.is_blocked(w) or pack.near_blocked(w):
+                return w
+    return None
 
 
 def find_windows(windows: list[Window], match: AppMatch) -> list[Window]:
@@ -133,6 +214,42 @@ class WindowsDesktop:
     def close(self, window: Window) -> None:
         """Asks the window to close, as its x button does: the app may ask to save first."""
         self.user32.PostMessageW(window.handle, WM_CLOSE, 0, 0)
+
+    def is_minimized(self, window: Window) -> bool:
+        return bool(self.user32.IsIconic(window.handle))
+
+    def ui_session(self):
+        """UI Automation needs COM set up in the thread that uses it (the hub runs tools in
+        worker threads); controls found inside one session are pressed inside it."""
+        import uiautomation as auto
+        auto.Logger.SetLogFile("")                 # no @AutomationLog.txt in the project folder
+        return auto.UIAutomationInitializerInThread()
+
+    def controls(self, window: Window) -> list[Control]:
+        import uiautomation as auto
+        root = auto.ControlFromHandle(window.handle)
+        found = []
+        for c, _depth in auto.WalkControl(root, maxDepth=12):
+            kind = c.ControlTypeName.removesuffix("Control")
+            if kind in PRESSABLE and c.Name and not c.IsOffscreen:
+                found.append(Control(kind, c.Name, c))
+                if len(found) >= MAX_CONTROLS:
+                    break
+        return found
+
+    def activate(self, control: Control) -> None:
+        """Press through the control's own accessibility action (the mouse never moves)."""
+        import uiautomation as auto
+        c = control.ref
+        for pattern, act in ((auto.PatternId.InvokePattern, "Invoke"),
+                             (auto.PatternId.TogglePattern, "Toggle"),
+                             (auto.PatternId.SelectionItemPattern, "Select"),
+                             (auto.PatternId.ExpandCollapsePattern, "Expand")):
+            p = c.GetPattern(pattern)
+            if p is not None:
+                getattr(p, act)()
+                return
+        raise RuntimeError(f"'{control.name}' cannot be pressed without the mouse")
 
     def press(self, key: str, times: int = 1) -> None:
         for _ in range(times):

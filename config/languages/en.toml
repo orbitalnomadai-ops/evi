@@ -65,6 +65,7 @@ blocked_words = [
 ]
 
 [replies]
+pressed = "Pressed {buttons}."
 switched_to = "Here is {app}."
 minimized = "Minimised {app}."
 maximized = "Maximised {app}."
@@ -194,6 +195,9 @@ minimize_words = ["minimize", "minimise", "hide"]
 maximize_words = ["maximize", "maximise", "enlarge"]
 restore_words = ["restore"]
 close_words = ["close", "quit", "exit"]
+# Buttons inside apps: the verb, then the button (and optionally the app).
+press_words = ["press", "click", "tap", "hit"]
+press_skip = ["the", "button", "buttons", "in", "on", "key", "a"]
 type_words = ["type"]
 [desktop.media]
 play_pause = ["pause", "pause the music", "pause music", "play", "play the music", "play music", "resume the music"]

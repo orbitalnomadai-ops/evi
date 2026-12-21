@@ -4,6 +4,31 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21 (late night): pressing buttons inside apps
+
+- **Owner's request:** "start building the button pressing inside apps".
+- **Measured first** (`python -m core.uia_compare`, read-only, 5 runs, windows briefly un-minimised
+  without focus and minimised again): pywinauto 0.6.9 and uiautomation 2.0.29 found the same
+  buttons in the same time (Calculator and Notepad 0.06 s, File Explorer 0.33 s; uiautomation a few
+  more: Explorer's Search and More). Loading: pywinauto 0.4 to 0.7 s plus pywin32; uiautomation
+  0.01 s, one package plus comtypes. **Chose uiautomation**; pywinauto and pywin32 removed;
+  `requirements.txt` gained comtypes and uiautomation. Minimised Store apps show no buttons, so
+  EVI restores a minimised app before looking.
+- **Built:** `press_button` (LOW) in `[tools.desktop] press_in` apps (Calculator, Notepad; File
+  Explorer left out: its buttons move and delete files), named or the window in front. "7 plus 3
+  equals" is split into the app's own button names (digits as words, `[tools.desktop.aliases]`
+  for "times", French and Turkish numbers since Windows names buttons in English), at most 12. A
+  button whose name holds a `never_press` word or any blocked word of any pack is refused, and
+  then nothing in the sequence is pressed ("Close Calculator" stays behind "Shall I close?").
+  Pressed through the control's own accessibility action: the mouse never moves. Words: `press`,
+  `click`, `tap`, `hit`; `appuie`, `clique`; `bas`, `tıkla`. The model may propose it; the button
+  words must be in what the owner said.
+- **Checked on the laptop:** in a Calculator opened for the check, "7 plus 3 equals" showed 10 and
+  "sept fois 2 egal" 14; "close calculator" was refused. `llm_eval` unchanged: en 72/72, fr 69/72,
+  tr 72/72. 625 tests. Not tried by voice yet.
+- Note: launching Notepad for the measurement reopened the owner's last Notepad tabs (unmodified);
+  closing that window lost nothing.
+
 ## 2026-12-21 (night): app control step 2, a livelier bar
 
 - **Owner's requests:** "start building the app control"; "adjust the icon displays, fix the overlaps

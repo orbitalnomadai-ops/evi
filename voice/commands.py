@@ -64,6 +64,36 @@ def parse_typing(text: str, lang: LanguagePack | None = None) -> dict | None:
     return None
 
 
+def parse_press(text: str, apps: list[str], lang: LanguagePack | None = None) -> dict | None:
+    """"press seven in calculator", "click File", "press 7 plus 3 equals": press_button with the
+    button words and the app if one was named (else the hub uses the window in front). The verb
+    comes first (last in Turkish); the hub finds the real buttons and refuses unsafe ones."""
+    lang = lang or default_language()
+    verbs = lang.desktop.get("press_words", ())
+    said = [w for w in _words(text) if w not in CALL_WORDS]
+    if not verbs or not said:
+        return None
+    position = len(said) - 1 if lang.verb_last else 0
+    if said[position] not in verbs:
+        return None
+    rest = said[:position] if lang.verb_last else said[position + 1:]
+    app = None
+    app_names = _lookup(lang.names_for_app, apps)
+    for size in (2, 1):                       # "hesap makinesinde", "notepad"
+        for i in range(len(rest) - size + 1):
+            spoken = _close("".join(rest[i:i + size]), app_names)
+            if spoken:
+                app, rest = app_names[spoken], rest[:i] + rest[i + size:]
+                break
+        if app:
+            break
+    skip = set(lang.desktop.get("press_skip", ()))
+    button = " ".join(w for w in rest if w not in skip)
+    if not button:
+        return None
+    return {"action": "press_button", "params": {"name": app or "", "button": button}}
+
+
 def parse_short(text: str, lang: LanguagePack | None = None) -> dict | None:
     """Media and volume: the whole sentence must be one of the pack's phrases ("next song")."""
     lang = lang or default_language()
@@ -134,7 +164,7 @@ def parse_many(text: str, apps: list[str], folders: dict[str, str],
     as in Turkish "not defterini ve hesap makinesini aç"). At most `limit` commands.
     """
     lang = lang or default_language()
-    whole = parse_typing(text, lang) or parse_short(text, lang)
+    whole = parse_typing(text, lang) or parse_short(text, lang) or parse_press(text, apps, lang)
     if whole:                                # "type milk and eggs" is one command, not two
         return [whole]
     # When a clause has no verb of its own ("... and calculator"), reuse the neighbour's.
@@ -188,6 +218,8 @@ def describe(response: dict) -> str:
             return f"Asked {r['closed']} to close ({r['windows']} window(s))."
         if "typed" in r:
             return f"Typed {r['typed']} characters into {r['into']}."
+        if "pressed" in r:
+            return f"Pressed {', '.join(r['pressed'])} in {r['in']}."
         return "Done."
     return response.get("error") or response.get("note") or "Nothing was done."
 
@@ -238,6 +270,10 @@ def describe_spoken(response: dict, folders: dict[str, str] | None = None,
             return lang.reply("closed_app", app=lang.say_app(r["closed"]))
         if "typed" in r:
             return lang.reply("typed_into", app=lang.say_app(r["into"]))
+        if "pressed" in r:
+            names = r["pressed"]
+            shown = ", ".join(names[:4]) + (" ..." if len(names) > 4 else "")
+            return lang.reply("pressed", buttons=shown)
         if "media" in r or "volume" in r:
             return ""                       # the music or the sound itself is the answer
         return lang.reply("done")

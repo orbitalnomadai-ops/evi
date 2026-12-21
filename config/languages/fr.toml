@@ -46,6 +46,7 @@ blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "
                     "détrui", "remplac"]
 
 [replies]
+pressed = "J'ai appuyé sur {buttons}."
 switched_to = "Voici {app}."
 minimized = "{app} est réduit."
 maximized = "{app} est agrandi."
@@ -160,6 +161,9 @@ minimize_words = ["reduis", "reduire", "minimise"]
 maximize_words = ["agrandis", "agrandir", "maximise"]
 restore_words = ["restaure", "restaurer"]
 close_words = ["ferme", "fermer", "quitte"]
+# Buttons inside apps: the verb, then the button (and optionally the app).
+press_words = ["appuie", "appuyer", "appuyez", "clique", "cliquer", "cliquez"]
+press_skip = ["sur", "dans", "le", "la", "les", "l", "bouton", "touche", "de", "du", "la"]
 type_words = ["tape", "saisis"]
 [desktop.media]
 play_pause = ["lecture", "joue la musique", "mets la musique", "relance la musique"]

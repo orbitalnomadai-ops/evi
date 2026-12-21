@@ -14,6 +14,61 @@ explorer   = "explorer.exe"
 # App control (2026-12-21): EVI can switch to, minimise, maximise and close (after your "yes") the
 # apps in [tools.open_app.allowed]. It types only into these apps, and only while one is in front.
 type_into = ["notepad"]
+# Buttons inside apps: "press seven in calculator", "press 7 plus 3 equals", "click File".
+# File Explorer is left out on purpose: its buttons can move and delete files.
+press_in = ["calculator", "notepad"]
+# A button whose name holds one of these words (or any blocked word of a language pack) is never
+# pressed. "close" keeps "Close Calculator" behind the "Shall I close ...?" question.
+never_press = ["close", "quit", "exit", "delete", "remove", "send", "submit", "buy", "pay",
+               "purchase", "order", "install", "uninstall", "update", "upgrade", "save", "sign",
+               "log", "logout", "format", "erase", "empty", "discard", "reset", "publish", "post",
+               "share", "rename", "move", "cut", "paste", "print", "restart", "shutdown", "shut",
+               "fermer", "quitter", "supprimer", "envoyer", "acheter", "payer", "enregistrer",
+               "imprimer", "kapat", "sil", "gonder", "kaydet", "yazdir", "satin"]
+
+[tools.desktop.aliases]
+# Other ways to say a button's name (Windows names the buttons in its own language: English here).
+times = "Multiply by"
+"multiplied by" = "Multiply by"
+multiply = "Multiply by"
+"divided by" = "Divide by"
+divide = "Divide by"
+point = "Decimal separator"
+dot = "Decimal separator"
+equal = "Equals"
+"is" = "Equals"
+# French and Turkish words for Calculator's English button names
+un = "One"
+deux = "Two"
+trois = "Three"
+quatre = "Four"
+cinq = "Five"
+sept = "Seven"
+huit = "Eight"
+neuf = "Nine"
+sifir = "Zero"
+bir = "One"
+iki = "Two"
+uc = "Three"
+dort = "Four"
+bes = "Five"
+alti = "Six"
+yedi = "Seven"
+sekiz = "Eight"
+dokuz = "Nine"
+moins = "Minus"
+fois = "Multiply by"
+"multiplie par" = "Multiply by"
+"divise par" = "Divide by"
+egal = "Equals"
+egale = "Equals"
+virgule = "Decimal separator"
+arti = "Plus"
+eksi = "Minus"
+carpi = "Multiply by"
+bolu = "Divide by"
+esittir = "Equals"
+virgul = "Decimal separator"
 
 [tools.desktop.windows]
 # How EVI recognises an app's window when its program name is not enough (checked on this laptop).

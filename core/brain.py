@@ -134,6 +134,12 @@ def desktop_tools(apps: list[str]) -> list[dict]:
             "name": "close_app", "description": "Close an open app (EVI asks the owner first).",
             "parameters": {"type": "object", "required": ["name"], "properties": {"name": app}}}},
         {"type": "function", "function": {
+            "name": "press_button",
+            "description": "Press buttons inside an open app, using the button words the owner said "
+                           "(for example 'seven', '7 plus 3 equals', 'File').",
+            "parameters": {"type": "object", "required": ["button"], "properties": {
+                "name": app, "button": {"type": "string"}}}}},
+        {"type": "function", "function": {
             "name": "media", "description": "Play or pause the music or video, or skip to the next or previous track.",
             "parameters": {"type": "object", "required": ["key"], "properties": {
                 "key": {"type": "string", "enum": list(MEDIA_KEYS)}}}}},
@@ -214,6 +220,19 @@ def proposals_to_requests(tool_calls, apps: list[str], folders: dict[str, str],
                 rejected.append(f"window_size: '{how}' is not minimize, maximize or restore")
             else:
                 req = {"action": name, "params": {"name": app, **({"how": how} if name == "window_size" else {})}}
+        elif name == "press_button":
+            app = str(args.get("name", "") or "").strip().lower()
+            button = " ".join(str(args.get("button", "")).split())[:80]
+            if app and app not in apps:
+                rejected.append(f"press_button: '{app}' is not an allowed app")
+            elif not button:
+                rejected.append("press_button: no button named")
+            elif user_text is not None and not _mentions(button, user_text):
+                rejected.append(f"press_button: '{button}' is not what was asked for")
+            elif user_text is not None and app and not _mentions(lang.names_for_app(app), user_text):
+                rejected.append(f"press_button: '{app}' is not what was asked for")
+            else:
+                req = {"action": "press_button", "params": {"name": app, "button": button}}
         elif name == "media":
             key = str(args.get("key", ""))
             if key in MEDIA_KEYS:

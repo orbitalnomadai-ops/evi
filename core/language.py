@@ -20,7 +20,7 @@ def _desktop_words(table: dict) -> dict:
     """[desktop] of a pack, folded: verbs as tuples, media/volume as {key: (phrases)}."""
     out = {key: tuple(_fold_all(table.get(key, [])))
            for key in ("switch_words", "minimize_words", "maximize_words", "restore_words",
-                       "close_words", "type_words")}
+                       "close_words", "type_words", "press_words", "press_skip")}
     for group in ("media", "volume"):
         out[group] = {k: tuple(_phrase(p) for p in v) for k, v in table.get(group, {}).items()}
     return out
@@ -35,7 +35,8 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "offer_online", "stay_local",
               "stopped", "resumed", "is_stopped", "confirm_ask", "declined", "pin_ask",
               "pin_typed_only", "pin_wrong", "pin_wait", "expired",
-              "switched_to", "minimized", "maximized", "restored", "closed_app", "typed_into")
+              "switched_to", "minimized", "maximized", "restored", "closed_app", "typed_into",
+              "pressed")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"

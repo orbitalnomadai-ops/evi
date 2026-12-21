@@ -46,6 +46,7 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+pressed = "{buttons} basıldı."
 switched_to = "{app} önünüzde."
 minimized = "{app} küçültüldü."
 maximized = "{app} büyütüldü."
@@ -163,6 +164,9 @@ minimize_words = ["kucult", "kucultun", "simge durumuna"]
 maximize_words = ["buyut", "buyutun", "tam ekran"]
 restore_words = ["eski boyutuna"]
 close_words = []
+# Buttons inside apps: the verb, then the button (and optionally the app).
+press_words = ["bas", "basin", "tikla", "tiklayin"]
+press_skip = ["dugmesine", "dugmeye", "tusuna", "tusa", "ye", "ya", "e", "a", "na", "ne", "da", "de", "ta", "te"]
 type_words = []
 [desktop.media]
 play_pause = ["duraklat", "muzigi duraklat", "oynat", "muzigi oynat", "muzigi baslat"]

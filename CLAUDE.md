@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 584 tests
+python -m pytest -q                # always run first; about 625 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -52,6 +52,7 @@ python -m core.llm_check           # text chat with the brain, through the hub g
 python -m core.spend               # this month's Claude cost (EVI's own count)
 python -m core.pin set            # choose the PIN for high-risk actions (also: check, remove)
 python -m ui.glow_test             # floating bar light in tkinter and PySide6: CPU use, smoothness
+python -m core.uia_compare         # buttons found inside open allowed apps, two libraries (read-only)
 python -m core.scripture_import    # download Quran (QuranEnc) and Sahih hadith (HadeethEnc); --check, --limit N
 python -m core.llm_eval --models qwen3.5:4b claude-haiku-5-5 --runs 3   # claude-* costs real money
 python -m core.llm_eval --models qwen3.5:4b --runs 5
@@ -123,6 +124,9 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   `window_size`, `media`, `volume`, `type_text` LOW; `close_app` MEDIUM. Allowed apps only (windows
   recognised by `[tools.desktop.windows]`); typing only into `[tools.desktop] type_into` apps while one
   is in front, one line, never Enter. The model never gets a typing tool. Tests use a fake desktop.
+  `press_button` (LOW): buttons inside `press_in` apps (Calculator, Notepad) through UI Automation
+  (`uiautomation`, measured with `python -m core.uia_compare`); names with a `never_press` word or any
+  pack's blocked word are refused, and then the whole sequence is; the mouse never moves.
 - The language model only **proposes** actions. In `core/brain.py` the model picks app and folder names from
   fixed lists (never paths), and every proposal is validated: unknown tools, apps or folders are rejected;
   the app or folder must actually appear in what the owner said; a request containing a destructive word

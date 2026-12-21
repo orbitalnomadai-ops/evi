@@ -57,7 +57,9 @@ Last updated: 2026-12-21. Done 7, in progress 5, remaining 6.
       (after a yes) the allowed apps, play/pause/next/previous, volume, and "type ..." into Notepad
       only; Windows' own functions (`core/desktop.py`), nothing installed, nothing online. Model check
       72/72 English, 69/72 French, 72/72 Turkish. Still to do: owner tries it with the microphone and
-      picks more apps; buttons inside apps (UI Automation, two libraries to measure) is the next part.
+      picks more apps. **Buttons inside apps, built 2026-12-21:** "press 7 plus 3 equals", "click File
+      in Notepad" (Calculator and Notepad only; never-press words and every blocked word refused;
+      library `uiautomation`, measured against pywinauto). Still to do: microphone test, more apps.
       3. online "do it for me" (Claude computer use), with permission each time: later.
 
 ## Remaining

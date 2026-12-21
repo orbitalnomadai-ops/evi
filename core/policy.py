@@ -30,6 +30,7 @@ ACTION_RISK: dict[str, Risk] = {
     "volume": Risk.LOW,
     "type_text": Risk.LOW,          # only into [tools.desktop] type_into apps, never Enter
     "close_app": Risk.MEDIUM,       # asks "Shall I close ...?" first
+    "press_button": Risk.LOW,       # press_in apps only; never_press and blocked words refused
     "write_file": Risk.MEDIUM,
     "install_software": Risk.MEDIUM,
     "delete_file": Risk.HIGH,
