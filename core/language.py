@@ -38,6 +38,40 @@ def _prayer_words(table: dict) -> dict:
     return out
 
 
+REMINDER_LISTS = ("remind", "reminder_nouns", "timer", "cancel", "list", "left", "all", "half",
+                  "duration_markers", "after_words", "clock_markers", "hour_fillers",
+                  "clock_suffixes", "am_words", "pm_words", "tomorrow", "day_after", "today",
+                  "connectors", "trailing")
+
+
+def _reminder_words(table: dict) -> dict:
+    """[reminders] of a pack. Phrases become (folded words, prefix): a trailing * lets the last
+    word have any ending (Turkish "hatirlat*" for hatirlat, hatirlatir, hatirlatici)."""
+    if not table:
+        return {}
+
+    def phrases(items) -> tuple:
+        out = []
+        for p in items:
+            ws = tuple(words(p.rstrip("*")))
+            if ws:
+                out.append((ws, p.endswith("*")))
+        return tuple(sorted(out, key=lambda x: -len(x[0])))
+
+    out = {key: phrases(table.get(key, [])) for key in REMINDER_LISTS}
+    out["units"] = {u: phrases(v) for u, v in table.get("units", {}).items()}
+    out["ampm_after"] = {k: phrases(v) for k, v in table.get("ampm_after", {}).items()}
+    out["numbers"] = {fold(k): int(v) for k, v in table.get("numbers", {}).items()}
+    out["fixed"] = tuple(((tuple(words(k)), False), int(v))
+                         for k, v in sorted(table.get("fixed", {}).items(), key=lambda x: -len(x[0])))
+    out["clock_words"] = tuple(((tuple(words(k)), False), v)
+                               for k, v in table.get("clock_words", {}).items())
+    out["swap"] = {fold(k): v for k, v in table.get("swap", {}).items()}
+    out["say"] = dict(table.get("say", {}))
+    out["months"] = list(table.get("months", []))
+    return out
+
+
 REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocked",
               "needs_confirmation", "opened", "item_one", "item_many", "in_named_folder",
               "in_that_folder", "folder_count", "stats", "done", "nothing_done",
@@ -52,7 +86,11 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "prayer_where", "prayer_where_unknown", "prayer_near", "prayer_moved",
               "prayer_place_set", "prayer_online_found",
               "prayer_online_failed", "prayer_online_off", "prayer_check_same", "prayer_check_differ",
-              "prayer_current", "prayer_after_sunrise")
+              "prayer_current", "prayer_after_sunrise",
+              "reminder_set", "reminder_set_bare", "timer_set", "reminder_due", "reminder_due_bare",
+              "timer_done", "reminder_missed", "reminder_missed_bare", "reminders_list",
+              "reminder_item", "timer_item", "reminders_none", "cancelled", "which_one",
+              "need_time", "need_duration", "too_far", "timer_too_long", "too_many")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"
@@ -151,6 +189,7 @@ class LanguagePack:
     action_names: dict = field(default_factory=dict)  # "write_file" -> "write the file"
     desktop: dict = field(default_factory=dict)       # app control words, see [desktop] in a pack
     prayer: dict = field(default_factory=dict)        # prayer-time words, see [prayer] in a pack
+    reminders: dict = field(default_factory=dict)     # reminder and timer words, see [reminders]
     ruling_words: tuple = ()                 # "halal", "caiz": a quoted answer adds ruling_note
     connection: dict = field(default_factory=dict)   # "online"/"offline"/"spend" -> phrases
     decimal: str = "."                       # "1,25 dollars" in French and Turkish
@@ -339,6 +378,7 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
         action_names=dict(data.get("action_names", {})),
         desktop=_desktop_words(data.get("desktop", {})),
         prayer=_prayer_words(data.get("prayer", {})),
+        reminders=_reminder_words(data.get("reminders", {})),
         religion_words=frozenset(_fold_all(data["religion"]["words"])),
         religion_prefixes=_fold_all(data["religion"].get("prefixes", [])),
     )

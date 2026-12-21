@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 708 tests
+python -m pytest -q                # always run first; about 751 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -85,6 +85,9 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   `core/location.py` (Windows location, saved place, online lookup), `core/prayer_clock.py` (reminders
   in a thread via `Status.announce`, questions via `handle_text(..., prayer=)`), `[prayer]` in
   `evi.toml` and in each pack. `data/location.json` and `data/places/` are git-ignored.
+- Reminders and timers (2026-12-21): `core/reminders.py` (fixed-rule reader, store in
+  `data/reminders.json`, thread announcing through `Status.announce`), `handle_text(..., reminders=)`,
+  `[reminders]` in `evi.toml` and in each pack (a trailing `*` in a pack phrase = any ending).
 - `config/languages/<code>.toml`: language packs (router words, goodbye phrases, blocked words, spoken
   replies, Whisper hint). `voice.language` in `evi.toml` picks the pack. Functions take an optional `lang`
   and fall back to English. `tools_allowed = false` means chat only, no tools (router skipped, model
@@ -151,6 +154,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   ("I do not know. Please ask a qualified scholar."). A model reply containing a religious word is replaced
   by that reply too (catches "why?" follow-ups), and religious turns are not kept in the model's memory.
   Order in a turn: made-up check, switch, router, goodbye, religion, model, answer check.
+  Reminders and timers come just after connection commands (the owner's own words, no tool, no
+  model), then prayer-time questions.
   Prayer-time questions (`[prayer]` in each pack) are answered just after connection commands,
   before the router and the religion rule: they are calculated on the laptop, never the model's
   words. A sentence with a prayer name but no time question still meets the religion rule.
@@ -275,7 +280,10 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   or "check prayer times online" (Aladhan, rounded position). Windows' automatic time zone is off on
   the owner's laptop: abroad, reminders come at the right moment but times are said in Turkey's
   clock. No Ramadan Isha change for Umm al-Qura. Not tried by voice yet.
-- Hub is one PC. No device agents or general reminders yet. The online brain is built but not yet
+- Reminders: no repeating ones ("every day at 7"), no snooze; a sentence with a blocked word is
+  never a reminder ("remind me to send ..."). They are not written to the hub's audit log (they run
+  no tool). A reminder due during a conversation waits until it ends. Not tried by voice yet.
+- Hub is one PC. No device agents yet. The online brain is built but not yet
   tried with a real key; no floating bar.
 
 ## Multilingual plan (approved by the owner: English, French, Turkish; Arabic set aside for later)

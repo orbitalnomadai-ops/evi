@@ -4,6 +4,33 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21 (late night): reminders and timers
+
+- **Owner's decision:** build general reminders and timers next (roadmap 11).
+- **Built:** `core/reminders.py`. "Remind me in 20 minutes to drink water", "remind me tomorrow
+  at 9 to call the bank", "wake me up at 6 am", "set a timer for 5 minutes", "what are my
+  reminders?", "how much time is left?", "cancel the reminder to call the bank", "cancel the
+  timer"; French ("rappelle-moi dans 20 minutes de ...", "mets un minuteur de 5 minutes") and
+  Turkish ("bana 10 dakika sonra ... hatırlat", "5 dakikalık zamanlayıcı kur"), `[reminders]`
+  in each pack. Read by fixed rules, never by the model, nothing online. EVI says the time back
+  ("Okay, tomorrow at 9:00 AM I will remind you: call the bank"), so a misheard time is noticed.
+  "At 5" means the next 5 o'clock (17:00 in the afternoon, 5:00 at night). English "my" becomes
+  "your" in the repeated words.
+  - Kept in `data/reminders.json` (git-ignored): a restart forgets nothing; a reminder missed
+    while EVI was off is said at start ("While I was off, you had a reminder at 9:00 AM: ..."),
+    up to 12 hours late. Up to 50, 31 days ahead; timers up to 24 hours.
+  - Spoken through the same queue as prayer times (`Status.announce`), now after a short chime.
+    While a conversation is going on, it waits until the conversation ends.
+  - In a turn: after connection commands, before prayer questions and the religion rule (a
+    reminder repeats only the owner's words and runs no tool: "remind me at 9 to pray" works).
+    A sentence with a blocked word is still never a reminder ("remind me to send the report"
+    gets "I cannot do that yet"): the blocked-word rule is unchanged. Owner asked whether to
+    exempt reminders (they only store his words): **decided to keep the rule** (2026-12-21).
+  - French "arrête" and Turkish "durdur" are blocked words, so they do not cancel timers there
+    ("annule le minuteur", "zamanlayıcıyı iptal et" do).
+- **Checked:** a real 2-second timer through the background thread announced at 2.0 s.
+  751 tests. Not tried by voice yet.
+
 ## 2026-12-21 (night): first voice test of prayer times; Camera app
 
 - **Owner's voice test (terminal):** wake word, chat, emergency stop surviving a restart, resume

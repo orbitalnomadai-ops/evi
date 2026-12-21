@@ -94,6 +94,18 @@ def start_prayer_clock(cfg: dict, status: Status, get_lang):
     return clock
 
 
+def start_reminders(cfg: dict, status: Status, get_lang):
+    """Reminders and timers in a background thread ([reminders] in evi.toml). None if off."""
+    if not cfg.get("enabled", True):
+        return None
+    from core.reminders import Reminders
+    store = Reminders()
+    if store.items:
+        print(f"  (reminders: {len(store.items)} waiting)")
+    store.start(status.announce, get_lang)
+    return store
+
+
 def start_hotkey(combo: str, on_press):
     """A Windows-wide hotkey: Ctrl+Alt+E listens ([voice] hotkey), Ctrl+Alt+S is the emergency
     stop ([voice] stop_hotkey). "" turns one off."""
@@ -305,6 +317,7 @@ def run(args, status: Status) -> None:
         speak_in_sentences(sentences, speaker.synthesize, open_sound_stream, cut_voice, started)
 
     prayer = start_prayer_clock(cfg.get("prayer", {}), status, lambda: lang)
+    reminders = start_reminders(cfg.get("reminders", {}), status, lambda: lang)
 
     print(f"Ready. Say '{wake_label(voice['wake_word_model'])}'"
           + (f" or press {hotkey.combo}" if hotkey else "")
@@ -338,9 +351,10 @@ def run(args, status: Status) -> None:
                 stamp = time.strftime("%Y%m%d_%H%M%S")    # names this wake-up's debug files
                 wake.reset()                      # forget the audio that triggered us
                 typed = ""
-                if command is not None and command[0] == "announce":   # a prayer reminder
+                if command is not None and command[0] == "announce":   # prayer time, reminder
                     print(f"  EVI: {command[1]}")
                     show_status(said=command[1])
+                    beep(1046, 120)               # a short chime first, so it is noticed
                     say(command[1])
                     show_status(state="idle")
                     continue
@@ -410,7 +424,8 @@ def run(args, status: Status) -> None:
                             save_debug("wake", trigger, stamp)
 
                     turn = handle_text(text, apps, folders, max_commands, send, brain, lang,
-                                       packs, session, typed=bool(typed), prayer=prayer)
+                                       packs, session, typed=bool(typed), prayer=prayer,
+                                       reminders=reminders)
                     text = ""                     # a PIN must not linger
                     if turn.hub_stopped is not None:
                         show_status(stopped=turn.hub_stopped)

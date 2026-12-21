@@ -118,6 +118,12 @@ method = ""                    # "" = by country (Turkey Diyanet, Saudi Arabia U
 remind_before_minutes = 0      # e.g. 10: also "Asr is in 10 minutes"
 online_lookup = true           # allows "find my location online" (ipapi.co), only when you say it
 
+[reminders]
+# Reminders and timers (2026-12-21): "remind me in 20 minutes to drink water", "set a timer for
+# 5 minutes", "what are my reminders?", "cancel the timer". Read by fixed rules on the laptop,
+# kept in data/reminders.json (git-ignored). Up to 50, up to 31 days ahead; timers up to 24 hours.
+enabled = true
+
 [llm]
 model = "qwen3.5:4b"
 base_url = "http://127.0.0.1:11434"

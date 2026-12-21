@@ -65,6 +65,25 @@ blocked_words = [
 ]
 
 [replies]
+reminder_set = "Okay, {when} I will remind you: {what}."
+reminder_set_bare = "Okay, I will remind you {when}."
+timer_set = "Timer set for {length}."
+reminder_due = "Reminder: {what}."
+reminder_due_bare = "This is your reminder."
+timer_done = "Your timer for {length} is done."
+reminder_missed = "While I was off, you had a reminder {when}: {what}."
+reminder_missed_bare = "While I was off, you had a reminder {when}."
+reminders_list = "You have: {items}."
+reminder_item = "{when}, {what}"
+timer_item = "a timer with {left} left"
+reminders_none = "You have no reminders or timers."
+cancelled = "Okay, cancelled: {items}."
+which_one = "Which one? You have: {items}."
+need_time = "Tell me when, for example: remind me in 20 minutes to drink water."
+need_duration = "Tell me how long, for example: set a timer for 5 minutes."
+too_far = "I can set reminders up to 31 days ahead."
+timer_too_long = "I can set timers up to 24 hours."
+too_many = "You already have {count} reminders and timers. Cancel some first."
 prayer_current = "It is {prayer} time, since {since}. Next is {next} at {time}, in {wait}."
 prayer_after_sunrise = "Fajr time ended at sunrise, {since}. Next is {next} at {time}, in {wait}."
 prayer_now = "It is time for {prayer}."
@@ -262,3 +281,90 @@ hours = "hours"
 minute = "minute"
 minutes = "minutes"
 and = "and"
+
+[reminders]
+# Reminders and timers (2026-12-21). Read by fixed rules, never by the model. A trailing * lets
+# the word end in any way. EVI says the time back, so a misheard time can be corrected.
+remind = ["remind me", "set a reminder", "add a reminder", "create a reminder", "make a reminder",
+          "wake me up", "wake me"]
+reminder_nouns = ["reminder*"]
+timer = ["timer*", "countdown"]
+cancel = ["cancel", "forget", "clear", "stop", "turn off", "never mind"]
+list = ["what are my reminders", "what reminders", "my reminders", "list reminders",
+        "list my reminders", "any reminders", "do i have reminders", "do i have any reminders"]
+left = ["how long is left", "how much time is left", "how much time left", "how long left",
+        "time left", "time remaining"]
+all = ["all", "every", "reminders", "timers", "everything"]
+duration_markers = ["in", "for", "after", "within"]
+after_words = ["from now", "later"]
+half = ["and a half"]
+clock_markers = ["at", "by", "around"]
+hour_fillers = ["o clock", "oclock"]
+clock_suffixes = []
+am_words = ["in the morning", "this morning"]
+pm_words = ["in the evening", "this evening", "tonight", "in the afternoon", "this afternoon"]
+tomorrow = ["tomorrow"]
+day_after = ["the day after tomorrow", "day after tomorrow"]
+today = ["today"]
+connectors = ["to", "that", "about", "me", "for", "of", "and", "please"]
+trailing = ["please", "thanks", "thank you"]
+months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+[reminders.units]
+second = ["second", "seconds", "sec", "secs"]
+minute = ["minute", "minutes", "min", "mins"]
+hour = ["hour", "hours", "hr", "hrs", "h"]
+day = ["day", "days"]
+[reminders.ampm_after]
+am = ["am", "a m"]
+pm = ["pm", "p m"]
+[reminders.numbers]
+a = 1
+an = 1
+one = 1
+two = 2
+three = 3
+four = 4
+five = 5
+six = 6
+seven = 7
+eight = 8
+nine = 9
+ten = 10
+eleven = 11
+twelve = 12
+thirteen = 13
+fourteen = 14
+fifteen = 15
+sixteen = 16
+seventeen = 17
+eighteen = 18
+nineteen = 19
+twenty = 20
+thirty = 30
+forty = 40
+fifty = 50
+sixty = 60
+ninety = 90
+[reminders.fixed]
+"half an hour" = 1800
+"half hour" = 1800
+"a half hour" = 1800
+"quarter of an hour" = 900
+"a quarter of an hour" = 900
+"quarter hour" = 900
+[reminders.clock_words]
+noon = "12:00"
+midday = "12:00"
+midnight = "0:00"
+[reminders.swap]
+my = "your"
+me = "you"
+i = "you"
+myself = "yourself"
+mine = "yours"
+[reminders.say]
+at = "at"
+tomorrow = "tomorrow"
+date = "on {day} {month}"
+second = "second"
+seconds = "seconds"

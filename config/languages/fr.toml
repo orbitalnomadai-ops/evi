@@ -47,6 +47,25 @@ blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "
                     "détrui", "remplac"]
 
 [replies]
+reminder_set = "D'accord, je vous le rappellerai {when} : {what}."
+reminder_set_bare = "D'accord, je vous le rappellerai {when}."
+timer_set = "Minuteur réglé pour {length}."
+reminder_due = "Rappel : {what}."
+reminder_due_bare = "Voici votre rappel."
+timer_done = "Le minuteur de {length} est terminé."
+reminder_missed = "Pendant que j'étais éteint, vous aviez un rappel {when} : {what}."
+reminder_missed_bare = "Pendant que j'étais éteint, vous aviez un rappel {when}."
+reminders_list = "Vous avez : {items}."
+reminder_item = "{when}, {what}"
+timer_item = "un minuteur, il reste {left}"
+reminders_none = "Vous n'avez aucun rappel ni minuteur."
+cancelled = "D'accord, annulé : {items}."
+which_one = "Lequel ? Vous avez : {items}."
+need_time = "Dites-moi quand, par exemple : rappelle-moi dans 20 minutes de boire de l'eau."
+need_duration = "Dites-moi combien de temps, par exemple : mets un minuteur de 5 minutes."
+too_far = "Je peux régler des rappels jusqu'à 31 jours à l'avance."
+timer_too_long = "Je peux régler des minuteurs jusqu'à 24 heures."
+too_many = "Vous avez déjà {count} rappels et minuteurs. Annulez-en d'abord."
 prayer_current = "C'est l'heure de {prayer}, depuis {since}. Ensuite {next} à {time}, dans {wait}."
 prayer_after_sunrise = "L'heure de Fajr a pris fin au lever du soleil, à {since}. Ensuite {next} à {time}, dans {wait}."
 prayer_now = "C'est l'heure de {prayer}."
@@ -225,3 +244,74 @@ hours = "heures"
 minute = "minute"
 minutes = "minutes"
 and = "et"
+
+[reminders]
+# Rappels et minuteurs (2026-12-21). Lus par des règles fixes, jamais par le modèle.
+remind = ["rappelle moi", "rappelez moi", "fais moi penser", "faites moi penser", "mets un rappel",
+          "ajoute un rappel", "cree un rappel", "reveille moi", "reveillez moi"]
+reminder_nouns = ["rappel*"]
+timer = ["minuteur*", "minuterie*", "chrono*", "compte a rebours"]
+# "arrête" is a blocked word (it stops programs), so it does not cancel a timer here.
+cancel = ["annule", "annuler", "annulez", "oublie", "desactive"]
+list = ["mes rappels", "quels rappels", "quels sont mes rappels", "liste des rappels",
+        "liste mes rappels", "j ai des rappels"]
+left = ["combien de temps reste", "combien de temps il reste", "il reste combien", "temps restant"]
+all = ["tous", "toutes", "tout", "rappels", "minuteurs"]
+duration_markers = ["dans", "pendant", "de", "d"]
+after_words = []
+half = ["et demie", "et demi"]
+clock_markers = ["a", "vers", "pour"]
+hour_fillers = ["heures", "heure", "h"]
+clock_suffixes = []
+am_words = ["du matin", "ce matin"]
+pm_words = ["du soir", "ce soir", "de l apres midi", "cet apres midi"]
+tomorrow = ["demain"]
+day_after = ["apres demain"]
+today = ["aujourd hui"]
+connectors = ["de", "d", "que", "qu", "moi", "a", "pour", "et", "s il te plait", "s il vous plait"]
+trailing = ["s il te plait", "s il vous plait", "merci"]
+months = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+[reminders.units]
+second = ["seconde*", "sec"]
+minute = ["minute", "minutes", "min"]   # not minute*: "minuteur"
+hour = ["heure*", "h"]
+day = ["jour*"]
+[reminders.ampm_after]
+[reminders.numbers]
+un = 1
+une = 1
+deux = 2
+trois = 3
+quatre = 4
+cinq = 5
+six = 6
+sept = 7
+huit = 8
+neuf = 9
+dix = 10
+onze = 11
+douze = 12
+treize = 13
+quatorze = 14
+quinze = 15
+seize = 16
+vingt = 20
+trente = 30
+quarante = 40
+cinquante = 50
+soixante = 60
+[reminders.fixed]
+"une demi heure" = 1800
+"demi heure" = 1800
+"un quart d heure" = 900
+"quart d heure" = 900
+[reminders.clock_words]
+midi = "12:00"
+minuit = "0:00"
+[reminders.swap]
+[reminders.say]
+at = "à"
+tomorrow = "demain"
+date = "le {day} {month}"
+second = "seconde"
+seconds = "secondes"

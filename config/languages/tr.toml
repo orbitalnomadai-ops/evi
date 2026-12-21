@@ -47,6 +47,25 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+reminder_set = "Tamam, {when} hatırlatacağım: {what}."
+reminder_set_bare = "Tamam, {when} hatırlatacağım."
+timer_set = "Zamanlayıcı kuruldu: {length}."
+reminder_due = "Hatırlatma: {what}."
+reminder_due_bare = "Hatırlatma zamanı."
+timer_done = "Zamanlayıcı doldu: {length}."
+reminder_missed = "Ben kapalıyken bir hatırlatmanız vardı, {when}: {what}."
+reminder_missed_bare = "Ben kapalıyken bir hatırlatmanız vardı, {when}."
+reminders_list = "Şunlar var: {items}."
+reminder_item = "{when}, {what}"
+timer_item = "zamanlayıcı, {left} kaldı"
+reminders_none = "Hiç hatırlatıcı veya zamanlayıcı yok."
+cancelled = "Tamam, iptal edildi: {items}."
+which_one = "Hangisi? Şunlar var: {items}."
+need_time = "Ne zaman olduğunu söyleyin, örneğin: bana 20 dakika sonra su içmeyi hatırlat."
+need_duration = "Ne kadar süre olduğunu söyleyin, örneğin: 5 dakikalık zamanlayıcı kur."
+too_far = "En fazla 31 gün sonrası için hatırlatıcı kurabilirim."
+too_many = "Zaten {count} hatırlatıcı ve zamanlayıcı var. Önce birkaçını iptal edin."
+timer_too_long = "En fazla 24 saatlik zamanlayıcı kurabilirim."
 prayer_current = "Şu an {prayer} vakti, saat {since} itibarıyla. Sonraki vakit {next}, saat {time}, {wait} sonra."
 prayer_after_sunrise = "İmsak vakti güneşin doğuşuyla, saat {since} itibarıyla çıktı. Sonraki vakit {next}, saat {time}, {wait} sonra."
 prayer_now = "{prayer} vakti girdi."
@@ -228,3 +247,63 @@ hours = "saat"
 minute = "dakika"
 minutes = "dakika"
 and = ""
+
+[reminders]
+# Hatırlatıcılar ve zamanlayıcılar (2026-12-21). Sabit kurallarla okunur, model görmez.
+remind = ["hatirlat*", "beni uyandir", "uyandir"]
+reminder_nouns = ["hatirlatici*", "hatirlatma*"]
+timer = ["zamanlayici*", "sayac*", "geri sayim"]
+# "durdur" is a blocked word (it stops programs), so it does not cancel a timer here.
+cancel = ["iptal", "vazgec"]
+list = ["hatirlaticilarim*", "hatirlaticilar neler", "hangi hatirlaticilar", "hatirlaticim var mi"]
+left = ["ne kadar kaldi", "ne kadar sure kaldi", "kalan sure", "kac dakika kaldi"]
+all = ["hepsini", "hepsi", "tum", "tumunu", "butun", "hatirlaticilari", "zamanlayicilari"]
+duration_markers = []
+after_words = ["sonra", "icinde", "sonrasi"]
+half = ["bucuk"]
+clock_markers = ["saat"]
+hour_fillers = []
+clock_suffixes = ["da", "de", "ta", "te"]
+am_words = ["sabah"]
+pm_words = ["aksam", "gece", "ogleden sonra"]
+tomorrow = ["yarin"]
+day_after = ["yarindan sonra", "obur gun"]
+today = ["bugun"]
+connectors = ["bana", "beni", "icin", "lutfen"]
+trailing = ["lutfen", "tesekkurler"]
+months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+[reminders.units]
+second = ["saniye*", "sn"]
+minute = ["dakika*", "dk"]
+hour = ["saat*"]
+day = ["gun*"]
+[reminders.ampm_after]
+[reminders.numbers]
+bir = 1
+iki = 2
+uc = 3
+dort = 4
+bes = 5
+alti = 6
+yedi = 7
+sekiz = 8
+dokuz = 9
+on = 10
+yirmi = 20
+otuz = 30
+kirk = 40
+elli = 50
+altmis = 60
+[reminders.fixed]
+"yarim saat" = 1800
+"ceyrek saat" = 900
+[reminders.clock_words]
+oglen = "12:00"
+"gece yarisi" = "0:00"
+[reminders.swap]
+[reminders.say]
+at = "saat"
+tomorrow = "yarın"
+date = "{day} {month}"
+second = "saniye"
+seconds = "saniye"
