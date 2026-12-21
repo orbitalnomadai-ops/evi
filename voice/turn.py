@@ -136,7 +136,21 @@ PIN_REPLIES = {"pin_wrong": "pin_wrong", "pin_wait": "pin_wait", "expired": "exp
                "stopped": "is_stopped", "declined": "declined"}
 
 
-def control_turn(command: str, session: Session, lang: LanguagePack) -> TurnResult:
+def voice_refused(voice_ok, lang: LanguagePack, key: str = "voice_not_recognised") -> TurnResult | None:
+    """Speaker verification (roadmap 13). voice_ok() -> (accepted, score) for this turn's sound,
+    or voice_ok is None (typed, or the check is off). A TurnResult when the voice is refused."""
+    if voice_ok is None:
+        return None
+    accepted, score = voice_ok()
+    if accepted:
+        return None
+    said = lang.reply(key)
+    return TurnResult(said, [said, f"(voice check: score {score:.2f}, not the owner's voice)"],
+                      "voice", True)
+
+
+def control_turn(command: str, session: Session, lang: LanguagePack,
+                 voice_ok=None) -> TurnResult:
     """ "Evi, stop" or "Evi, resume". The stop always ends the conversation."""
     if command == "stop":
         session.clear()                 # the hub cancels whatever was waiting
@@ -149,6 +163,9 @@ def control_turn(command: str, session: Session, lang: LanguagePack) -> TurnResu
         said = lang.reply("stopped")
         return TurnResult(said, [said, "(emergency stop: every action refused until resumed)"],
                           "control", True, hub_stopped=True)
+    refused = voice_refused(voice_ok, lang, "voice_not_recognised_stopped")   # anyone may stop
+    if refused:
+        return refused
     try:
         answer = session.hub.resume()
     except httpx.HTTPError as e:
@@ -175,7 +192,7 @@ def resume_answer(answer: dict, session: Session, lang: LanguagePack) -> TurnRes
 
 
 def answer_turn(text: str, typed: bool, session: Session, folders: dict[str, str],
-                lang: LanguagePack) -> TurnResult | None:
+                lang: LanguagePack, voice_ok=None) -> TurnResult | None:
     """The owner answers what EVI asked. None: not an answer, so the turn goes on as usual
     (a waiting action is then cancelled: only a clear yes runs it)."""
     waiting = session.current()
@@ -187,6 +204,10 @@ def answer_turn(text: str, typed: bool, session: Session, folders: dict[str, str
         if answer is None:
             session.cancel()
             return None
+        if answer == "yes":         # a stranger's "yes" leaves the question waiting (60 s)
+            refused = voice_refused(None if typed else voice_ok, lang)
+            if refused:
+                return refused
         pid = session.pending_id
         session.clear()
         try:
@@ -226,12 +247,16 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
                 send, brain=None, lang: LanguagePack | None = None,
                 languages: dict[str, LanguagePack] | None = None,
                 session: Session | None = None, typed: bool = False, prayer=None,
-                reminders=None) -> TurnResult:
+                reminders=None, voice_ok=None) -> TurnResult:
     """languages: every pack EVI can switch to ({"en": ..., "fr": ...}); None = no switching.
     session: emergency stop, yes/no and PIN (roadmap 8); None = the hub's questions are only
     reported. typed: the text came from the bar's keyboard (needed for a PIN).
     prayer: a core.prayer_clock.PrayerClock; its calculated answers come before the religion rule.
-    reminders: a core.reminders.Reminders ("remind me in 20 minutes to ...", "set a timer")."""
+    reminders: a core.reminders.Reminders ("remind me in 20 minutes to ...", "set a timer").
+    voice_ok: () -> (accepted, score) for this turn's sound (speaker verification); asked only
+    for a "yes" to EVI's question and for "Evi, resume". None: typed, or the check is off."""
+    if typed:
+        voice_ok = None
     lang = lang or default_language()
     if session is not None and session.secret and typed:
         # a typed PIN: checked before anything else, never shown, never sent to the model
@@ -245,8 +270,8 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
     if session is not None:                          # "Evi, stop": before everything else
         command = lang.control_command(text)
         if command:
-            return control_turn(command, session, lang)
-        answer = answer_turn(text, typed, session, folders, lang)
+            return control_turn(command, session, lang, voice_ok)
+        answer = answer_turn(text, typed, session, folders, lang, voice_ok)
         if answer is not None:
             return answer
 
@@ -260,6 +285,10 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
     # "Yes" / "no" to "Shall I try online?": straight to the brain, which asked.
     if brain is not None and getattr(brain, "offering", False) and lang.yes_or_no(text) \
             and not blocked_word(text, lang):
+        if lang.yes_or_no(text) == "yes":       # going online costs money: the owner's yes only
+            refused = voice_refused(voice_ok, lang)
+            if refused:
+                return refused
         return brain_turn(text, folders, send, brain, lang, session)
 
     # "Evi, go offline", "how much did I spend?". Never with a blocked word in the sentence.

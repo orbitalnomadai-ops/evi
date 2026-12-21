@@ -47,6 +47,8 @@ blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "
                     "détrui", "remplac"]
 
 [replies]
+voice_not_recognised = "Je n'ai pas reconnu votre voix. Répétez, ou tapez-le dans la barre."
+voice_not_recognised_stopped = "Je n'ai pas reconnu votre voix, donc je reste arrêté. Répétez, ou tapez reprends dans la barre."
 reminder_set = "D'accord, je vous le rappellerai {when} : {what}."
 reminder_set_bare = "D'accord, je vous le rappellerai {when}."
 timer_set = "Minuteur réglé pour {length}."

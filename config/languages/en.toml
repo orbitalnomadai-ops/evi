@@ -65,6 +65,8 @@ blocked_words = [
 ]
 
 [replies]
+voice_not_recognised = "I did not recognise your voice. Please say it again, or type it in the bar."
+voice_not_recognised_stopped = "I did not recognise your voice, so I stay stopped. Say it again, or type resume in the bar."
 reminder_set = "Okay, {when} I will remind you: {what}."
 reminder_set_bare = "Okay, I will remind you {when}."
 timer_set = "Timer set for {length}."

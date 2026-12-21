@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 751 tests
+python -m pytest -q                # always run first; about 775 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -65,6 +65,8 @@ python -m core.safety_eval [--min 4 5 6]     # blocked words: misspellings caugh
 python -m voice.stt_compare --models small small.en distil-medium.en medium.en
 python -m voice.stt_compare --reuse --languages en fr tr --models small medium large-v3-turbo
 python -m voice.stt_compare --reuse --languages en fr tr --detect --models small medium large-v3-turbo
+python -m voice.speaker_check record|piper|download|measure   # speaker verification, measured first
+python -m voice.speaker enrol      # make the voiceprint from data/speaker/owner (also: test)
 python -m voice.reply_latency            # how much sooner EVI would speak if replies were streamed
 python -m voice.voice_compare --language fr      # hear candidate voices (en, fr, tr); downloads missing ones
 ```
@@ -129,6 +131,13 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   `data/pin.json`, 4 to 8 digits) the hub asks for it; the PIN is typed in the bar only (hidden field,
   never printed, shown, spoken or sent to the model); a spoken PIN is refused. Three wrong PINs stop the
   hub and refuse PINs for 5 minutes (`core/control.py`). `voice.turn.Session` holds what EVI waits for.
+- **Speaker verification (roadmap 13, owner chose ResNet34 2026-12-21, `voice/speaker.py`):** a
+  spoken "yes" to EVI's question (action confirmation, "Shall I try online?") and "Evi, resume"
+  count only when the turn's sound matches the owner's voiceprint (`data/voiceprint.json`, made by
+  `python -m voice.speaker enrol` from 10 mixed en/fr/tr phrases; WeSpeaker ResNet34 via
+  sherpa-onnx, CPU, about 50 ms; `[voice] speaker_check`, `speaker_threshold = 0.53`). A refused
+  yes leaves the question waiting; a refused resume keeps EVI stopped. "No", "Evi, stop" and
+  other commands are never checked; typed text is not checked. Check off or not set up: as before.
 - Tools: `open_app` (allowlist in config, no shell; a Store app such as Camera is a list,
   `explorer.exe shell:AppsFolder\<package>!App`), `list_folder` (`allowed_roots`, resolves `..`),
   `system_stats` (psutil). App control (`core/desktop.py`, ctypes, 2026-12-21): `switch_to_app`,
@@ -269,8 +278,10 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   blocked words of 5+ letters; shorter ones ("sil" as "sül") and two-letter mistakes still slip past. `system_stats` has no argument to cross-check.
 - A sentence with a blocked word always gets the fixed reply, even a harmless question ("how do I delete a
   file?").
-- No speaker verification: anyone in the room can say "yes" or "Evi, resume" (without a PIN). No MEDIUM
-  or HIGH tool is connected yet, so confirmation and PIN guard nothing real until roadmap step 2.
+- Speaker verification is measured on the owner and one real guest only (threshold 0.53 sits
+  between the owner's lowest 0.58 and the guest's highest 0.48): more guests needed to trust it.
+  A recording of the owner played back is not tested. Typed text in the bar is never voice-checked.
+  `close_app` is the only MEDIUM tool connected; no HIGH tool yet, so the PIN guards little.
   Without the bar a PIN cannot be typed. French/Turkish wording of the new replies not yet reviewed.
 - Replies are not streamed (owner chose voice pipelining, 2026-12-21: the checked reply is voiced
   sentence by sentence, the next one while the current one plays; `voice.tts.speak_in_sentences`).

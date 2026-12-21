@@ -4,6 +4,59 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21 (late night): speaker verification, measuring tool, and built
+
+- **Owner's decision:** build it with ResNet34, as proposed: only for the "yes" to EVI's
+  questions and "Evi, resume".
+- **Built:** `voice/speaker.py`: `python -m voice.speaker enrol` makes the voiceprint
+  (`data/voiceprint.json`, 256 numbers, tied to the model's file name) from the 10 mixed
+  phrases; `test` scores every recording. In a turn (`handle_text(..., voice_ok=)`): a spoken
+  yes to a confirmation, a yes to "Shall I try online?" (it costs money) and "Evi, resume" are
+  voice-checked; a stranger's yes leaves the question waiting (60 s) with "I did not recognise
+  your voice. Please say it again, or type it in the bar."; a stranger's resume keeps EVI
+  stopped. Never checked: "no", "Evi, stop" (anyone may stop), other commands, typed text.
+  Every check is printed with its score, to judge the threshold from real use.
+  `[voice] speaker_check = true`, `speaker_threshold = 0.53` (between the owner's lowest 0.58 and
+  the guest's highest 0.48). sherpa-onnx added to requirements.txt.
+- **Checked:** all 54 owner recordings accepted, all 12 guest recordings refused; the model
+  loads in 0.34 s, a check takes 31 to 63 ms. 775 tests. Not tried by voice yet.
+
+## 2026-12-21 (late night): speaker verification, measuring tool
+
+- **Owner's decision:** start speaker verification (roadmap 13), measured first.
+- **Built:** `voice/speaker_check.py` (nothing in EVI uses it yet): `record` (the owner or a
+  guest says 10 to 12 phrases per language, short ones first: "yes", "no", "Evi, resume"),
+  `piper` (stand-in other voices from the 9 installed Piper voices: 102 clips, offline),
+  `download` (candidate models), `measure` (owner refused % and others accepted % per threshold,
+  equal error, the threshold where no other voice gets in, split by short/full and language,
+  ms per clip). Enrolment: the owner's first 5 English sentences; the owner's 22 older recordings
+  in `data/stt_samples/` count too.
+- **Candidates (not downloaded yet, owner to approve):** sherpa-onnx (Apache-2.0, 21 MB, CPU, no
+  PyTorch) with four small English-trained models from Hugging Face (csukuangfj/speaker-embedding-
+  models): WeSpeaker ResNet34-LM 26.5 MB, WeSpeaker CAM++-LM 29.3 MB, 3D-Speaker ERes2Net 26.5 MB,
+  NeMo TitaNet-small 40.3 MB. To check after install: sherpa-onnx brings its own onnxruntime; the
+  wake word uses the installed one in the same process.
+- **Installed** (owner approved): sherpa-onnx 2.0.4 and the four models (122.6 MB, in
+  `data/speaker_models/`). numpy and onnxruntime unchanged; the wake word and a voice model run in
+  one program in either order.
+- **First measurement** (owner: 32 new recordings, 12 en + 10 fr + 10 tr, plus 22 older; 5 English
+  sentences enrol, 49 tested, 22 of them short; others: 102 Piper clips): every model 0% owner
+  refused and 0% others accepted, short phrases and French/Turkish included (enrolled in English
+  only). Gap between the owner's lowest score and the closest other voice: ResNet34 0.53 vs 0.28
+  (54 ms per clip), CAM++ 0.37 vs 0.32 (29 ms), ERes2Net 0.34 vs 0.29 (67 ms), TitaNet-small
+  0.48 vs 0.45 (26 ms). The owner's lowest scores were short French clips. The closest other voice
+  was usually the Turkish Piper voice.
+- **With one real guest** (12 English phrases, same microphone): the guest came far closer than
+  any Piper voice. 5 English enrolment sentences: ResNet34 owner lowest 0.53, guest highest 0.50
+  (0 errors, gap 0.03); TitaNet 0.48 vs 0.45 (0 errors, gap 0.03); CAM++ and ERes2Net made
+  errors (equal error 1.9%; the owner's short French clips refused). Averaging ResNet34 and
+  TitaNet: gap 0.06. **Enrolling from 10 mixed phrases** (yes, resume and a long sentence in
+  en, fr and tr): ResNet34 owner lowest 0.58, closest other 0.48, gap 0.09, 0 errors, 61 ms per
+  clip; made the tool's default (`ENROL_PHRASES`). Still one guest: too few to trust a threshold.
+- **Limits of the test:** Piper voices are synthetic; real other people (`record --person guest1`)
+  make the result meaningful. No test of a recording played back at EVI.
+- 760 tests.
+
 ## 2026-12-21 (late night): reminders and timers
 
 - **Owner's decision:** build general reminders and timers next (roadmap 11).

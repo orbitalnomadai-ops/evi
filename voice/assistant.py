@@ -106,6 +106,33 @@ def start_reminders(cfg: dict, status: Status, get_lang):
     return store
 
 
+def start_voice_check(voice_cfg: dict):
+    """Speaker verification for "yes" and "Evi, resume" ([voice] speaker_check). None if off."""
+    from voice.speaker import from_config
+    check, why = from_config(voice_cfg)
+    if check is None:
+        print(f"  (voice check off: {why})")
+    else:
+        print(f"  (voice check on: yes and resume count only in your voice, threshold "
+              f"{check.threshold:.2f})")
+    return check
+
+
+def voice_checker(check, audio, typed):
+    """For handle_text: () -> (accepted, score) for this turn's sound, printed each time it is
+    used so the threshold can be judged from real use. None when typed or the check is off."""
+    if check is None or typed or audio is None or len(audio) == 0:
+        return None
+
+    def run():
+        started = time.perf_counter()
+        accepted, score = check.check(audio)
+        print(f"  (voice check: {score:.2f}, {'yours' if accepted else 'not yours'}, "
+              f"{1000 * (time.perf_counter() - started):.0f} ms)")
+        return accepted, score
+    return run
+
+
 def start_hotkey(combo: str, on_press):
     """A Windows-wide hotkey: Ctrl+Alt+E listens ([voice] hotkey), Ctrl+Alt+S is the emergency
     stop ([voice] stop_hotkey). "" turns one off."""
@@ -318,6 +345,7 @@ def run(args, status: Status) -> None:
 
     prayer = start_prayer_clock(cfg.get("prayer", {}), status, lambda: lang)
     reminders = start_reminders(cfg.get("reminders", {}), status, lambda: lang)
+    voice_check = start_voice_check(voice)
 
     print(f"Ready. Say '{wake_label(voice['wake_word_model'])}'"
           + (f" or press {hotkey.combo}" if hotkey else "")
@@ -425,7 +453,8 @@ def run(args, status: Status) -> None:
 
                     turn = handle_text(text, apps, folders, max_commands, send, brain, lang,
                                        packs, session, typed=bool(typed), prayer=prayer,
-                                       reminders=reminders)
+                                       reminders=reminders,
+                                       voice_ok=voice_checker(voice_check, audio, typed))
                     text = ""                     # a PIN must not linger
                     if turn.hub_stopped is not None:
                         show_status(stopped=turn.hub_stopped)

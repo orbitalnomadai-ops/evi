@@ -73,7 +73,9 @@ Last updated: 2026-12-21. Done 7, in progress 5, remaining 6.
       repeating reminders, snooze; automation.
 - [ ] 12. **Faster spoken replies** (S): voice pipelining built 2026-12-21 (owner's choice over full
       streaming): a 57-word answer starts speaking after 0.11 s instead of 0.64 s. Still to do: hear it.
-- [ ] 13. **Speaker verification**: EVI obeys only the owner's voice (M).
+- [ ] 13. **Speaker verification** (M): built 2026-12-21 for "yes" and "Evi, resume" (ResNet34,
+      measured on the owner and one guest). Still to do: try by voice; more guests; a recording
+      played back.
 - [ ] 15. **Device agents and Android (Phase 6)** (L).
 - [ ] 16. **Watch** (L).
 - [ ] 17. **Move the hub off the PC** (L). Set aside 2026-12-21 by the owner: monthly cost.

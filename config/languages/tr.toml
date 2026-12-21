@@ -47,6 +47,8 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+voice_not_recognised = "Sesinizi tanıyamadım. Lütfen tekrar söyleyin ya da çubuğa yazın."
+voice_not_recognised_stopped = "Sesinizi tanıyamadım, bu yüzden durmaya devam ediyorum. Tekrar söyleyin ya da çubuğa devam yazın."
 reminder_set = "Tamam, {when} hatırlatacağım: {what}."
 reminder_set_bare = "Tamam, {when} hatırlatacağım."
 timer_set = "Zamanlayıcı kuruldu: {length}."
