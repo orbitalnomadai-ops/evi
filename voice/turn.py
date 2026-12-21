@@ -277,7 +277,7 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
                 if lang.tools_allowed and not blocked else [])
     if requests:                                     # fast path: no model involved
         spoken, printed = run_requests(requests, folders, send, lang, session)
-        answer = " ".join(spoken)
+        answer = " ".join(s for s in spoken if s)
         if brain is not None:
             brain.remember(text, answer)             # so follow-up questions make sense
         return TurnResult(answer, printed, "router")
@@ -311,7 +311,7 @@ def brain_turn(text: str, folders: dict[str, str], send, brain, lang: LanguagePa
     spoken, printed = run_requests(reply.requests, folders, send, lang, session)
     change = brain.connection_change() if hasattr(brain, "connection_change") else None
     notice = [lang.reply(SWITCH_NOTICES[change])] if change else []
-    parts = notice + ([reply.text] if reply.text else []) + spoken
+    parts = notice + ([reply.text] if reply.text else []) + [s for s in spoken if s]
     answer = " ".join(parts) or not_understood
     lines = notice + ([reply.text] if reply.text else []) + printed
     if reply.rejected:

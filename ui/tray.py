@@ -6,8 +6,8 @@ offline, red stopped). Click it to show or hide the bar; when the bar sits behin
 now, emergency stop, quit EVI. Closing the bar (its x button) only hides it: EVI keeps
 listening for "Evi" and the hotkeys, and this icon brings the bar back.
 """
-from PySide6.QtCore import QTimer
-from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
+from PySide6.QtCore import QRectF, Qt, QTimer
+from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from ui.glow import STATES
@@ -23,18 +23,35 @@ def tray_state(snap: Snapshot, light: str) -> str:
     return "stopped" if snap.stopped else light
 
 
-def dot_icon(state: str, size: int = 32) -> QIcon:
-    """A round dot in the state's colour, drawn in code (no image file needed)."""
-    colour = STOPPED_COLOUR if state == "stopped" else STATES.get(state, STATES["idle"])[0]
+def dot_pixmap(state: str, size: int) -> QPixmap:
+    """EVI's light in miniature: a dark disc with a coloured centre, so it shows on a light or a
+    dark taskbar. A stop adds a red ring."""
+    colour = QColor(STATES.get(state, STATES["idle"])[0] if state != "stopped" else "#9a9aa0")
     pixmap = QPixmap(size, size)
     pixmap.fill(QColor(0, 0, 0, 0))
     p = QPainter(pixmap)
     p.setRenderHint(QPainter.Antialiasing)
-    p.setPen(QColor(255, 255, 255, 200))
-    p.setBrush(QColor(colour))
-    p.drawEllipse(2, 2, size - 4, size - 4)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(28, 28, 30))
+    p.drawEllipse(QRectF(0.5, 0.5, size - 1, size - 1))
+    inner = size * 0.52
+    p.setBrush(colour)
+    p.drawEllipse(QRectF((size - inner) / 2, (size - inner) / 2, inner, inner))
+    if state == "stopped":
+        width = max(1.5, size / 10)
+        p.setPen(QPen(QColor(STOPPED_COLOUR), width))
+        p.setBrush(Qt.NoBrush)
+        p.drawEllipse(QRectF(width / 2, width / 2, size - width, size - width))
     p.end()
-    return QIcon(pixmap)
+    return pixmap
+
+
+def dot_icon(state: str, size: int = 32) -> QIcon:
+    """The tray icon, drawn in code at the sizes Windows uses (no image file needed)."""
+    icon = QIcon()
+    for s in sorted({16, 20, 24, 32, 48, size}):
+        icon.addPixmap(dot_pixmap(state, s))
+    return icon
 
 
 class Tray:

@@ -45,6 +45,7 @@ class Snapshot:
     model: str = ""
     stopped: bool = False       # emergency stop is on: the hub refuses every action
     secret: bool = False        # EVI waits for a typed PIN: the bar hides what is typed
+    progress: float = 1.0       # how much of EVI's reply has been spoken, 0..1 (live captions)
 
 
 @dataclass
@@ -88,7 +89,8 @@ class Status:
             if snap.state == "speaking" and self._speech:
                 i = int((now - self._speech_start) / SPEECH_FRAME_SECONDS)
                 level = self._speech[i] if 0 <= i < len(self._speech) else 0.0
-                snap = replace(snap, level=level)
+                progress = max(0.0, min(1.0, i / len(self._speech)))
+                snap = replace(snap, level=level, progress=progress)
             return replace(snap, text_age=now - self._text_at)
 
     # ---- commands from the bar --------------------------------------------------------------

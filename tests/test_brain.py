@@ -24,7 +24,9 @@ def test_tools_offer_only_allowed_choices():
     tools = {t["function"]["name"]: t["function"] for t in build_tools(APPS, FOLDERS)}
     assert tools["open_app"]["parameters"]["properties"]["name"]["enum"] == APPS
     assert tools["list_folder"]["parameters"]["properties"]["folder"]["enum"] == list(FOLDERS)
-    assert set(tools) == {"open_app", "list_folder", "system_stats"}
+    assert set(tools) == {"open_app", "list_folder", "system_stats", "switch_to_app",
+                          "window_size", "close_app", "media", "volume"}
+    assert "type_text" not in tools        # typing only through the exact "type ..." command
 
 
 def test_valid_proposals_become_hub_requests():
@@ -127,7 +129,10 @@ def test_eval_cases_use_only_allowed_actions_and_are_well_formed():
     for said, expected in cases:
         assert said and isinstance(expected, list)
         for r in expected:
-            assert r["action"] in {"open_app", "list_folder", "system_stats"}
+            assert r["action"] in {"open_app", "list_folder", "system_stats", "switch_to_app",
+                                   "window_size", "media", "volume"}
+    for code in ("en", "fr", "tr"):              # every language has every sentence
+        assert len(build_cases({"project": "x", "documents": "y"}, code)) == len(cases)
 
 
 def test_requests_match_ignores_order_but_not_content():

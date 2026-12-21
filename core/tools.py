@@ -76,9 +76,93 @@ def system_stats(params: dict) -> dict:
     }
 
 
+# ---- app control (core/desktop.py) -----------------------------------------------------------
+
+def _app_windows(params: dict):
+    """(name, desktop, the allowed app's open windows). Refuses apps not on the list."""
+    from core.desktop import app_matches, find_windows, get_desktop
+    name = str(params.get("name", "")).strip().lower()
+    matches = app_matches(load_config().get("tools", {}))
+    if name not in matches:
+        raise ToolError(f"'{name}' is not in the allowed apps list")
+    desktop = get_desktop()
+    found = find_windows(desktop.windows(), matches[name])
+    if not found:
+        raise ToolError(f"{name} is not open")
+    return name, desktop, found
+
+
+def switch_to_app(params: dict) -> dict:
+    name, desktop, found = _app_windows(params)
+    if not desktop.focus(found[0]):
+        raise ToolError(f"Windows did not let EVI bring {name} to the front")
+    return {"switched": name}
+
+
+def window_size(params: dict) -> dict:
+    how = str(params.get("how", ""))
+    if how not in ("minimize", "maximize", "restore"):
+        raise ToolError("how must be minimize, maximize or restore")
+    name, desktop, found = _app_windows(params)
+    desktop.show(found[0], how)
+    return {"sized": name, "how": how}
+
+
+def close_app(params: dict) -> dict:
+    """Asks every window of the app to close, like its x button (unsaved work: the app asks)."""
+    name, desktop, found = _app_windows(params)
+    for window in found:
+        desktop.close(window)
+    return {"closed": name, "windows": len(found)}
+
+
+def media(params: dict) -> dict:
+    from core.desktop import get_desktop
+    key = str(params.get("key", ""))
+    if key not in ("play_pause", "next", "previous"):
+        raise ToolError("key must be play_pause, next or previous")
+    get_desktop().press(key)
+    return {"media": key}
+
+
+def volume(params: dict) -> dict:
+    from core.desktop import VOLUME_STEPS, get_desktop
+    change = str(params.get("change", ""))
+    if change not in ("up", "down", "mute"):
+        raise ToolError("change must be up, down or mute")
+    get_desktop().press("mute" if change == "mute" else f"volume_{change}",
+                        1 if change == "mute" else VOLUME_STEPS)
+    return {"volume": change}
+
+
+def type_text(params: dict) -> dict:
+    """Types into the window in front, only if it belongs to a type_into app. Never Enter."""
+    from core.desktop import app_matches, clean_typed, get_desktop
+    text = clean_typed(params.get("text", ""))
+    if not text:
+        raise ToolError("Nothing to type")
+    tools_cfg = load_config().get("tools", {})
+    targets = tools_cfg.get("desktop", {}).get("type_into", [])
+    matches = app_matches(tools_cfg)
+    desktop = get_desktop()
+    front = desktop.foreground()
+    app = next((n for n in targets if n in matches and front and matches[n].matches(front)), None)
+    if app is None:
+        raise ToolError("I only type into " + (", ".join(targets) or "no app yet")
+                        + "; bring it to the front first")
+    desktop.type_text(text)
+    return {"typed": len(text), "into": app}
+
+
 # The registry: an action name maps to its tool. Actions with no tool do nothing.
 TOOLS = {
     "open_app": open_app,
     "list_folder": list_folder,
     "system_stats": system_stats,
+    "switch_to_app": switch_to_app,
+    "window_size": window_size,
+    "close_app": close_app,
+    "media": media,
+    "volume": volume,
+    "type_text": type_text,
 }

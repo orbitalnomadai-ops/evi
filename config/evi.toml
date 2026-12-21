@@ -10,6 +10,16 @@ notepad    = "notepad.exe"
 calculator = "calc.exe"
 explorer   = "explorer.exe"
 
+[tools.desktop]
+# App control (2026-12-21): EVI can switch to, minimise, maximise and close (after your "yes") the
+# apps in [tools.open_app.allowed]. It types only into these apps, and only while one is in front.
+type_into = ["notepad"]
+
+[tools.desktop.windows]
+# How EVI recognises an app's window when its program name is not enough (checked on this laptop).
+calculator = { process = "ApplicationFrameHost.exe", title = "Calculator" }
+explorer = { process = "explorer.exe", class = "CabinetWClass" }
+
 [tools.list_folder]
 allowed_roots = ["C:/Dev/evi", "~/Documents"]
 

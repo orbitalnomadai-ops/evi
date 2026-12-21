@@ -116,7 +116,37 @@ def build_tools(apps: list[str], folders: dict[str, str]) -> list[dict]:
             "name": "system_stats",
             "description": "Report CPU, memory and disk usage of the owner's computer.",
             "parameters": {"type": "object", "properties": {}}}},
+    ] + desktop_tools(apps)
+
+
+def desktop_tools(apps: list[str]) -> list[dict]:
+    """App control (2026-12-21). Typing is not offered: only the exact "type ..." command types."""
+    app = {"type": "string", "enum": list(apps)}
+    return [
+        {"type": "function", "function": {
+            "name": "switch_to_app", "description": "Bring an already open app to the front.",
+            "parameters": {"type": "object", "required": ["name"], "properties": {"name": app}}}},
+        {"type": "function", "function": {
+            "name": "window_size", "description": "Minimise, maximise or restore an open app's window.",
+            "parameters": {"type": "object", "required": ["name", "how"], "properties": {
+                "name": app, "how": {"type": "string", "enum": list(WINDOW_HOW)}}}}},
+        {"type": "function", "function": {
+            "name": "close_app", "description": "Close an open app (EVI asks the owner first).",
+            "parameters": {"type": "object", "required": ["name"], "properties": {"name": app}}}},
+        {"type": "function", "function": {
+            "name": "media", "description": "Play or pause the music or video, or skip to the next or previous track.",
+            "parameters": {"type": "object", "required": ["key"], "properties": {
+                "key": {"type": "string", "enum": list(MEDIA_KEYS)}}}}},
+        {"type": "function", "function": {
+            "name": "volume", "description": "Turn the computer's sound up, down, or mute it.",
+            "parameters": {"type": "object", "required": ["change"], "properties": {
+                "change": {"type": "string", "enum": list(VOLUME_CHANGES)}}}}},
     ]
+
+
+WINDOW_HOW = ("minimize", "maximize", "restore")
+MEDIA_KEYS = ("play_pause", "next", "previous")
+VOLUME_CHANGES = ("up", "down", "mute")
 
 
 def proposals_to_requests(tool_calls, apps: list[str], folders: dict[str, str],
@@ -173,6 +203,29 @@ def proposals_to_requests(tool_calls, apps: list[str], folders: dict[str, str],
                 req = {"action": "list_folder", "params": {"path": folders[key]}}
         elif name == "system_stats":
             req = {"action": "system_stats", "params": {}}
+        elif name in ("switch_to_app", "window_size", "close_app"):
+            app = str(args.get("name", "")).strip().lower()
+            how = str(args.get("how", "")).strip().lower()
+            if app not in apps:
+                rejected.append(f"{name}: '{app}' is not an allowed app")
+            elif user_text is not None and not _mentions(lang.names_for_app(app), user_text):
+                rejected.append(f"{name}: '{app}' is not what was asked for")
+            elif name == "window_size" and how not in WINDOW_HOW:
+                rejected.append(f"window_size: '{how}' is not minimize, maximize or restore")
+            else:
+                req = {"action": name, "params": {"name": app, **({"how": how} if name == "window_size" else {})}}
+        elif name == "media":
+            key = str(args.get("key", ""))
+            if key in MEDIA_KEYS:
+                req = {"action": "media", "params": {"key": key}}
+            else:
+                rejected.append(f"media: '{key}' is not a media key")
+        elif name == "volume":
+            change = str(args.get("change", ""))
+            if change in VOLUME_CHANGES:
+                req = {"action": "volume", "params": {"change": change}}
+            else:
+                rejected.append(f"volume: '{change}' is not up, down or mute")
         else:
             rejected.append(f"{name}: unknown tool")
 

@@ -4,7 +4,7 @@ Milestones in rough order. Tick a box when a milestone is finished and tested on
 Sizes are rough: S = a session or two, M = several sessions, L = a phase of its own.
 Details and measured numbers live in `CLAUDE.md`.
 
-Last updated: 2026-12-21. Done 7, in progress 4, remaining 6.
+Last updated: 2026-12-21. Done 7, in progress 5, remaining 6.
 
 ## Done
 
@@ -49,7 +49,16 @@ Last updated: 2026-12-21. Done 7, in progress 4, remaining 6.
       listening, thinking, speaking and offline, the last heard and said lines, typing, a stop button,
       hotkey Ctrl+Alt+E. Built: the light's maths, the assistant's shared status, the hotkey, typed
       sentences. Glow test: tkinter 2.2% CPU, PySide6 0.8%; owner picked PySide6. Window built
-      (`python -m voice.assistant --bar`). Still to do: microphone test on the laptop.
+      (`python -m voice.assistant --bar`). Added 2026-12-21: close to a tray icon, round when idle,
+      optional always-on-top, live captions, tap the light to talk or stop, smooth opening.
+      Still to do: microphone test on the laptop.
+- [ ] 19. **App control** (L; owner asked 2026-12-21, three steps): 1. safety brakes (item 8);
+      2. **local app control, built 2026-12-21**: switch to, minimise, maximise, restore and close
+      (after a yes) the allowed apps, play/pause/next/previous, volume, and "type ..." into Notepad
+      only; Windows' own functions (`core/desktop.py`), nothing installed, nothing online. Model check
+      72/72 English, 69/72 French, 72/72 Turkish. Still to do: owner tries it with the microphone and
+      picks more apps; buttons inside apps (UI Automation, two libraries to measure) is the next part.
+      3. online "do it for me" (Claude computer use), with permission each time: later.
 
 ## Remaining
 

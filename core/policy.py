@@ -23,6 +23,13 @@ ACTION_RISK: dict[str, Risk] = {
     "open_app": Risk.LOW,
     "list_folder": Risk.LOW,
     "system_stats": Risk.LOW,
+    # app control, step 2 (2026-12-21): allowed apps only, see core/desktop.py
+    "switch_to_app": Risk.LOW,
+    "window_size": Risk.LOW,
+    "media": Risk.LOW,
+    "volume": Risk.LOW,
+    "type_text": Risk.LOW,          # only into [tools.desktop] type_into apps, never Enter
+    "close_app": Risk.MEDIUM,       # asks "Shall I close ...?" first
     "write_file": Risk.MEDIUM,
     "install_software": Risk.MEDIUM,
     "delete_file": Risk.HIGH,

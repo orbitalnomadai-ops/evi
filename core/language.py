@@ -16,6 +16,16 @@ from core.config import ROOT
 
 LANGUAGE_DIR = ROOT / "config" / "languages"
 
+def _desktop_words(table: dict) -> dict:
+    """[desktop] of a pack, folded: verbs as tuples, media/volume as {key: (phrases)}."""
+    out = {key: tuple(_fold_all(table.get(key, [])))
+           for key in ("switch_words", "minimize_words", "maximize_words", "restore_words",
+                       "close_words", "type_words")}
+    for group in ("media", "volume"):
+        out[group] = {k: tuple(_phrase(p) for p in v) for k, v in table.get(group, {}).items()}
+    return out
+
+
 REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocked",
               "needs_confirmation", "opened", "item_one", "item_many", "in_named_folder",
               "in_that_folder", "folder_count", "stats", "done", "nothing_done",
@@ -24,7 +34,8 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "spend_report", "no_online", "cents", "dollars", "ruling_note",
               "offer_online", "stay_local",
               "stopped", "resumed", "is_stopped", "confirm_ask", "declined", "pin_ask",
-              "pin_typed_only", "pin_wrong", "pin_wait", "expired")
+              "pin_typed_only", "pin_wrong", "pin_wait", "expired",
+              "switched_to", "minimized", "maximized", "restored", "closed_app", "typed_into")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"
@@ -121,6 +132,7 @@ class LanguagePack:
     question_words: frozenset = frozenset()  # ignored by the scripture search ("what", "say")
     control: dict = field(default_factory=dict)       # "stop"/"resume" -> (phrases, alone words)
     action_names: dict = field(default_factory=dict)  # "write_file" -> "write the file"
+    desktop: dict = field(default_factory=dict)       # app control words, see [desktop] in a pack
     ruling_words: tuple = ()                 # "halal", "caiz": a quoted answer adds ruling_note
     connection: dict = field(default_factory=dict)   # "online"/"offline"/"spend" -> phrases
     decimal: str = "."                       # "1,25 dollars" in French and Turkish
@@ -307,6 +319,7 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
                        frozenset(_phrase(p) for p in data.get("control", {}).get(f"{key}_alone", [])))
                  for key in ("stop", "resume")},
         action_names=dict(data.get("action_names", {})),
+        desktop=_desktop_words(data.get("desktop", {})),
         religion_words=frozenset(_fold_all(data["religion"]["words"])),
         religion_prefixes=_fold_all(data["religion"].get("prefixes", [])),
     )

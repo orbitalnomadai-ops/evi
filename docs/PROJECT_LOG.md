@@ -4,6 +4,32 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21 (night): app control step 2, a livelier bar
+
+- **Owner's requests:** "start building the app control"; "adjust the icon displays, fix the overlaps
+  and positioning"; "make it responsive and dynamic, interactive as the Claude talk".
+- **App control (local, offline, free):** `core/desktop.py` uses Windows' own functions through ctypes
+  (no new package). New hub actions: `switch_to_app`, `window_size` (minimise/maximise/restore),
+  `media` (play/pause, next, previous), `volume` (up 10%, down, mute) and `type_text`, all LOW;
+  `close_app` MEDIUM (EVI asks "Shall I close notepad?"; the app itself still asks to save).
+  Only apps in `[tools.open_app.allowed]`; how a window is recognised is in `[tools.desktop.windows]`
+  (Calculator lives in ApplicationFrameHost.exe; File Explorer shares explorer.exe with the desktop,
+  so its window class is checked; checked read-only on this laptop). Typing only into
+  `type_into` apps (Notepad) and only when one is in front; one line, no Enter, max 500 characters.
+  Words per pack (`[desktop]`); words close to blocked ones left out ("passe", "chanson",
+  "yükselt"; Turkish has no close or type: "kapat" and "yaz" are blocked). The model gets
+  switch/size/close/media/volume with the usual checks, never typing.
+- **Measured (`llm_eval`, 24 sentences now, 3 runs, qwen3.5:4b):** English 72/72, French 69/72
+  ("passe au morceau suivant" blocked by the word "passe": by design), Turkish 72/72. Median 0.5 s.
+- **Bar:** icons from Windows' icon font, even gaps, nothing under the round end, typing field no
+  longer covers the tags, crowded tags drop the model name, the bar opens leftwards near the right
+  screen edge with the light kept on the same pixel, the tray dot is a small EVI light (shows on
+  light and dark taskbars). Livelier: the bar grows out of the light (0.22 s), live captions follow
+  EVI's voice word by word, tap the light to talk (tap again to stop it speaking), the light swells
+  under the mouse, "Thinking" dots move. Checked as rendered pictures; not yet on the real screen.
+- **Not tried:** any app-control command with the microphone; focus-stealing rules of Windows (EVI
+  taps Alt first, the usual workaround); media keys with the owner's player. 584 tests.
+
 ## 2026-12-21 (after midnight): round bar, behind apps
 
 - **Owner's request:** the bar round by default to save space, the full bar only when needed; and a way

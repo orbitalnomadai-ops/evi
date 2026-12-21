@@ -46,6 +46,12 @@ blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "
                     "détrui", "remplac"]
 
 [replies]
+switched_to = "Voici {app}."
+minimized = "{app} est réduit."
+maximized = "{app} est agrandi."
+restored = "{app} est restauré."
+closed_app = "{app} est fermé."
+typed_into = "C'est tapé dans {app}."
 stopped = "Arrêté. Je ne ferai rien tant que vous ne direz pas : Evi, reprends."
 resumed = "D'accord, je reprends."
 is_stopped = "Je suis arrêté. Dites : Evi, reprends."
@@ -144,3 +150,22 @@ write_file = "écrire le fichier"
 install_software = "installer le programme"
 delete_file = "supprimer le fichier"
 change_system_setting = "modifier le réglage système"
+close_app = "fermer"
+
+[desktop]
+# Contrôle des applications (2026-12-21). « pause », « passe » et « chanson » ne sont pas listés : ils
+# touchent des mots bloqués (« passe », « change ») ; « écris » est bloqué, donc on dit « tape ... ».
+switch_words = ["bascule", "basculer", "affiche moi"]
+minimize_words = ["reduis", "reduire", "minimise"]
+maximize_words = ["agrandis", "agrandir", "maximise"]
+restore_words = ["restaure", "restaurer"]
+close_words = ["ferme", "fermer", "quitte"]
+type_words = ["tape", "saisis"]
+[desktop.media]
+play_pause = ["lecture", "joue la musique", "mets la musique", "relance la musique"]
+next = ["morceau suivant", "musique suivante", "titre suivant"]
+previous = ["morceau precedent", "musique precedente", "titre precedent"]
+[desktop.volume]
+up = ["monte le son", "plus fort", "augmente le volume", "monte le volume"]
+down = ["baisse le son", "moins fort", "baisse le volume"]
+mute = ["coupe le son", "muet", "remets le son"]

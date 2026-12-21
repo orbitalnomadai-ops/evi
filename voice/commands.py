@@ -11,7 +11,12 @@ small mishearing ("starts" for "stats") does not break a command.
 import difflib
 from pathlib import Path
 
-from core.language import LanguagePack, default_language, fold, words as _words
+from core.language import CALL_WORDS, LanguagePack, default_language, fold, words as _words
+
+# App control (core/desktop.py): which pack verb list gives which request
+WINDOW_VERBS = (("switch_words", "switch_to_app", None), ("minimize_words", "window_size", "minimize"),
+                ("maximize_words", "window_size", "maximize"), ("restore_words", "window_size", "restore"),
+                ("close_words", "close_app", None))
 
 
 def _close(word: str, choices, cutoff: float = 0.8) -> str | None:
@@ -43,6 +48,33 @@ def _lookup(names_for, keys) -> dict[str, str]:
     return table
 
 
+def parse_typing(text: str, lang: LanguagePack | None = None) -> dict | None:
+    """"type hello world" -> type_text with the rest of the sentence, as it was said
+    (capitals and punctuation kept). The verb must come first (after "Evi" or "please")."""
+    lang = lang or default_language()
+    verbs = lang.desktop.get("type_words", ())
+    tokens = text.split()
+    for i, token in enumerate(tokens[:3]):
+        word = "".join(_words(token))
+        if word in verbs:
+            rest = " ".join(tokens[i + 1:]).lstrip(":,;- ").strip()
+            return {"action": "type_text", "params": {"text": rest}} if rest else None
+        if word not in CALL_WORDS:
+            return None
+    return None
+
+
+def parse_short(text: str, lang: LanguagePack | None = None) -> dict | None:
+    """Media and volume: the whole sentence must be one of the pack's phrases ("next song")."""
+    lang = lang or default_language()
+    said = " ".join(w for w in _words(text) if w not in CALL_WORDS)
+    for group, action, param in (("media", "media", "key"), ("volume", "volume", "change")):
+        for value, phrases in lang.desktop.get(group, {}).items():
+            if said in phrases:
+                return {"action": action, "params": {param: value}}
+    return None
+
+
 def parse(text: str, apps: list[str], folders: dict[str, str],
           lang: LanguagePack | None = None) -> dict | None:
     """Return {"action": ..., "params": {...}} for ONE command, or None."""
@@ -69,6 +101,19 @@ def parse(text: str, apps: list[str], folders: dict[str, str],
             if spoken:
                 return {"action": "open_app", "params": {"name": app_names[spoken]}}
 
+    for key, action, how in WINDOW_VERBS:            # switch to / minimise / maximise / close
+        verbs = lang.desktop.get(key, ())
+        vi = _verb_index(words, verbs, lang.verb_last) if verbs else None
+        if vi is not None:
+            app_names = _lookup(lang.names_for_app, apps)
+            for cand in _candidates(rest(vi)):
+                spoken = _close(cand, app_names)
+                if spoken:
+                    params = {"name": app_names[spoken]}
+                    if how:
+                        params["how"] = how
+                    return {"action": action, "params": params}
+
     vi = _verb_index(words, lang.list_words, lang.verb_last)
     if vi is not None:
         folder_names = _lookup(lang.names_for_folder, folders)
@@ -89,8 +134,14 @@ def parse_many(text: str, apps: list[str], folders: dict[str, str],
     as in Turkish "not defterini ve hesap makinesini aç"). At most `limit` commands.
     """
     lang = lang or default_language()
+    whole = parse_typing(text, lang) or parse_short(text, lang)
+    if whole:                                # "type milk and eggs" is one command, not two
+        return [whole]
     # When a clause has no verb of its own ("... and calculator"), reuse the neighbour's.
     verb_for_action = {"open_app": lang.open_words[0], "list_folder": lang.list_words[0]}
+    for key, action, how in WINDOW_VERBS:
+        if lang.desktop.get(key):
+            verb_for_action[(action, how)] = lang.desktop[key][0]
     clauses = [c for c in lang.clause_split.split(fold(text)) if c and _words(c)]
     if lang.verb_last:
         clauses.reverse()                    # walk from the end, where the verbs are
@@ -103,7 +154,8 @@ def parse_many(text: str, apps: list[str], folders: dict[str, str],
             request = parse(with_verb, apps, folders, lang)
         if request:
             requests.append(request)
-            last_verb = verb_for_action.get(request["action"], last_verb)
+            key = (request["action"], request["params"].get("how"))
+            last_verb = verb_for_action.get(key, verb_for_action.get(request["action"], last_verb))
     if lang.verb_last:
         requests.reverse()                   # back to the order they were said in
     return requests[:limit]
@@ -128,6 +180,14 @@ def describe(response: dict) -> str:
         if "cpu_percent" in r:
             return (f"CPU {r['cpu_percent']}%, memory {r['ram_percent']}%, "
                     f"disk {r['disk_percent']}%.")
+        if "switched" in r:
+            return f"Switched to {r['switched']}."
+        if "sized" in r:
+            return f"{r['how'].capitalize()}d {r['sized']}."
+        if "closed" in r:
+            return f"Asked {r['closed']} to close ({r['windows']} window(s))."
+        if "typed" in r:
+            return f"Typed {r['typed']} characters into {r['into']}."
         return "Done."
     return response.get("error") or response.get("note") or "Nothing was done."
 
@@ -169,5 +229,16 @@ def describe_spoken(response: dict, folders: dict[str, str] | None = None,
         if "cpu_percent" in r:
             return lang.reply("stats", cpu=round(r["cpu_percent"]), ram=round(r["ram_percent"]),
                               disk=round(r["disk_percent"]))
+        if "switched" in r:
+            return lang.reply("switched_to", app=lang.say_app(r["switched"]))
+        if "sized" in r:
+            key = {"minimize": "minimized", "maximize": "maximized"}.get(r["how"], "restored")
+            return lang.reply(key, app=lang.say_app(r["sized"]))
+        if "closed" in r:
+            return lang.reply("closed_app", app=lang.say_app(r["closed"]))
+        if "typed" in r:
+            return lang.reply("typed_into", app=lang.say_app(r["into"]))
+        if "media" in r or "volume" in r:
+            return ""                       # the music or the sound itself is the answer
         return lang.reply("done")
     return response.get("error") or lang.reply("nothing_done")

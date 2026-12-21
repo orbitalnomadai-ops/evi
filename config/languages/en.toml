@@ -65,6 +65,12 @@ blocked_words = [
 ]
 
 [replies]
+switched_to = "Here is {app}."
+minimized = "Minimised {app}."
+maximized = "Maximised {app}."
+restored = "Restored {app}."
+closed_app = "Closed {app}."
+typed_into = "Typed it into {app}."
 stopped = "Stopped. I will do nothing until you say: Evi, resume."
 resumed = "Okay, I am running again."
 is_stopped = "I am stopped. Say: Evi, resume."
@@ -177,3 +183,23 @@ write_file = "write the file"
 install_software = "install the program"
 delete_file = "delete the file"
 change_system_setting = "change the system setting"
+close_app = "close"
+
+[desktop]
+# App control (2026-12-21). Verbs work with the app names above ("switch to notepad"); the
+# media and volume phrases are whole short commands. Typing: "type ..." types the rest of the
+# sentence into Notepad (only apps in [tools.desktop] type_into). "write" is a blocked word.
+switch_words = ["switch", "focus", "bring"]
+minimize_words = ["minimize", "minimise", "hide"]
+maximize_words = ["maximize", "maximise", "enlarge"]
+restore_words = ["restore"]
+close_words = ["close", "quit", "exit"]
+type_words = ["type"]
+[desktop.media]
+play_pause = ["pause", "pause the music", "pause music", "play", "play the music", "play music", "resume the music"]
+next = ["next song", "next track", "skip song", "skip this song", "next"]
+previous = ["previous song", "previous track", "last song"]
+[desktop.volume]
+up = ["volume up", "louder", "turn it up", "turn the volume up", "turn up the volume"]
+down = ["volume down", "quieter", "softer", "turn it down", "turn the volume down", "turn down the volume"]
+mute = ["mute", "unmute", "mute the sound", "mute the volume"]

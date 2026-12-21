@@ -18,9 +18,11 @@ def app():
     return QApplication.instance() or QApplication([])
 
 
-def make_bar(status=None, settings=None):
+def make_bar(status=None, settings=None, animate=False):
     saved = []
     bar = Bar(status or Status(), "Ctrl+Alt+E", settings=settings or {}, save=saved.append)
+    if not animate:
+        bar.anim_seconds = 0                 # most tests check the end result at once
     return bar, saved
 
 
@@ -289,3 +291,119 @@ def test_a_pin_opens_the_round_bar(app):
     status.set(secret=True)
     bar.tick()
     assert bar.expanded and not bar.entry.isHidden()
+
+
+# ---- layout: no overlaps, the light never moves (owner's request 2026-12-21) ------------------
+
+def _rect(w):
+    g = w.geometry()
+    return g.left(), g.right()
+
+
+def test_buttons_do_not_touch_each_other_or_the_round_end(app):
+    from ui.bar import END_PAD, WIDTH
+    bar, _ = make_bar(settings={"compact": False, "x": 100})
+    t, c = _rect(bar.type_button), _rect(bar.close_button)
+    assert t[1] < c[0] - 2                                   # a gap between them
+    assert c[1] <= WIDTH - END_PAD                           # clear of the rounded end
+    left, right = bar.content_span()
+    assert bar.entry.geometry().right() <= right < t[0]      # typing field stops before buttons
+
+
+def test_near_the_right_edge_the_bar_opens_leftwards_and_the_light_stays(app):
+    from PySide6.QtWidgets import QApplication
+    screen = QApplication.primaryScreen().availableGeometry()
+    bar, _ = make_bar(settings={"x": screen.right() - 70, "y": 100})
+    light = bar.x() + bar.light_centre_x()
+    bar.set_expanded(True)
+    assert bar.flipped and bar.x() + bar.light_centre_x() == light
+    t, c = _rect(bar.type_button), _rect(bar.close_button)
+    assert c[1] < t[0] and t[1] < bar.content_span()[0]      # buttons at the left end now
+    bar.set_expanded(False)
+    assert bar.x() + bar.light_centre_x() == light
+
+
+def test_crowded_tags_drop_the_model_name(app):
+    status = Status()
+    status.set(stopped=True, language="TR", online=False, model="qwen3.5:4b")
+    bar, _ = make_bar(status, settings={"compact": False})
+    bar.tick()
+    assert bar._tags(with_model=True)[-1] == "offline \u00b7 qwen3.5"
+    bar.grab()                                               # paints without errors
+
+
+def test_tray_dot_has_every_size(app):
+    from ui.tray import dot_icon
+    sizes = {s.width() for s in dot_icon("stopped").availableSizes()}
+    assert {16, 24, 32} <= sizes
+
+
+# ---- live: animation, captions, tap to talk (owner's request 2026-12-21) ----------------------
+
+def test_the_bar_grows_out_of_the_light(app):
+    import time as _time
+    from ui.bar import HEIGHT, WIDTH
+    status = Status()
+    bar, _ = make_bar(status, settings={"x": 100, "y": 100}, animate=True)
+    bar.show()
+    light = bar.x() + bar.light_centre_x()
+    status.set(state="listening")
+    bar.tick()
+    assert bar.expanded and bar._anim is not None and bar.width() < WIDTH
+    assert not bar.close_button.isVisible()                    # buttons wait until it is open
+    bar.grab()                                                 # paints the light only, no error
+    _time.sleep(bar.anim_seconds + 0.05)
+    bar.tick()
+    assert bar.width() == WIDTH and bar._anim is None and bar.close_button.isVisible()
+    assert bar.x() + bar.light_centre_x() == light
+    status.set(state="idle")
+    status._text_at = -1e9
+    bar.tick()
+    _time.sleep(bar.anim_seconds + 0.05)
+    bar.tick()
+    assert bar.width() == HEIGHT and bar.x() + bar.light_centre_x() == light
+
+
+@pytest.mark.parametrize("progress, shown", [(0.0, "One"), (0.5, "One two three four"),
+                                             (1.0, "One two three four five six")])
+def test_captions_follow_the_voice(progress, shown):
+    from ui.bar import caption
+    assert caption("One two three four five six", progress) == shown
+
+
+def test_status_reports_how_much_was_spoken():
+    now = [100.0]
+    status = Status(clock=lambda: now[0])
+    status.speaking([0.5] * 10)                                # 10 x 80 ms = 0.8 s of voice
+    now[0] += 0.4
+    assert abs(status.snapshot().progress - 0.5) < 0.01
+
+
+def test_tapping_the_light_talks_or_stops(app):
+    status = Status()
+    stopped = []
+    status.stop_speaking = lambda: stopped.append(True)
+    bar, _ = make_bar(status)
+    bar.tick()
+    bar.tap_light()
+    assert status.take_command() == ("listen", "")
+    status.set(state="speaking")
+    bar.tick()
+    bar.tap_light()
+    assert stopped == [True]
+
+
+def test_a_tap_is_not_a_drag(app):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QMouseEvent
+    from PySide6.QtCore import QEvent
+    status = Status()
+    bar, saved = make_bar(status, settings={"x": 100, "y": 100})
+    bar.show()
+    bar.tick()
+    local = QPointF(32, 32)
+    glob = QPointF(bar.mapToGlobal(QPoint(32, 32)))
+    for kind in (QEvent.MouseButtonPress, QEvent.MouseButtonRelease):
+        ev = QMouseEvent(kind, local, glob, Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
+        (bar.mousePressEvent if kind == QEvent.MouseButtonPress else bar.mouseReleaseEvent)(ev)
+    assert status.take_command() == ("listen", "") and saved == []   # no new position saved

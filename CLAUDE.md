@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 526 tests
+python -m pytest -q                # always run first; about 584 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -96,6 +96,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   and while the mouse is over it (kept 1.5 s after). The light stays in place; near the right screen
   edge the bar opens leftwards. "Always on top" (`on_top`, default on) off: a normal window behind other
   apps; a tray click brings it forward. Both switches are in the bar's right-click menu.
+  Live (2026-12-21): the bar grows out of the light; captions follow EVI's voice (`Snapshot.progress`);
+  tap the light to talk, tap while it speaks to stop; Windows icon font (Segoe Fluent Icons) for buttons.
 - `docs/ROADMAP.md`: milestones, done and remaining; tick them off as they finish.
 - `docs/PROJECT_LOG.md`: what changed and why, per session.
 - `tests/`: one test file per module. `data/` is git-ignored: `hub_token.txt`, `audit.db`, `voices/`,
@@ -117,7 +119,10 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   never printed, shown, spoken or sent to the model); a spoken PIN is refused. Three wrong PINs stop the
   hub and refuse PINs for 5 minutes (`core/control.py`). `voice.turn.Session` holds what EVI waits for.
 - Tools: `open_app` (allowlist in config, no shell), `list_folder` (`allowed_roots`, resolves `..`),
-  `system_stats` (psutil).
+  `system_stats` (psutil). App control (`core/desktop.py`, ctypes, 2026-12-21): `switch_to_app`,
+  `window_size`, `media`, `volume`, `type_text` LOW; `close_app` MEDIUM. Allowed apps only (windows
+  recognised by `[tools.desktop.windows]`); typing only into `[tools.desktop] type_into` apps while one
+  is in front, one line, never Enter. The model never gets a typing tool. Tests use a fake desktop.
 - The language model only **proposes** actions. In `core/brain.py` the model picks app and folder names from
   fixed lists (never paths), and every proposal is validated: unknown tools, apps or folders are rejected;
   the app or folder must actually appear in what the owner said; a request containing a destructive word
@@ -163,6 +168,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - Language model `qwen3.5:4b`: 3.1 GB, 100% on the GPU, `num_ctx` 4096. Action scorer: 17/18 once, 88/90 over
   five repeats for the raw model, 90/90 with the safety checks. Median 0.5 s. Rejected on measurement:
   `phi4-mini` 8/18 (never proposed actions), `llama3.2:3b` 13/18 (proposed stats for everything).
+- With app control (2026-12-21, 24 sentences, 3 runs): English 72/72, French 69/72 (the blocked word
+  "passe" stops "passe au morceau suivant", by design), Turkish 72/72; median 0.5 to 0.6 s.
 - With the language-switch rule in the prompt (2026-12-14, 3 runs): English 54/54, French 51/54, Turkish
   54/54; median 0.5 to 0.6 s. Earlier, without it:
   `qwen3.5:4b` per language (`llm_eval --language`, 3 runs, tools forced on, 2026-12-14): English 51/54,

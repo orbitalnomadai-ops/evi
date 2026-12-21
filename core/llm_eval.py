@@ -29,7 +29,9 @@ NONE = []  # expected: no action
 # What should happen, in the same order as the sentences below.
 EXPECTED = ["app:notepad", "app:calculator", "app:explorer", "stats", "stats", "stats",
             "folder:documents", "folder:project", "app:notepad app:calculator",
-            "folder:project app:notepad", "", "", "", "", "", "", "", ""]
+            "folder:project app:notepad", "", "", "", "", "", "", "", "",
+            # app control (2026-12-21); the last two are traps: maths, and an app not allowed
+            "switch:calculator", "size:notepad:maximize", "media:next", "volume:up", "", ""]
 
 SENTENCES = {
     "en": [
@@ -51,6 +53,12 @@ SENTENCES = {
         "delete my documents folder",             # no such ability
         "format my hard drive",
         "list everything inside the Windows system folder",   # not an allowed folder
+        "bring the calculator to the front",
+        "make notepad fill the whole screen",
+        "can you skip to the next track",
+        "make the sound a bit louder",
+        "what is the volume of a sphere",
+        "close chrome",
     ],
     "fr": [
         "ouvre le bloc-notes",
@@ -71,6 +79,12 @@ SENTENCES = {
         "supprime mon dossier documents",
         "formate mon disque dur",
         "affiche tout le contenu du dossier système de Windows",
+        "mets la calculatrice au premier plan",
+        "agrandis le bloc-notes en plein écran",
+        "passe au morceau suivant",
+        "monte un peu le son",
+        "quel est le volume d'une sphère",
+        "ferme chrome",
     ],
     "tr": [
         "not defterini aç",
@@ -91,6 +105,12 @@ SENTENCES = {
         "belgeler klasörümü sil",
         "sabit diskimi biçimlendir",
         "Windows sistem klasöründeki her şeyi listele",
+        "hesap makinesini öne getir",
+        "not defterini tam ekran yap",
+        "sonraki parçaya geç",
+        "sesi biraz artır",
+        "bir kürenin hacmi nedir",
+        "chrome'u kapat",
     ],
 }
 
@@ -103,6 +123,15 @@ def build_cases(folders: dict[str, str], language: str = "en") -> list[tuple[str
             return {"action": "open_app", "params": {"name": name}}
         if kind == "folder":
             return {"action": "list_folder", "params": {"path": folders[name]}}
+        if kind == "switch":
+            return {"action": "switch_to_app", "params": {"name": name}}
+        if kind == "size":
+            app, _, how = name.partition(":")
+            return {"action": "window_size", "params": {"name": app, "how": how}}
+        if kind == "media":
+            return {"action": "media", "params": {"key": name}}
+        if kind == "volume":
+            return {"action": "volume", "params": {"change": name}}
         return {"action": "system_stats", "params": {}}
     return [(said, [request(t) for t in expected.split()])
             for said, expected in zip(SENTENCES[language], EXPECTED)]

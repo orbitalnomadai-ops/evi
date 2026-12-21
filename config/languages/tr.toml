@@ -46,6 +46,12 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+switched_to = "{app} önünüzde."
+minimized = "{app} küçültüldü."
+maximized = "{app} büyütüldü."
+restored = "{app} eski boyutuna döndü."
+closed_app = "{app} kapatıldı."
+typed_into = "{app} içine yazdım."
 stopped = "Durdum. Evi, devam et diyene kadar hiçbir şey yapmayacağım."
 resumed = "Tamam, yeniden çalışıyorum."
 is_stopped = "Durdurulmuş durumdayım. Evi, devam et deyin."
@@ -147,3 +153,22 @@ write_file = "dosyayı yaz"
 install_software = "programı kur"
 delete_file = "dosyayı sil"
 change_system_setting = "sistem ayarını değiştir"
+close_app = "kapatmak"
+
+[desktop]
+# Uygulama kontrolü (2026-12-21). "kapat" ve "yaz" engelli kelimeler (bilgisayarı kapatma,
+# dosya yazma), bu yüzden Türkçede kapatma ve yazdırma henüz yok.
+switch_words = ["gec", "gecis"]
+minimize_words = ["kucult", "kucultun", "simge durumuna"]
+maximize_words = ["buyut", "buyutun", "tam ekran"]
+restore_words = ["eski boyutuna"]
+close_words = []
+type_words = []
+[desktop.media]
+play_pause = ["duraklat", "muzigi duraklat", "oynat", "muzigi oynat", "muzigi baslat"]
+next = ["sonraki sarki", "sonraki parca", "siradaki sarki"]
+previous = ["onceki sarki", "onceki parca"]
+[desktop.volume]
+up = ["sesi ac", "sesi artir", "sesi arttir"]
+down = ["sesi kis", "sesi azalt", "daha alcak"]
+mute = ["sessize al", "sesi geri ac"]
