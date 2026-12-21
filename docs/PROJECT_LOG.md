@@ -70,6 +70,18 @@ Entries before 2026-12-14 were rebuilt from the git history.
   and two-letter mistakes ("deleat"); add those by hand when Whisper writes them.
   Owner added "filled" (like killed) and Turkish "kaldı" (like kaldır) to `near_ok`; "kaldır" itself
   stays blocked.
+- **Religious-content rule in code (designed, owner approved, built).** Before, the only protection was one
+  sentence in the model's prompt. Owner's choices: ambiguous words ("prayer", "fasting", "sin", "God")
+  count (fail closed); no verified entries yet, but a file format for the owner's own entries
+  (`config/religion/<code>.toml`: words, answer read word for word, source named); the model's answers
+  are checked too; fixed replies as drafted. Trusted sources: the owner's choice, later.
+  Built: `[religion]` words and prefixes in each pack, `core/religion.py`, the check in `Brain.respond`
+  (question never sent to the model; answer replaced if it mentions religion; such turns not remembered)
+  and in `handle_text` without the model. New `python -m core.religion_eval` with sample sentences:
+  English 15/15 religious caught and 15/15 normal passed, French 14/14 and 14/14, Turkish 15/15 and 12/14.
+  The two Turkish costs: "camı" (glass) reads as "cami" (mosque) without accents, and "duayen" starts
+  with "dua". French "jeûne" (= "jeune", young) and "péché" (= "pêche") could not be listed. 322 tests.
+  Not tried with the microphone or the real model yet.
   - One speech-to-text took 23.1 s instead of about 2.5 s (Whisper retries unsure sentences at higher
     temperatures, CPU was at 65%). Not measured yet: `--save-empty` now keeps clips over 8 s as
     `slow_<time>.wav`.

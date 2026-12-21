@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 import httpx
 
 from core.brain import blocked_word, near_blocked_word
+from core.religion import religious_reply
 from core.language import LanguagePack, default_language, find_switch, fold, words
 from core.llm import LLMError
 from voice.commands import describe, describe_spoken, parse_many
@@ -33,7 +34,7 @@ def is_goodbye(text: str, lang: LanguagePack | None = None) -> bool:
 class TurnResult:
     spoken: str
     lines: list[str] = field(default_factory=list)   # what to print; "(...)" = side note
-    source: str = "none"                    # "router", "brain", "goodbye", "switch", "ignored", "none"
+    source: str = "none"   # "router", "brain", "religion", "goodbye", "switch", "ignored", "none"
     ends_conversation: bool = False         # True: go back to waiting for the wake word
     switch_to: str | None = None            # a language code: the caller switches language
 
@@ -98,6 +99,9 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
 
     not_understood = lang.reply("not_understood")
     if brain is None:
+        religious = religious_reply(text, lang)      # with a brain, Brain.respond does this
+        if religious:
+            return TurnResult(religious.spoken, [religious.spoken, religious.note], "religion")
         if blocked:
             return TurnResult(lang.reply("cannot"),
                               [f"(ignored for safety: request contains {blocked})"], "none")
@@ -114,6 +118,8 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
     lines = ([reply.text] if reply.text else []) + printed
     if reply.rejected:
         lines.append(f"(ignored for safety: {reply.rejected})")
+    if reply.note:
+        lines.append(reply.note)
     lines.append(f"(language model {reply.seconds:.1f} s)")
-    brain.remember(text, answer)
-    return TurnResult(answer, lines, "brain")
+    brain.remember(text, answer)                     # religious turns are not kept
+    return TurnResult(answer, lines, "religion" if reply.note else "brain")

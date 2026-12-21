@@ -65,6 +65,8 @@ nothing_done = "Rien n'a été fait."
 hub_down = "Le hub ne fonctionne pas."
 llm_down = "Mon modèle de langage n'est pas disponible."
 switched = "D'accord, je parle français maintenant."
+religious = "Je ne sais pas. Demandez à un savant qualifié."
+sourced = "{answer} Source : {source}."
 
 [switch]
 # How you switch language in French: a language name plus a verb in a short sentence
@@ -75,3 +77,16 @@ example = "parle turc"
 en = ["anglais", "english"]
 fr = ["français"]
 tr = ["turc", "turque"]
+
+[religion]
+# Religious questions never go to the language model (owner approved 2026-12-21). EVI answers only
+# from config/religion/fr.toml (entries the owner verified), otherwise it says `religious` above.
+# Accents are removed before comparing, so some words cannot be used: "jeûne" (fast) = "jeune"
+# (young), "péché" (sin) = "pêche" (fishing, peach), "prie" is in "je vous en prie".
+words = ["allah", "dieu", "dieux", "coran", "coranique", "hadith", "hadiths", "sunna", "halal",
+         "haram", "makrouh", "fatwa", "fatwas", "charia", "salat", "namaz", "zakat", "aid", "imam",
+         "imams", "doua", "ablution", "ablutions", "hajj", "omra", "priere", "prieres", "prier",
+         "jeuner", "religion", "religions", "religieux", "religieuse", "verset", "versets", "sourate",
+         "sourates", "paradis", "iftar", "qibla", "adhan", "tafsir", "fiqh", "mufti", "oumma",
+         "bismillah", "inchallah", "inshallah", "machallah", "hamdoulillah", "alhamdoulillah"]
+prefixes = ["prophet", "islam", "musulm", "mosque", "ramadan", "ramadhan"]

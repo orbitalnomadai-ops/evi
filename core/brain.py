@@ -17,6 +17,7 @@ import time
 from dataclasses import dataclass, field
 
 from core.language import LanguagePack, default_language, words as _words
+from core.religion import religious_reply
 
 PROMPT_TEMPLATE = (
     "You are EVI, a calm, precise personal assistant speaking aloud to your owner.\n"
@@ -198,6 +199,7 @@ class BrainReply:
     requests: list[dict] = field(default_factory=list)
     rejected: list[str] = field(default_factory=list)
     seconds: float = 0.0
+    note: str = ""                  # printed on screen: e.g. why a religious answer was replaced
 
 
 class Brain:
@@ -217,6 +219,9 @@ class Brain:
 
     def respond(self, user_text: str) -> BrainReply:
         t0 = time.monotonic()
+        religious = religious_reply(user_text, self.lang)
+        if religious:                 # never sent to the model: verified entry or "I do not know"
+            return BrainReply(religious.spoken, note=religious.note)
         messages = ([{"role": "system", "content": system_prompt(self.lang, self.languages)}]
                     + self._history + [{"role": "user", "content": user_text}])
         message = (self._client.chat(messages, tools=self._tools) or {}).get("message") or {}
@@ -227,10 +232,17 @@ class Brain:
         if rejected and not requests:
             # never let the model's own words claim an action we blocked
             text = self.lang.reply("cannot")
-        return BrainReply(text, requests, rejected, time.monotonic() - t0)
+        note = ""
+        word = self.lang.religious_word(text)
+        if word:                      # e.g. "why?" after a religious question: never the model's words
+            text = self.lang.reply("religious")
+            note = f"(the model's answer mentioned '{word}': replaced; religious content only from verified sources)"
+        return BrainReply(text, requests, rejected, time.monotonic() - t0, note)
 
     def remember(self, user_text: str, assistant_text: str) -> None:
         """Store one finished turn. Pass what EVI actually said or did."""
+        if self.lang.religious_word(user_text) or self.lang.religious_word(assistant_text):
+            return                    # religious turns stay out of the model's memory
         self._history += [{"role": "user", "content": user_text},
                           {"role": "assistant", "content": assistant_text}]
         if self._max_history:

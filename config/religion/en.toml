@@ -1,0 +1,13 @@
+# Verified religious answers for EVI. EMPTY ON PURPOSE: with no entry, EVI answers every religious
+# question with the fixed "I do not know" sentence from the language pack.
+#
+# Only the owner adds entries, each checked against a source the owner trusts. EVI reads `answer`
+# word for word and then names `source`; the language model never writes or changes them.
+# An entry is used when EVERY word in `words` starts a word of the question (accents and capitals
+# do not matter). If several entries fit, the one with the most words wins.
+#
+# Example (remove the # signs to use it, and write a real, verified answer):
+# [[entry]]
+# words = ["ramadan", "fasting", "obligatory"]
+# answer = "..."
+# source = "Quran 2:183, translation by ..."

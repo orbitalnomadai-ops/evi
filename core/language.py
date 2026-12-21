@@ -19,7 +19,7 @@ LANGUAGE_DIR = ROOT / "config" / "languages"
 REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocked",
               "needs_confirmation", "opened", "item_one", "item_many", "in_named_folder",
               "in_that_folder", "folder_count", "stats", "done", "nothing_done",
-              "hub_down", "llm_down", "switched")
+              "hub_down", "llm_down", "switched", "religious", "sourced")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"
@@ -32,6 +32,7 @@ REQUIRED = {
                "stt_hint"),
     "conversation": ("goodbye_phrases", "thanks_words"),
     "safety": ("blocked_words",),
+    "religion": ("words",),
     "replies": REPLY_KEYS,
 }
 
@@ -106,6 +107,8 @@ class LanguagePack:
     switch_example: str = ""                 # e.g. "parle turc": the model tells the owner to say it
     made_up_phrases: tuple = ()              # "thanks for watching": Whisper invents these from noise
     near_ok: frozenset = frozenset()         # normal words that look like a blocked word ("waiting")
+    religion_words: frozenset = frozenset()  # "quran", "namaz": the question never reaches the model
+    religion_prefixes: tuple = ()            # "pray" (prayer, praying), "namaz" (namazı)
 
     @property
     def clause_split(self) -> re.Pattern:
@@ -163,6 +166,13 @@ class LanguagePack:
 
     def is_blocked(self, word: str) -> bool:
         return word in self.blocked_words or word.startswith(self.blocked_prefixes)
+
+    def religious_word(self, text: str) -> str | None:
+        """The first religious word in a sentence ("Is this halal?" -> "halal"), or None."""
+        for w in words(text):
+            if w in self.religion_words or w.startswith(self.religion_prefixes):
+                return w
+        return None
 
     def near_blocked(self, word: str, min_letters: int = NEAR_MIN_LETTERS) -> str | None:
         """The blocked word or prefix (shown as "prefix*") that this word is a misspelling of, or None.
@@ -222,6 +232,8 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
                       for code, names_ in data.get("switch", {}).get("whole", {}).items()},
         switch_example=data.get("switch", {}).get("example", ""),
         made_up_phrases=tuple(_phrase(p) for p in router.get("made_up", [])),
+        religion_words=frozenset(_fold_all(data["religion"]["words"])),
+        religion_prefixes=_fold_all(data["religion"].get("prefixes", [])),
     )
 
 

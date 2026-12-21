@@ -4,7 +4,7 @@ Milestones in rough order. Tick a box when a milestone is finished and tested on
 Sizes are rough: S = a session or two, M = several sessions, L = a phase of its own.
 Details and measured numbers live in `CLAUDE.md`.
 
-Last updated: 2026-12-14. Done 6, in progress 1, remaining 10.
+Last updated: 2026-12-21. Done 7, in progress 1, remaining 8.
 
 ## Done
 
@@ -20,22 +20,20 @@ Last updated: 2026-12-14. Done 6, in progress 1, remaining 10.
       Done so far: auto-detect measured and rejected (6/10 even with `large-v3-turbo`); owner chose a spoken
       switch command (2026-12-14). French and Turkish recorded; `small` chosen for all three languages
       (Turkish 20% word errors, the weakest). Measuring step complete.
+- [x] 7. **Multilingual steps 2 to 4** (M): language packs (`config/languages/<code>.toml`), French and
+      Turkish packs reviewed by the owner (tools on, 2026-12-21), spoken switch command, one Piper voice per
+      language. Tried with the microphone 2026-12-21: commands and switching work in all three languages.
 
 ## In progress
 
-- [ ] 7. **Multilingual steps 2 to 4** (M): language packs (`config/languages/<code>.toml`), French and Turkish
-      packs checked by the owner, reply in the right language with its own Piper voice. Languages without a
-      reviewed blocked-word list get chat only, no tools.
-      Done so far: step 2, the English pack (`config/languages/en.toml`, `core/language.py`), no behaviour change.
-      Step 3 drafted: `fr.toml` and `tr.toml` with tools off, waiting for the owner's review; the model scored
-      French 52/54 and Turkish 54/54. Step 4 built: spoken switch command, one voice per language.
-      Still to do: owner review of the packs, download and hear the voices, try it with the microphone.
+- [ ] 9. **Religious-content rule in code** (built 2026-12-21, not yet tried on the laptop):
+      `[religion]` words per pack, questions never reach the model, verified entries only (`config/religion/`, empty until the owner adds some), the model's
+      answers checked too. Measured with `core.religion_eval`: 44/44 religious samples caught, 41/43 normal
+      sentences passed. Still to do: the owner chooses trusted sources and adds entries.
 
 ## Remaining
 
 - [ ] 8. **Emergency stop, PIN, spoken confirmation** for MEDIUM-risk actions (M).
-- [ ] 9. **Religious-content rule in code**: keyword detection plus verified-sources module; otherwise
-      "I do not know" (M).
 - [ ] 10. **Prayer-time reminders (Phase 8)** (M).
 - [ ] 11. **General reminders and automation** (M; not planned in detail yet).
 - [ ] 12. **Streamed spoken replies** (S).

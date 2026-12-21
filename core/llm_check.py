@@ -57,6 +57,8 @@ def main() -> None:
             print(f"  ({reply.seconds:.1f} s; proposed {[r['action'] for r in reply.requests]})")
             if reply.rejected:
                 print(f"  (ignored for safety: {reply.rejected})")
+            if reply.note:
+                print(f"  {reply.note}")
             print()
             brain.remember(text, answer)
 

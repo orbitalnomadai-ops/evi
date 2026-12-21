@@ -65,6 +65,8 @@ nothing_done = "Hiçbir şey yapılmadı."
 hub_down = "Hub çalışmıyor."
 llm_down = "Dil modelim şu anda kullanılamıyor."
 switched = "Tamam, artık Türkçe konuşuyorum."
+religious = "Bilmiyorum. Lütfen yetkin bir âlime danışın."
+sourced = "{answer} Kaynak: {source}."
 
 [switch]
 # How you switch language in Turkish: a language name plus a verb in a short sentence
@@ -81,3 +83,16 @@ tr = ["türkçe"]
 # together with a speaking verb.
 en = ["angle"]
 fr = ["franca"]
+
+[religion]
+# Religious questions never go to the language model (owner approved 2026-12-21). EVI answers only
+# from config/religion/tr.toml (entries the owner verified), otherwise it says `religious` above.
+# Accents are removed before comparing, so some words cannot be prefixes: "din" (dinle = listen),
+# "sure" (süre = duration), "cami" is also "camı" (the glass).
+words = ["allah", "tanri", "rab", "rabbim", "din", "dini", "dinde", "dinimiz", "dinler", "hadis",
+         "hadisler", "helal", "haram", "mekruh", "fetva", "seriat", "zekat", "cami", "camii", "camiye",
+         "camide", "camiden", "camiler", "hac", "hacca", "tefsir", "fikih", "mezhep", "iftar", "sahur",
+         "kible", "insallah", "masallah", "elhamdulillah", "bismillah", "hutbe", "kurban", "cennet",
+         "cehennem"]
+prefixes = ["kuran", "sunnet", "namaz", "oruc", "abdest", "peygamber", "dua", "ramazan", "umre",
+            "gunah", "islam", "musluman", "imam", "ezan", "ayet"]

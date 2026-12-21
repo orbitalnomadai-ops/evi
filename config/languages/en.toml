@@ -85,6 +85,8 @@ nothing_done = "Nothing was done."
 hub_down = "The hub is not running."
 llm_down = "My language model is not available."
 switched = "I will speak English now."
+religious = "I do not know. Please ask a qualified scholar."
+sourced = "{answer} Source: {source}."
 
 [switch]
 # How you switch EVI to another language: a language name plus a speaking verb in a short
@@ -102,3 +104,18 @@ tr = ["turkish"]
 # together with a speaking verb ("Is France big?" does not switch).
 fr = ["france"]
 tr = ["turk"]
+
+[religion]
+# Religious questions never go to the language model (owner approved 2026-12-21). EVI answers only
+# from config/religion/en.toml (entries the owner verified), otherwise it says `religious` above.
+# The same words in the model's own reply replace it with `religious`. Ambiguous words ("prayer",
+# "fasting", "sin", "God") count too: fail closed. Measure changes with python -m core.religion_eval.
+words = ["allah", "god", "gods", "quran", "koran", "quranic", "hadith", "hadiths", "sunnah", "sunna",
+         "halal", "haram", "makruh", "fatwa", "fatwas", "sharia", "shariah", "salah", "salat", "namaz",
+         "zakat", "zakah", "eid", "masjid", "imam", "imams", "dua", "duas", "wudu", "ablution",
+         "ablutions", "hajj", "umrah", "sin", "sins", "sinful", "fasting", "religion", "religions",
+         "religious", "ayah", "surah", "jannah", "iftar", "suhoor", "jummah", "jumuah", "qibla", "adhan",
+         "azan", "tafsir", "fiqh", "madhab", "mufti", "ummah", "bismillah", "inshallah", "insha",
+         "mashallah", "alhamdulillah", "subhanallah"]
+# Any word starting with one of these (plurals and other forms).
+prefixes = ["pray", "prophet", "islam", "muslim", "mosque", "ramadan", "ramadhan"]

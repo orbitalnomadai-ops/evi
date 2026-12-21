@@ -22,7 +22,8 @@ later on other devices. The owner is learning professional application developme
 - Voice and text. Online, offline and hybrid. Automation and reminders.
 - Cross-device later: desktop first, then Android and watch.
 - **Islamic adherence:** prayer-time reminders, and religious content only from verified sources; otherwise
-  EVI says it does not know. Not enforced in code yet (see "Known limitations").
+  EVI says it does not know. Enforced in code since 2026-12-21 (see "Security model"); no verified
+  entries exist yet, so every religious question gets "I do not know".
 - Languages: English, French and Turkish being added (see "Multilingual plan"); Arabic later.
 - Spoken replies: Piper, a calm, logical male voice. Wake word: custom "Evi" (EH-vee), the phrase is just "Evi".
 
@@ -42,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 300 tests
+python -m pytest -q                # always run first; about 322 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --save-empty   # keep empty, ignored, unheard or slow (>8 s) turns, and the sound that woke EVI, in data/wake_debug/
@@ -50,6 +51,7 @@ python -m core.llm_check           # text chat with the brain, through the hub g
 python -m core.llm_eval --models qwen3.5:4b --runs 5
 python -m core.llm_eval --models qwen3.5:4b --language fr --runs 3      # or tr
 python -m voice.wake_eval --mode trials|false [--minutes N]
+python -m core.religion_eval [--language tr]  # religious words: samples caught, normal sentences wrongly caught
 python -m core.safety_eval [--min 4 5 6]     # blocked words: misspellings caught, normal words wrongly blocked
 python -m voice.stt_compare --models small small.en distil-medium.en medium.en
 python -m voice.stt_compare --reuse --languages en fr tr --models small medium large-v3-turbo
@@ -66,6 +68,7 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   triggers), `actions.py` (request/confirm/audit endpoints), `tools.py` (registry), `main.py`, `run.py`,
   `hub_client.py` (send to hub), `llm.py` (Ollama client, `keep_alive` 30 min, `think: false`),
   `brain.py` (prompt, tool schema, proposal validation), `llm_check.py`, `llm_eval.py`, `safety_eval.py`,
+  `religion.py` (religious-content rule), `religion_eval.py`,
   `language.py` (loads and checks language packs).
 - `config/languages/<code>.toml`: language packs (router words, goodbye phrases, blocked words, spoken
   replies, Whisper hint). `voice.language` in `evi.toml` picks the pack. Functions take an optional `lang`
@@ -96,6 +99,14 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   `[safety] near_ok` lists innocent look-alikes; measure changes with `python -m core.safety_eval`); repeats are dropped and the count is capped.
   Blocked requests get the fixed reply "I cannot do that yet." The hub gate still decides last.
 - Never let model text claim an action that was blocked.
+- **Religious content (owner approved 2026-12-21, `core/religion.py`):** a sentence with a word from the
+  pack's `[religion]` list (words and prefixes, ambiguous ones like "prayer", "God", "sin" included: fail
+  closed) never reaches the model. EVI reads a verified entry from `config/religion/<code>.toml` word for
+  word and names its source (only the owner adds entries), otherwise says the fixed `religious` reply
+  ("I do not know. Please ask a qualified scholar."). A model reply containing a religious word is replaced
+  by that reply too (catches "why?" follow-ups), and religious turns are not kept in the model's memory.
+  Order in a turn: made-up check, switch, router, goodbye, religion, model, answer check.
+  Measure word-list changes with `python -m core.religion_eval`.
 
 ## Measured state (owner's laptop)
 
@@ -160,8 +171,10 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - Speech recognition errors are the main quality problem ("capital" heard as "copypill", "captain"). A
   comparison tool exists (`stt_compare`); GPU Whisper needs cuBLAS for CUDA 12 and cuDNN 9, and the pip route
   for those is Linux only, so Windows setup is fiddly. Check current install steps before suggesting it.
-- Religious-content rule is only a line in the system prompt. It must become a fixed rule in code (keyword
-  detection plus a verified-sources module) before any Islamic content is offered.
+- Religious-content rule: keyword detection only. A religious question without any listed word reaches the
+  model (the answer check and the prompt line are the backstops). Turkish "camı" (the glass) is caught as
+  "cami" (mosque) because accents are removed; French "jeûne" and "péché" cannot be listed for the same
+  reason. No verified entries yet (`config/religion/*.toml` are empty on purpose).
 - Blocked-word list is crude and fails closed. Whisper misspellings one letter off are caught for
   blocked words of 5+ letters; shorter ones ("sil" as "sül") and two-letter mistakes still slip past. `system_stats` has no argument to cross-check.
 - A sentence with a blocked word always gets the fixed reply, even a harmless question ("how do I delete a
@@ -207,11 +220,12 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 
 ## Next steps (in rough order; full milestone list with ticks in `docs/ROADMAP.md`)
 
-1. Agreed order (2026-12-14): dropped-first-word fix (pre-roll in `voice/listen.py`), owner reviews the
-   French and Turkish packs, multilingual step 4 (switch command, voices), religious-content rule in code.
+1. Done (2026-12-14 to 12-21): pre-roll fix, French and Turkish packs reviewed (tools on), switch command
+   and voices, near-miss safety check, religious-content rule in code. Owner to choose trusted sources and
+   add verified entries when wanted.
    Speech model stays `small` (measured); revisit the GPU only if more recordings show a bigger model helps
    (VRAM budget: 3.1 GB language model plus about 1.5 GB for large-v3-turbo int8 fits in 6 GB).
 2. Emergency stop and PIN; spoken confirmation for MEDIUM-risk actions.
-3. Religious-content rule in code; prayer-time reminders (Phase 8).
+3. Prayer-time reminders (Phase 8).
 4. Stream spoken replies; speaker verification.
 5. Device agents and Android (Phase 6); a way to move the hub off the PC.
