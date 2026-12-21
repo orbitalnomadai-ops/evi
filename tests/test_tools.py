@@ -64,3 +64,22 @@ def test_system_stats_returns_numbers():
     assert r["executed"] is True
     assert 0 <= r["result"]["ram_percent"] <= 100
     
+
+def test_open_camera_store_app_without_a_shell(monkeypatch):
+    from core.config import load_config
+    real = load_config()                         # the real list in config/evi.toml
+    monkeypatch.setattr(tools, "load_config", lambda: real)
+    started = []
+    monkeypatch.setattr(tools.subprocess, "Popen", lambda args: started.append(args))
+    assert tools.open_app({"name": "camera"}) == {"opened": "camera"}
+    assert started == [["explorer.exe",
+                        "shell:AppsFolder\\Microsoft.WindowsCamera_8wekyb3d8bbwe!App"]]
+
+
+def test_camera_window_is_recognised():
+    from core.config import load_config
+    from core.desktop import Window, app_matches
+    match = app_matches(load_config()["tools"])["camera"]
+    assert match.matches(Window(1, "Camera", "ApplicationFrameHost.exe", "ApplicationFrameWindow"))
+    assert not match.matches(Window(2, "Calculator", "ApplicationFrameHost.exe",
+                                    "ApplicationFrameWindow"))

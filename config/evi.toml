@@ -6,9 +6,11 @@ url  = "http://127.0.0.1:8750"
 
 [tools.open_app.allowed]
 # name you say = program Windows starts. Add more here, one per line.
+# A Store app is started as a list: explorer.exe with its "shell:AppsFolder\<package>!App" name.
 notepad    = "notepad.exe"
 calculator = "calc.exe"
 explorer   = "explorer.exe"
+camera     = ["explorer.exe", "shell:AppsFolder\\Microsoft.WindowsCamera_8wekyb3d8bbwe!App"]
 
 [tools.desktop]
 # App control (2026-12-21): EVI can switch to, minimise, maximise and close (after your "yes") the
@@ -73,6 +75,7 @@ virgul = "Decimal separator"
 [tools.desktop.windows]
 # How EVI recognises an app's window when its program name is not enough (checked on this laptop).
 calculator = { process = "ApplicationFrameHost.exe", title = "Calculator" }
+camera = { process = "ApplicationFrameHost.exe", title = "Camera" }
 explorer = { process = "explorer.exe", class = "CabinetWClass" }
 
 [tools.list_folder]

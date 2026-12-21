@@ -4,6 +4,26 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21 (night): first voice test of prayer times; Camera app
+
+- **Owner's voice test (terminal):** wake word, chat, emergency stop surviving a restart, resume
+  with the typed PIN, the religion rule and the hint filter all behaved. Two problems:
+  - "Is it time for prayer?" was not a prayer command, so it reached the scripture search, which
+    read Quran 103:1 ("By time") because of the word "time". **Fixed:** `[prayer] now` phrases
+    ("is it time for prayer", "est-ce l'heure de la prière", "namaz vakti mi"), and `now_lead`
+    ("is it time for", "vakti mi") together with a prayer name, answer which prayer time it is,
+    since when, and the next one. Between sunrise and Dhuhr: "Fajr time ended at sunrise".
+    "Is it time for bed" is left alone. Turkish waits no longer have a double space.
+  - Several wake-ups heard nothing (loudest -30 to -33 dBFS against -35 dBFS to count as speech):
+    the Windows microphone level has probably dropped again; owner to check it.
+- **Camera app (owner's request):** `camera` in `[tools.open_app.allowed]`. It is a Store app, so
+  it starts as a list, `explorer.exe shell:AppsFolder\...WindowsCamera...!App`, still without a
+  shell; `open_app` and `app_matches` accept a list. Window: ApplicationFrameHost.exe titled
+  "Camera". Names: fr "caméra", "appareil photo"; tr "kamera". Opening it turns the webcam light
+  on; it records nothing by itself. Not launched by me (it would switch the webcam on).
+- **Checked:** model action check (1 run, English) 24/24 with camera in the list, median 0.8 s.
+  708 tests.
+
 ## 2026-12-21 (late night): prayer-time reminders
 
 - **Owner's decisions:** location found automatically and following him when he travels, with the

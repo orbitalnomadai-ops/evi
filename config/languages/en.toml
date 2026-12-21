@@ -65,6 +65,8 @@ blocked_words = [
 ]
 
 [replies]
+prayer_current = "It is {prayer} time, since {since}. Next is {next} at {time}, in {wait}."
+prayer_after_sunrise = "Fajr time ended at sunrise, {since}. Next is {next} at {time}, in {wait}."
 prayer_now = "It is time for {prayer}."
 prayer_soon = "{prayer} is in {wait}."
 prayer_at = "{prayer} is at {time}."
@@ -235,6 +237,11 @@ set_place = ["i am in", "im in", "i am now in", "set my location to", "my locati
 find_online = ["find my location online", "look up my location online", "check my location online",
                "find my location on the internet"]
 check_online = ["check prayer times online", "check the prayer times online", "compare prayer times online"]
+# "Is it time for prayer?": which prayer time we are in. now_lead counts only with a prayer name.
+now = ["is it time for prayer", "is it time for the prayer", "is it time to pray", "is it prayer time",
+       "is it time for salah", "is it time for salat", "what prayer is it now", "which prayer is it now",
+       "what prayer time is it"]
+now_lead = ["is it time for", "is it already"]
 [prayer.names]
 fajr = ["fajr", "fajar", "fadjr", "fajir", "dawn prayer", "morning prayer"]
 sunrise = ["sunrise", "shuruq", "shorook"]

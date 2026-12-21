@@ -377,3 +377,54 @@ def test_no_prayer_word_is_blocked(code):
                          "check_online") for phrase in p[k] for w in phrase.split()}
     every |= {w for v in p["names"].values() for phrase in v for w in phrase.split()}
     assert every and [w for w in every if lang.is_blocked(w) or lang.near_blocked(w)] == []
+
+
+# ---- "is it time for prayer?" (heard 2026-12-21: it went to the scripture search) -------------
+
+def at(clock, name, minutes):
+    when = clock.today()[name] + timedelta(minutes=minutes)
+    clock._now = lambda: when
+    return clock
+
+
+def test_is_it_time_for_prayer(tmp_path, en):
+    clock = at(placed(tmp_path), "asr", 5)
+    assert clock.answer("Is it time for prayer?", en).startswith(
+        "It is Asr time, since 3:25 PM. Next is Maghrib at 5:4")
+    assert clock.answer("is it time for asr", en).startswith("It is Asr time")
+
+
+def test_after_sunrise_fajr_has_ended(tmp_path, en):
+    clock = at(placed(tmp_path), "sunrise", 30)
+    assert clock.answer("is it prayer time", en).startswith(
+        "Fajr time ended at sunrise, 8:1")
+
+
+def test_before_fajr_is_still_yesterdays_isha(tmp_path, en):
+    clock = at(placed(tmp_path), "fajr", -60)
+    assert clock.answer("is it time to pray", en).startswith("It is Isha time, since 7:1")
+
+
+def test_is_it_time_in_french_and_turkish(tmp_path):
+    clock = at(placed(tmp_path), "asr", 5)
+    assert clock.answer("est-ce l'heure de la prière ?", load_language("fr")).startswith(
+        "C'est l'heure de Asr, depuis 15:25")
+    assert clock.answer("namaz vakti mi", load_language("tr")).startswith(
+        "Şu an İkindi vakti, saat 15:25")
+    assert clock.answer("ikindi vakti mi", load_language("tr")).startswith("Şu an İkindi")
+
+
+@pytest.mark.parametrize("said", ["is it time for bed", "is it allowed to delay asr",
+                                  "is it already late"])
+def test_is_it_without_a_prayer_is_not_a_prayer_command(tmp_path, en, said):
+    assert placed(tmp_path).answer(said, en) is None
+
+
+def test_is_it_time_for_prayer_in_a_turn_is_not_scripture(tmp_path, en):
+    clock = at(placed(tmp_path), "asr", 5)
+    turn = handle_text("Is it time for prayer?", [], {}, 3, send=None, lang=en, prayer=clock)
+    assert turn.source == "prayer" and "Quran" not in turn.spoken
+
+
+def test_turkish_wait_has_no_double_space():
+    assert say_wait(415, load_language("tr")) == "6 saat 55 dakika"

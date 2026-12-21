@@ -24,6 +24,7 @@ made_up = ["izlediğiniz için teşekkürler", "abone olmayı unutmayın", "alty
 apps.notepad = ["not defteri", "notepad"]
 apps.calculator = ["hesap makinesi"]
 apps.explorer = ["dosya gezgini", "gezgin"]
+apps.camera = ["kamera"]
 folders.project = ["proje"]
 folders.documents = ["belgeler"]
 
@@ -46,6 +47,8 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+prayer_current = "Şu an {prayer} vakti, saat {since} itibarıyla. Sonraki vakit {next}, saat {time}, {wait} sonra."
+prayer_after_sunrise = "İmsak vakti güneşin doğuşuyla, saat {since} itibarıyla çıktı. Sonraki vakit {next}, saat {time}, {wait} sonra."
 prayer_now = "{prayer} vakti girdi."
 prayer_soon = "{prayer} vaktine {wait} var."
 prayer_at = "{prayer} vakti {time}."
@@ -202,6 +205,9 @@ where = ["neredeyim", "konumum ne", "hangi sehirdeyim"]
 set_place = ["ben su an", "konumum"]
 find_online = ["konumumu internetten bul", "konumumu cevrimici bul", "konumumu internette bul"]
 check_online = ["vakitleri internetten kontrol et", "namaz vakitlerini internetten kontrol et"]
+now = ["namaz vakti mi", "namaz vakti geldi mi", "namaz vakti girdi mi", "vakit girdi mi",
+       "vakit geldi mi", "simdi hangi vakit", "hangi vakitteyiz", "su an hangi vakit"]
+now_lead = ["vakti mi", "vakti geldi mi", "vakti girdi mi"]
 [prayer.names]
 fajr = ["imsak", "sabah", "fecr", "sabah namazi"]
 sunrise = ["gunes"]

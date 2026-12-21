@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 697 tests
+python -m pytest -q                # always run first; about 708 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -126,7 +126,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   `data/pin.json`, 4 to 8 digits) the hub asks for it; the PIN is typed in the bar only (hidden field,
   never printed, shown, spoken or sent to the model); a spoken PIN is refused. Three wrong PINs stop the
   hub and refuse PINs for 5 minutes (`core/control.py`). `voice.turn.Session` holds what EVI waits for.
-- Tools: `open_app` (allowlist in config, no shell), `list_folder` (`allowed_roots`, resolves `..`),
+- Tools: `open_app` (allowlist in config, no shell; a Store app such as Camera is a list,
+  `explorer.exe shell:AppsFolder\<package>!App`), `list_folder` (`allowed_roots`, resolves `..`),
   `system_stats` (psutil). App control (`core/desktop.py`, ctypes, 2026-12-21): `switch_to_app`,
   `window_size`, `media`, `volume`, `type_text` LOW; `close_app` MEDIUM. Allowed apps only (windows
   recognised by `[tools.desktop.windows]`); typing only into `[tools.desktop] type_into` apps while one

@@ -69,7 +69,8 @@ def app_matches(tools_cfg: dict) -> dict[str, AppMatch]:
     out = {}
     for name, exe in allowed.items():
         spec = special.get(name, {})
-        out[name] = AppMatch(spec.get("process", os.path.basename(exe)),
+        program = exe[0] if isinstance(exe, list) else exe
+        out[name] = AppMatch(spec.get("process", os.path.basename(program)),
                              spec.get("title", ""), spec.get("class", ""))
     return out
 

@@ -23,6 +23,7 @@ made_up = ["merci d'avoir regardé", "sous-titres réalisés par", "sous-titrage
 apps.notepad = ["bloc-notes", "notepad"]
 apps.calculator = ["calculatrice"]
 apps.explorer = ["explorateur de fichiers", "explorateur"]
+apps.camera = ["camera", "appareil photo"]
 folders.project = ["projet"]
 folders.documents = ["documents"]
 
@@ -46,6 +47,8 @@ blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "
                     "détrui", "remplac"]
 
 [replies]
+prayer_current = "C'est l'heure de {prayer}, depuis {since}. Ensuite {next} à {time}, dans {wait}."
+prayer_after_sunrise = "L'heure de Fajr a pris fin au lever du soleil, à {since}. Ensuite {next} à {time}, dans {wait}."
 prayer_now = "C'est l'heure de {prayer}."
 prayer_soon = "{prayer} est dans {wait}."
 prayer_at = "{prayer} est à {time}."
@@ -199,6 +202,9 @@ where = ["ou suis je", "ou je suis", "quelle est ma position"]
 set_place = ["je suis a", "je suis en", "je suis au", "je suis maintenant a", "ma position est"]
 find_online = ["trouve ma position en ligne", "cherche ma position en ligne", "trouve ma position sur internet"]
 check_online = ["verifie les heures de priere en ligne", "verifie les horaires en ligne"]
+now = ["est ce l heure de la priere", "c est l heure de la priere", "est ce l heure de prier",
+       "c est l heure de prier", "quelle priere maintenant", "quelle priere est ce maintenant"]
+now_lead = ["est ce l heure de", "est ce l heure du", "c est l heure de", "c est l heure du"]
 [prayer.names]
 fajr = ["fajr", "fadjr", "sobh", "subh", "priere de l aube"]
 sunrise = ["chourouk", "lever du soleil"]

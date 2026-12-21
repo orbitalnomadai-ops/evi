@@ -29,7 +29,8 @@ def _desktop_words(table: dict) -> dict:
 def _prayer_words(table: dict) -> dict:
     """[prayer] of a pack: command phrases folded; spoken names, units and clock kept as written."""
     out = {key: tuple(_phrase(p) for p in table.get(key, []))
-           for key in ("next", "today", "when", "where", "set_place", "find_online", "check_online")}
+           for key in ("next", "today", "when", "where", "set_place", "find_online", "check_online",
+                       "now", "now_lead")}
     out["names"] = {k: tuple(_phrase(p) for p in v) for k, v in table.get("names", {}).items()}
     out["say"] = dict(table.get("say", {}))
     out["units"] = dict(table.get("units", {}))
@@ -50,7 +51,8 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "pressed", "prayer_now", "prayer_soon", "prayer_at", "prayer_next", "prayer_today",
               "prayer_where", "prayer_where_unknown", "prayer_near", "prayer_moved",
               "prayer_place_set", "prayer_online_found",
-              "prayer_online_failed", "prayer_online_off", "prayer_check_same", "prayer_check_differ")
+              "prayer_online_failed", "prayer_online_off", "prayer_check_same", "prayer_check_differ",
+              "prayer_current", "prayer_after_sunrise")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"

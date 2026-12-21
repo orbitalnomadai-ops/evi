@@ -20,8 +20,9 @@ def open_app(params: dict) -> dict:
     exe = allowed.get(name)
     if exe is None:
         raise ToolError(f"'{name}' is not in the allowed apps list")
+    command = [str(x) for x in exe] if isinstance(exe, list) else [exe]
     try:
-        subprocess.Popen([exe])  # list form, no shell: nothing can be injected
+        subprocess.Popen(command)  # list form, no shell: nothing can be injected
     except OSError as e:
         raise ToolError(f"Could not start {name}: {e}") from e
     return {"opened": name}

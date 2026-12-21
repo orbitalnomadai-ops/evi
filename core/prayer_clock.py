@@ -204,6 +204,11 @@ class PrayerClock:
             return lang.reply("prayer_check_differ", prayer=say_prayer(name, lang),
                               minutes=abs(minutes), time=say_time(theirs, lang))
         asked = next((name for name in ORDER if has_name(padded, name, p)), None)
+        # "Is it time for prayer?", "is it Asr time?", "namaz vakti mi?": which time we are in now.
+        if has("now") or (has("now_lead") and asked is not None):
+            if self.place is None:
+                return lang.reply("prayer_where_unknown")
+            return self.now_text(lang)
         wants_time = has("when") and asked is not None
         if not (has("next") or has("today") or wants_time):
             return None
@@ -220,6 +225,23 @@ class PrayerClock:
         listed = ", ".join(f"{say_prayer(n, lang)} {say_time(t, lang)}"
                            for n, t in self.today().items())
         return lang.reply("prayer_today", place=self.spoken_place(lang), times=listed)
+
+    def current(self) -> tuple[str, datetime]:
+        """The prayer time we are in now and when it began (before Fajr: yesterday's Isha;
+        between sunrise and Dhuhr: "sunrise", Fajr's time has ended)."""
+        now = self._now()
+        events = [("isha", self.today(now.date() - timedelta(days=1))["isha"])]
+        events += list(self.today(now.date()).items())
+        return [(n, t) for n, t in events if t <= now][-1]
+
+    def now_text(self, lang: LanguagePack) -> str:
+        name, since = self.current()
+        nxt, when = next_prayer(self._now(), self.place.lat, self.place.lng, self.method)
+        wait = round((when - self._now()).total_seconds() / 60)
+        key = "prayer_after_sunrise" if name == "sunrise" else "prayer_current"
+        return lang.reply(key, prayer=say_prayer(name, lang), since=say_time(since, lang),
+                          next=say_prayer(nxt, lang), time=say_time(when, lang),
+                          wait=say_wait(wait, lang))
 
     def spoken_place(self, lang: LanguagePack) -> str:
         if self.place is None:
@@ -278,4 +300,5 @@ def say_wait(minutes: int, lang: LanguagePack) -> str:
     def unit(n: int, one: str, many: str) -> str:
         return f"{n} {u.get(one if n == 1 else many, one)}"
     parts = ([unit(h, "hour", "hours")] if h else []) + ([unit(m, "minute", "minutes")] if m or not h else [])
-    return f" {u.get('and', 'and')} ".join(parts)
+    joiner = u.get("and", "and")
+    return (f" {joiner} " if joiner else " ").join(parts)
