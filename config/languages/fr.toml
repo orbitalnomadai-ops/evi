@@ -46,6 +46,16 @@ blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "
                     "détrui", "remplac"]
 
 [replies]
+stopped = "Arrêté. Je ne ferai rien tant que vous ne direz pas : Evi, reprends."
+resumed = "D'accord, je reprends."
+is_stopped = "Je suis arrêté. Dites : Evi, reprends."
+confirm_ask = "Dois-je {what} ? Répondez oui ou non."
+declined = "D'accord, je ne l'ai pas fait."
+pin_ask = "Il faut votre code PIN. Tapez-le dans la barre."
+pin_typed_only = "Tapez votre code PIN dans la barre. Ne le dites pas à voix haute."
+pin_wrong = "Ce code PIN est faux. Rien n'a été fait."
+pin_wait = "Trop de codes PIN faux. Je suis arrêté ; attendez cinq minutes."
+expired = "Cette demande a expiré. Redemandez, s'il vous plaît."
 ready = "EVI est prêt."
 not_understood = "Désolé, je n'ai pas compris."
 welcome = "Avec plaisir."
@@ -121,3 +131,16 @@ decimal = ","
 # Réponses courtes à « Voulez-vous que j'essaie en ligne ? ».
 yes = ["oui", "ouais", "daccord", "vas y", "allez y", "ok", "essaie", "en ligne"]
 no = ["non", "pas maintenant", "reste hors ligne"]
+
+[control]
+# Arrêt d'urgence et reprise (feuille de route 8).
+stop = ["arrete tout", "arret durgence", "evi stop", "stop tout"]
+stop_alone = ["stop", "arrete"]
+resume = ["evi reprends", "reprends tout"]
+resume_alone = ["reprends", "reprendre", "debloque"]
+
+[action_names]
+write_file = "écrire le fichier"
+install_software = "installer le programme"
+delete_file = "supprimer le fichier"
+change_system_setting = "modifier le réglage système"

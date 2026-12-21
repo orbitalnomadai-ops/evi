@@ -4,6 +4,25 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21 (after midnight): safety brakes
+
+- **Owner's request:** EVI should control apps like ChatGPT's "Skydive". Plan approved: 1. safety
+  brakes, 2. local app control (Windows accessibility interface), 3. online "do it for me" with
+  permission each time. This session: step 1 (roadmap 8).
+- **Hub:** `core/control.py` (stop file `data/hub_stopped.json`, PIN attempts), `core/pin.py` (scrypt
+  hash in `data/pin.json`; `python -m core.pin set|check|remove`). `/control`, `/control/stop`,
+  `/control/resume`; confirm takes a PIN; policy gives HIGH `needs_pin` once a PIN exists (blocked
+  before, unchanged without a PIN). While stopped every request returns `stopped`.
+- **Assistant:** `voice.turn.Session`: "Evi, stop" first in every turn, then the answer EVI waits for.
+  MEDIUM: "Shall I write the file notes.txt? Please say yes or no."; only a clear yes confirms. HIGH:
+  "Please type it in the bar"; spoken PINs refused, typed PIN hidden everywhere. Ctrl+Alt+S (Windows
+  accepted it) stops from any window, even while EVI speaks. Bar: STOPPED tag, menu item, hidden PIN
+  field, Esc cancels.
+- **Found:** French "arrête" and Turkish "durdur" are blocked words (no PC shutdown); the stop check runs
+  first, so "Evi, arrête" stops EVI while "arrête l'ordinateur" is still refused.
+- **Not tried:** microphone, the bar, a real PIN. No MEDIUM/HIGH tools exist yet, so the yes/no and PIN
+  paths were tested with the real hub code and a stand-in, not with a real action. 509 tests.
+
 ## 2026-12-21 (late night): local by default
 
 - **Owner's rule (voice call):** to keep costs down, EVI uses the local model by default, even with the

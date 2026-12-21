@@ -114,7 +114,11 @@ def describe(response: dict) -> str:
     if response.get("status") == "blocked":
         return f"I can't do that: {response.get('reason', 'blocked')}"
     if response.get("status") == "needs_confirmation":
-        return "That needs your confirmation, which voice cannot give yet."
+        return "Waiting for your yes or no (60 s)."
+    if response.get("status") == "needs_pin":
+        return "Waiting for your PIN, typed in the bar (60 s)."
+    if response.get("status") == "stopped":
+        return "Refused: EVI is stopped (emergency stop). Say 'Evi, resume'."
     if response.get("executed"):
         r = response.get("result", {})
         if "opened" in r:

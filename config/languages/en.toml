@@ -65,6 +65,16 @@ blocked_words = [
 ]
 
 [replies]
+stopped = "Stopped. I will do nothing until you say: Evi, resume."
+resumed = "Okay, I am running again."
+is_stopped = "I am stopped. Say: Evi, resume."
+confirm_ask = "Shall I {what}? Please say yes or no."
+declined = "Okay, I did not do it."
+pin_ask = "That needs your PIN. Please type it in the bar."
+pin_typed_only = "Please type your PIN in the bar. Do not say it aloud."
+pin_wrong = "That PIN is wrong. Nothing was done."
+pin_wait = "Too many wrong PINs. I am stopped; please wait five minutes."
+expired = "That request has expired. Please ask again."
 # Everything EVI says out loud with fixed words. Keep the {placeholders}.
 ready = "EVI is ready."
 not_understood = "Sorry, I did not understand that."
@@ -152,3 +162,18 @@ decimal = "."
 # Short answers to "Shall I try online?" (asked only when the local model found no passage).
 yes = ["yes", "yeah", "yep", "sure", "okay", "ok", "please", "go ahead", "do it", "try online"]
 no = ["no", "nope", "not now", "dont", "stay offline"]
+
+[control]
+# Emergency stop and resume (roadmap 8). A phrase may be part of a short sentence; an
+# "_alone" word must be all that was said ("Stop!", "Evi, stop"), so "stop the music" is not one.
+stop = ["stop everything", "emergency stop", "stop all", "stop stop"]
+stop_alone = ["stop"]
+resume = ["evi resume", "resume everything", "evi continue"]
+resume_alone = ["resume", "unlock"]
+
+[action_names]
+# How EVI names an action when it asks "Shall I ...?"
+write_file = "write the file"
+install_software = "install the program"
+delete_file = "delete the file"
+change_system_setting = "change the system setting"

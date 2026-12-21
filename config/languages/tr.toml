@@ -46,6 +46,16 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+stopped = "Durdum. Evi, devam et diyene kadar hiçbir şey yapmayacağım."
+resumed = "Tamam, yeniden çalışıyorum."
+is_stopped = "Durdurulmuş durumdayım. Evi, devam et deyin."
+confirm_ask = "Şunu yapayım mı: {what}? Lütfen evet ya da hayır deyin."
+declined = "Tamam, yapmadım."
+pin_ask = "Bunun için PIN kodunuz gerekiyor. Lütfen çubuğa yazın."
+pin_typed_only = "Lütfen PIN kodunuzu çubuğa yazın. Sesli söylemeyin."
+pin_wrong = "PIN kodu yanlış. Hiçbir şey yapılmadı."
+pin_wait = "Çok fazla yanlış PIN. Durduruldum; lütfen beş dakika bekleyin."
+expired = "Bu isteğin süresi doldu. Lütfen yeniden isteyin."
 ready = "EVI hazır."
 not_understood = "Üzgünüm, bunu anlamadım."
 welcome = "Rica ederim."
@@ -124,3 +134,16 @@ decimal = ","
 # "Çevrimiçi deneyeyim mi?" sorusuna kısa cevaplar.
 yes = ["evet", "tamam", "lutfen", "peki", "dene"]   # not "olur": one letter from a blocked word
 no = ["hayir", "yok", "istemiyorum", "gerek yok"]
+
+[control]
+# Acil durdurma ve devam (yol haritası 8).
+stop = ["her seyi durdur", "acil durdurma", "evi dur", "evi stop"]
+stop_alone = ["dur", "durdur", "stop"]
+resume = ["evi devam", "devam et"]
+resume_alone = ["devam"]
+
+[action_names]
+write_file = "dosyayı yaz"
+install_software = "programı kur"
+delete_file = "dosyayı sil"
+change_system_setting = "sistem ayarını değiştir"

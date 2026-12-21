@@ -104,3 +104,38 @@ def test_position_is_kept_on_screen(app):
     bar, _ = make_bar(settings={"x": -5000, "y": 99999})
     screen = QApplication.primaryScreen().availableGeometry()
     assert screen.contains(bar.geometry())
+
+
+def test_pin_typing_is_hidden_and_escape_cancels(app):
+    from PySide6.QtWidgets import QLineEdit
+    status = Status()
+    bar, _ = make_bar(status)
+    bar.show()
+    status.set(secret=True)
+    bar.tick()
+    assert bar.entry.echoMode() == QLineEdit.Password and bar.entry.isVisible()
+    bar.entry.setText("4821")
+    bar.keyPressEvent(type("Key", (), {"key": lambda self: Qt.Key_Escape})())
+    assert status.take_command() == ("typed", "cancel") and bar.entry.text() == ""
+    status.set(secret=False)
+    bar.tick()
+    assert bar.entry.echoMode() == QLineEdit.Normal
+
+
+def test_emergency_stop_from_the_menu(app):
+    status = Status()
+    pressed = []
+    status.emergency_stop = lambda: pressed.append(True)
+    bar, _ = make_bar(status)
+    first = bar.menu().actions()[0]
+    assert first.text().startswith("Emergency stop")
+    first.trigger()
+    assert pressed == [True]
+
+
+def test_stopped_tag_is_drawn(app):
+    status = Status()
+    status.set(stopped=True)
+    bar, _ = make_bar(status)
+    bar.tick()
+    assert bar.grab().width() > 0 and bar.snap.stopped

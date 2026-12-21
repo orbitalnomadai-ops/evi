@@ -43,13 +43,14 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 455 tests
+python -m pytest -q                # always run first; about 509 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
 python -m voice.assistant --save-empty   # keep empty, ignored, unheard or slow (>8 s) turns, and the sound that woke EVI, in data/wake_debug/
 python -m core.llm_check           # text chat with the brain, through the hub gate
 python -m core.spend               # this month's Claude cost (EVI's own count)
+python -m core.pin set            # choose the PIN for high-risk actions (also: check, remove)
 python -m ui.glow_test             # floating bar light in tkinter and PySide6: CPU use, smoothness
 python -m core.scripture_import    # download Quran (QuranEnc) and Sahih hadith (HadeethEnc); --check, --limit N
 python -m core.llm_eval --models qwen3.5:4b claude-haiku-5-5 --runs 3   # claude-* costs real money
@@ -97,6 +98,16 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - Hub requires a bearer token (`secrets.compare_digest`). Every action is audit-logged.
 - Risk tiers: LOW runs automatically; MEDIUM needs confirmation (60 s expiry); HIGH blocked until a PIN exists;
   CRITICAL never; unknown actions denied. Pipeline: intent, plan, risk, permission, execute, verify, log.
+- **Safety brakes (roadmap 8, owner approved 2026-12-21):** emergency stop ("Evi, stop" / "Stop!",
+  `[control]` in each pack, checked before everything else even when the word is blocked; Ctrl+Alt+S
+  `[voice] stop_hotkey`, run in the hotkey's own thread; the bar's right-click menu) calls the hub's
+  `/control/stop`: every action refused, everything waiting cancelled, written to `data/hub_stopped.json`
+  so a restart does not undo it; "Evi, resume" lifts it (with the PIN when one is set). MEDIUM: EVI asks
+  "Shall I ...?" (`confirm_ask`, `[action_names]`); only a clear yes (`[connection] yes`, no blocked word,
+  within 60 s) confirms; anything else cancels. HIGH: with a PIN (`core/pin.py`, scrypt hash in
+  `data/pin.json`, 4 to 8 digits) the hub asks for it; the PIN is typed in the bar only (hidden field,
+  never printed, shown, spoken or sent to the model); a spoken PIN is refused. Three wrong PINs stop the
+  hub and refuse PINs for 5 minutes (`core/control.py`). `voice.turn.Session` holds what EVI waits for.
 - Tools: `open_app` (allowlist in config, no shell), `list_folder` (`allowed_roots`, resolves `..`),
   `system_stats` (psutil).
 - The language model only **proposes** actions. In `core/brain.py` the model picks app and folder names from
@@ -219,7 +230,9 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   blocked words of 5+ letters; shorter ones ("sil" as "sül") and two-letter mistakes still slip past. `system_stats` has no argument to cross-check.
 - A sentence with a blocked word always gets the fixed reply, even a harmless question ("how do I delete a
   file?").
-- No emergency stop, no PIN, no voice confirmation for MEDIUM-risk actions, no speaker verification.
+- No speaker verification: anyone in the room can say "yes" or "Evi, resume" (without a PIN). No MEDIUM
+  or HIGH tool is connected yet, so confirmation and PIN guard nothing real until roadmap step 2.
+  Without the bar a PIN cannot be typed. French/Turkish wording of the new replies not yet reviewed.
 - Replies are not streamed; long answers are spoken only after full synthesis.
 - A slow first model load (over 120 s after the laptop starts) no longer switches the model off; a
   missing Ollama still does.

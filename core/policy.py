@@ -13,6 +13,7 @@ class Risk(IntEnum):
 class Decision(str, Enum):
     ALLOW = "allow"
     CONFIRM = "needs_confirmation"
+    PIN = "needs_pin"
     BLOCKED = "blocked"
 
 
@@ -37,7 +38,8 @@ class Evaluation:
     reason: str
 
 
-def evaluate(action: str) -> Evaluation:
+def evaluate(action: str, pin_set: bool = False) -> Evaluation:
+    """pin_set: the owner has a PIN (core/pin.py), so HIGH-risk actions may ask for it."""
     risk = ACTION_RISK.get(action)
     if risk is None:
         return Evaluation("UNKNOWN", Decision.BLOCKED, "Unknown action: denied by default")
@@ -45,6 +47,8 @@ def evaluate(action: str) -> Evaluation:
         return Evaluation(risk.name, Decision.ALLOW, "Low risk: allowed automatically")
     if risk == Risk.MEDIUM:
         return Evaluation(risk.name, Decision.CONFIRM, "Medium risk: needs your confirmation")
+    if risk == Risk.HIGH and pin_set:
+        return Evaluation(risk.name, Decision.PIN, "High risk: needs your PIN")
     if risk == Risk.HIGH:
         return Evaluation(risk.name, Decision.BLOCKED,
                           "High risk: blocked until PIN verification exists")

@@ -22,13 +22,17 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "hub_down", "llm_down", "switched", "religious", "sourced",
               "went_online", "went_offline", "cap_reached", "use_online", "use_offline",
               "spend_report", "no_online", "cents", "dollars", "ruling_note",
-              "offer_online", "stay_local")
+              "offer_online", "stay_local",
+              "stopped", "resumed", "is_stopped", "confirm_ask", "declined", "pin_ask",
+              "pin_typed_only", "pin_wrong", "pin_wait", "expired")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"
 SWITCH_MAX_WORDS = 6     # "Evi, speak French" is short; a longer sentence is a question, not a switch
 CONNECTION_MAX_WORDS = 8  # "Evi, go offline" / "how much did I spend this month?" are short
 ANSWER_MAX_WORDS = 4      # "yes please", "non merci": a longer sentence is a new question
+CONTROL_MAX_WORDS = 6     # "Evi, stop everything now" is short; longer sentences are not a stop
+CALL_WORDS = frozenset({"evi", "evie", "eve", "hey", "ok", "okay", "please"})   # around "stop"
 SWITCH_NAME_ONLY_WORDS = 3   # "English!" or "Français, Evi" switches even without a verb
 
 REQUIRED = {
@@ -115,6 +119,8 @@ class LanguagePack:
     religion_words: frozenset = frozenset()  # "quran", "namaz": the question never reaches the model
     religion_prefixes: tuple = ()            # "pray" (prayer, praying), "namaz" (namazı)
     question_words: frozenset = frozenset()  # ignored by the scripture search ("what", "say")
+    control: dict = field(default_factory=dict)       # "stop"/"resume" -> (phrases, alone words)
+    action_names: dict = field(default_factory=dict)  # "write_file" -> "write the file"
     ruling_words: tuple = ()                 # "halal", "caiz": a quoted answer adds ruling_note
     connection: dict = field(default_factory=dict)   # "online"/"offline"/"spend" -> phrases
     decimal: str = "."                       # "1,25 dollars" in French and Turkish
@@ -186,6 +192,27 @@ class LanguagePack:
             if any(f" {p} " in padded for p in self.connection.get(command, ())):
                 return command
         return None
+
+    def control_command(self, text: str) -> str | None:
+        """'stop' or 'resume' for "Evi, stop everything" / "Stop!" / "Evi, resume", else None.
+        A phrase may sit in a short sentence; a single word ("stop") must be all that was said."""
+        said = _phrase(text)
+        if not said or len(said.split()) > CONTROL_MAX_WORDS:
+            return None
+        padded = f" {said} "
+        bare = " ".join(w for w in said.split() if w not in CALL_WORDS)
+        for command in ("stop", "resume"):
+            phrases, alone = self.control.get(command, ((), ()))
+            if any(f" {p} " in padded for p in phrases) or bare in alone:
+                return command
+        return None
+
+    def describe_action(self, action: str, params: dict) -> str:
+        """How EVI names an action when asking: 'write the file notes.txt'."""
+        name = self.action_names.get(action, action.replace("_", " "))
+        target = params.get("name") or params.get("path") or ""
+        target = str(target).replace("\\", "/").rstrip("/").split("/")[-1]
+        return f"{name} {target}".strip()
 
     def yes_or_no(self, text: str) -> str | None:
         """'yes' or 'no' for a short answer to EVI's question ("yes please", "non"), else None."""
@@ -276,6 +303,10 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
                     for key, name in (("online", "go_online"), ("offline", "go_offline"),
                                       ("spend", "spend"), ("yes", "yes"), ("no", "no"))},
         decimal=data.get("connection", {}).get("decimal", "."),
+        control={key: (tuple(_phrase(p) for p in data.get("control", {}).get(key, [])),
+                       frozenset(_phrase(p) for p in data.get("control", {}).get(f"{key}_alone", [])))
+                 for key in ("stop", "resume")},
+        action_names=dict(data.get("action_names", {})),
         religion_words=frozenset(_fold_all(data["religion"]["words"])),
         religion_prefixes=_fold_all(data["religion"].get("prefixes", [])),
     )

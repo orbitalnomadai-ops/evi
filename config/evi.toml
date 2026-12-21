@@ -17,6 +17,7 @@ allowed_roots = ["C:/Dev/evi", "~/Documents"]
 stt_model = "small"            # tiny, base, small, medium: bigger = slower but more accurate
 language = "en"                # language pack: config/languages/<code>.toml
 hotkey = "ctrl+alt+e"          # listen without the wake word, from any window; "" = off
+stop_hotkey = "ctrl+alt+s"     # emergency stop from any window: no action runs until "Evi, resume"
 speech_threshold_dbfs = -35.0  # louder than this counts as speech
 noise_margin_db = 10.0         # in a noisy room speech must be this much louder than the background
 speech_start_frames = 3        # loud 80 ms frames in a row before it counts as speech (not a click)

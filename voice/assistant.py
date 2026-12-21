@@ -9,12 +9,12 @@ import sounddevice as sd
 
 from core.config import ROOT, load_config
 from core.language import available_languages, load_language
-from core.hub_client import send_to_hub
+from core.hub_client import Hub
 from voice.listen import (FRAME, SAMPLE_RATE, Endpointer, NoiseFloor, frame_dbfs, loudest_dbfs,
                           record_utterance)
 from voice.mic_check import save_wav
 from voice.stt import Transcriber
-from voice.turn import handle_text
+from voice.turn import Session, handle_text
 from voice.wakeword_check import Debouncer
 from voice.wake_model import resolve_wake_model, wake_label
 from ui.status import Status, db_to_level, speech_levels
@@ -74,13 +74,14 @@ def wait_for_wake(model, debounce: Debouncer, device: int | None,
                 return score, np.concatenate(recent), None
 
 
-def start_hotkey(combo: str, status: Status):
-    """Ctrl+Alt+E (or [voice] hotkey) starts listening without the wake word. "" turns it off."""
+def start_hotkey(combo: str, on_press):
+    """A Windows-wide hotkey: Ctrl+Alt+E listens ([voice] hotkey), Ctrl+Alt+S is the emergency
+    stop ([voice] stop_hotkey). "" turns one off."""
     if not combo or not hasattr(__import__("ctypes"), "windll"):
         return None
     from ui.hotkey import Hotkey
     try:
-        hotkey = Hotkey(combo, status.ask_listen)
+        hotkey = Hotkey(combo, on_press)
     except ValueError as e:
         print(f"  (hotkey off: {e})")
         return None
@@ -232,7 +233,25 @@ def run(args, status: Status) -> None:
         status.set(language=lang.code.upper(), **changes)
 
     status.stop_speaking = sd.stop           # the bar's stop button cuts EVI's voice off
-    hotkey = start_hotkey(voice.get("hotkey", "ctrl+alt+e"), status)
+    hotkey = start_hotkey(voice.get("hotkey", "ctrl+alt+e"), status.ask_listen)
+    session = None                           # set below, once the hub connection exists
+
+    def emergency_stop() -> None:
+        """Ctrl+Alt+S or the bar's menu: runs in the hotkey's own thread, so it works even
+        while EVI speaks or thinks. Stops the voice, the hub, and anything waiting for a yes."""
+        sd.stop()
+        if session is not None:
+            session.clear()
+        try:
+            with httpx.Client(timeout=5) as own:
+                Hub(own, hub_url).stop()
+            print("\n  (EMERGENCY STOP: no action runs until you say 'Evi, resume')")
+        except httpx.HTTPError as e:
+            print(f"\n  (emergency stop: the hub is not reachable, so nothing can run: {e})")
+        status.set(stopped=True, state="idle")
+
+    status.emergency_stop = emergency_stop
+    stop_hotkey = start_hotkey(voice.get("stop_hotkey", "ctrl+alt+s"), emergency_stop)
 
     def say(text: str, t0: float | None = None) -> None:
         """Speak in the current language's voice. If t0 is given, report the wait."""
@@ -249,12 +268,22 @@ def run(args, status: Status) -> None:
 
     print(f"Ready. Say '{wake_label(voice['wake_word_model'])}'"
           + (f" or press {hotkey.combo}" if hotkey else "")
-          + ", wait for the beep, then speak. Ctrl+C quits.\n")
+          + ", wait for the beep, then speak."
+          + (f" Emergency stop: {stop_hotkey.combo} or 'Evi, stop'." if stop_hotkey else "")
+          + " Ctrl+C quits.\n")
     show_status(state="idle")
     say(lang.reply("ready"))
     with httpx.Client(timeout=10) as client:
-        def send(request: dict) -> dict:
-            return send_to_hub(client, hub_url, request)
+        hub = Hub(client, hub_url)
+        session = Session(hub)               # yes/no and typed PIN between turns
+        send = hub.request
+        try:
+            if hub.state().get("stopped"):
+                print("  (EVI is stopped since an earlier emergency stop: say 'Evi, resume')")
+                show_status(stopped=True)
+                say(lang.reply("is_stopped"))
+        except httpx.HTTPError:
+            print("  (the hub is not running yet: start it with python -m core.run)")
 
         def save_debug(kind: str, audio, stamp: str) -> None:
             """--save-empty: keep a recording in data/wake_debug/ (git-ignored) to listen to."""
@@ -275,7 +304,8 @@ def run(args, status: Status) -> None:
                     print(f"  ({hotkey.combo if hotkey else 'bar'}: listening)")
                 else:
                     typed = command[1]
-                    print(f"  You typed: {typed!r}")
+                    print("  You typed your PIN (hidden)" if session.secret
+                          else f"  You typed: {typed!r}")
                 if not typed:
                     beep()
                 turns = 0
@@ -315,13 +345,14 @@ def run(args, status: Status) -> None:
                               "anything after that was not heard)")
                     t0 = time.monotonic()
                     show_status(state="thinking")
+                    secret = bool(typed) and session.secret     # a PIN: never shown
                     if typed:
                         text, stt_seconds = typed, 0.0
                     else:
                         text = stt.transcribe_detail(audio, lang.whisper)[0]
                         stt_seconds = time.monotonic() - t0
                         print(f"  You said: {text!r}  (speech-to-text {stt_seconds:.1f} s)")
-                    show_status(heard=text)
+                    show_status(heard="\u2022" * 4 if secret else text)
                     if stt_seconds > SLOW_STT_SECONDS:   # 23 s once (2026-12-21): keep it to measure
                         save_debug("slow", audio, stamp)
                     if not text.strip() and not typed:   # noise, or speech Whisper missed?
@@ -333,7 +364,11 @@ def run(args, status: Status) -> None:
                             save_debug("wake", trigger, stamp)
 
                     turn = handle_text(text, apps, folders, max_commands, send, brain, lang,
-                                       packs)
+                                       packs, session, typed=bool(typed))
+                    text = ""                     # a PIN must not linger
+                    if turn.hub_stopped is not None:
+                        show_status(stopped=turn.hub_stopped)
+                    show_status(secret=session.secret)   # the bar hides typing while a PIN is due
                     if turn.source == "ignored":
                         save_debug("ignored", audio, stamp)
                         if turns == 0:
@@ -358,6 +393,8 @@ def run(args, status: Status) -> None:
                     time.sleep(settle)            # the microphone was closed while we spoke
                     beep(660, 80)                 # softer tone: still listening, no wake word needed
                     print(f"  (listening for a follow-up for {conv_seconds:.0f} s...)")
+                if session.current() == "confirm":
+                    session.cancel()              # no yes heard: the waiting action is not done
                 if brain is not None:
                     brain.forget()                # a new conversation starts with a clean memory
                 wake.reset()                      # ignore echo of our own voice
@@ -370,6 +407,8 @@ def run(args, status: Status) -> None:
         finally:
             if hotkey:
                 hotkey.stop()
+            if stop_hotkey:
+                stop_hotkey.stop()
 
 
 if __name__ == "__main__":

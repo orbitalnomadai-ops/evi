@@ -43,6 +43,8 @@ class Snapshot:
     language: str = "EN"
     online: bool | None = None  # None: no online model set up
     model: str = ""
+    stopped: bool = False       # emergency stop is on: the hub refuses every action
+    secret: bool = False        # EVI waits for a typed PIN: the bar hides what is typed
 
 
 @dataclass
@@ -55,6 +57,7 @@ class Status:
     _speech_start: float = 0.0
     commands: queue.SimpleQueue = field(default_factory=queue.SimpleQueue, repr=False)
     stop_speaking: callable = None      # set by the assistant: cuts EVI's voice off
+    emergency_stop: callable = None     # set by the assistant: stops the hub and EVI's voice
 
     # ---- written by the assistant -----------------------------------------------------------
     def set(self, **changes) -> None:
@@ -102,6 +105,11 @@ class Status:
         """Stop EVI's voice now (the rest of the reply is not spoken)."""
         if self.stop_speaking is not None:
             self.stop_speaking()
+
+    def ask_emergency_stop(self) -> None:
+        """The bar's menu: everything stops until "Evi, resume"."""
+        if self.emergency_stop is not None:
+            self.emergency_stop()
 
     def take_command(self):
         """('listen', '') or ('typed', text), or None. Called by the assistant between frames."""

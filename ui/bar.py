@@ -30,6 +30,7 @@ FADE_SECONDS = 1.0
 BACKGROUND = QColor(28, 28, 30, 235)
 TEXT = QColor(240, 240, 240)
 MUTED = QColor(165, 165, 170)
+STOPPED = QColor(226, 75, 74)          # the emergency-stop tag
 HEADLINES = {"idle": "Say \u201cEvi\u201d or press {hotkey}", "listening": "Listening\u2026",
              "thinking": "Thinking\u2026", "speaking": "Speaking"}
 
@@ -134,6 +135,8 @@ class Bar(QWidget):
         if event.key() == Qt.Key_Escape and self.entry.isVisible():
             self.entry.clear()
             self.entry.hide()
+            if self.snap.secret:                      # no PIN: the waiting action is cancelled
+                self.status.ask_typed("cancel")
         else:
             super().keyPressEvent(event)
 
@@ -154,6 +157,8 @@ class Bar(QWidget):
 
     def menu(self) -> QMenu:
         menu = QMenu(self)
+        menu.addAction("Emergency stop (Ctrl+Alt+S)", self.status.ask_emergency_stop)
+        menu.addSeparator()
         lang = load_language(self.snap.language.lower()) if self.snap.language else None
         phrase = lambda key: lang.connection.get(key, ("",))[0] if lang else ""
         # asked as typed sentences: the assistant answers them aloud, through its normal turn
@@ -180,8 +185,15 @@ class Bar(QWidget):
 
     # ---- drawing ---------------------------------------------------------------------------
     def tick(self) -> None:
+        was_secret = self.snap.secret
         self.snap = self.status.snapshot()
         self.stop_button.setVisible(self.snap.state == "speaking")
+        if self.snap.secret != was_secret:          # EVI waits for a PIN: hide what is typed
+            self.entry.setEchoMode(QLineEdit.Password if self.snap.secret else QLineEdit.Normal)
+            self.entry.setPlaceholderText("Type your PIN, then Enter (Esc cancels)"
+                                          if self.snap.secret else "Type to EVI, then Enter")
+            if self.snap.secret:
+                self.start_typing()
         self.update()
 
     def paintEvent(self, _) -> None:
@@ -230,7 +242,7 @@ class Bar(QWidget):
 
     def _paint_tags(self, p: QPainter) -> float:
         """Draws the language and online/offline tags; returns where they start (left edge)."""
-        tags = [self.snap.language or "EN"]
+        tags = (["STOPPED"] if self.snap.stopped else []) + [self.snap.language or "EN"]
         if self.snap.online is not None:
             tags.append(("online" if self.snap.online else "offline")
                         + (f" \u00b7 {short_model(self.snap.model)}" if self.snap.model else ""))
@@ -240,9 +252,9 @@ class Bar(QWidget):
             w = p.fontMetrics().horizontalAdvance(tag) + 14
             box = QRectF(right - w, HEIGHT / 2 - 10, w, 20)
             p.setPen(Qt.NoPen)
-            p.setBrush(QColor(255, 255, 255, 28))
+            p.setBrush(STOPPED if tag == "STOPPED" else QColor(255, 255, 255, 28))
             p.drawRoundedRect(box, 6, 6)
-            p.setPen(MUTED)
+            p.setPen(TEXT if tag == "STOPPED" else MUTED)
             p.drawText(box, Qt.AlignCenter, tag)
             right -= w + 6
         return right

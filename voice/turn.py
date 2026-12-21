@@ -1,12 +1,14 @@
 """One spoken turn, without any audio: text in, what to say and print out.
 
 Order of attempts:
+  0. Emergency stop / resume, then an answer EVI is waiting for (yes/no, a typed PIN).
   1. The keyword router (voice/commands.py): instant and predictable.
   2. If it understood nothing, the language model (core/brain.py).
 Every action from either path goes through `send`, i.e. the hub's permission gate.
 Fixed sentences come from the language pack (English when none is given).
 """
 import re
+import time
 from dataclasses import dataclass, field
 
 import httpx
@@ -37,6 +39,47 @@ class TurnResult:
     source: str = "none"   # router, brain, religion, connection, goodbye, switch, ignored, none
     ends_conversation: bool = False         # True: go back to waiting for the wake word
     switch_to: str | None = None            # a language code: the caller switches language
+    hub_stopped: bool | None = None         # True/False when this turn stopped or resumed the hub
+
+
+ANSWER_SECONDS = 60.0     # like the hub: a question EVI asked is forgotten after this long
+
+
+@dataclass
+class Session:
+    """What EVI is waiting for between turns (roadmap 8): a yes/no for an action, or a typed PIN.
+    hub: core.hub_client.Hub (confirm, stop, resume). clock: for tests."""
+    hub: object
+    waiting: str | None = None        # "confirm", "pin" (for an action) or "resume_pin"
+    pending_id: str | None = None
+    since: float = 0.0
+    clock: callable = time.monotonic
+
+    def wait_for(self, what: str, pending_id: str | None = None) -> None:
+        self.waiting, self.pending_id, self.since = what, pending_id, self.clock()
+
+    def clear(self) -> None:
+        self.waiting = self.pending_id = None
+
+    def current(self) -> str | None:
+        """What EVI waits for, or None once it has expired."""
+        if self.waiting and self.clock() - self.since > ANSWER_SECONDS:
+            self.clear()
+        return self.waiting
+
+    @property
+    def secret(self) -> bool:
+        """True while the next typed text is a PIN: never printed, shown or remembered."""
+        return self.current() in ("pin", "resume_pin")
+
+    def cancel(self) -> None:
+        """Say no to a waiting action (end of a conversation, or another question came)."""
+        if self.waiting in ("confirm", "pin") and self.pending_id:
+            try:
+                self.hub.confirm(self.pending_id, False)
+            except httpx.HTTPError:
+                pass
+        self.clear()
 
 
 SWITCH_NOTICES = {"online": "went_online", "offline": "went_offline", "cap": "cap_reached"}
@@ -56,12 +99,14 @@ def connection_reply(command: str, brain, lang: LanguagePack) -> str:
 
 
 def run_requests(requests: list[dict], folders: dict[str, str], send,
-                 lang: LanguagePack | None = None) -> tuple[list[str], list[str]]:
-    """Send each request to the hub in order. Returns (spoken parts, printed lines)."""
+                 lang: LanguagePack | None = None,
+                 session: Session | None = None) -> tuple[list[str], list[str]]:
+    """Send each request to the hub in order. Returns (spoken parts, printed lines).
+    With a session, an action that needs a yes or a PIN is asked about, and later ones wait."""
     lang = lang or default_language()
     spoken: list[str] = []
     printed: list[str] = []
-    for request in requests:
+    for i, request in enumerate(requests):
         try:
             response = send(request)
         except httpx.HTTPError as e:
@@ -69,20 +114,138 @@ def run_requests(requests: list[dict], folders: dict[str, str], send,
             spoken.append(lang.reply("hub_down"))
             break
         printed.append(describe(response))
-        spoken.append(describe_spoken(response, folders, lang))
+        status = response.get("status")
+        if session is not None and status in ("needs_confirmation", "needs_pin"):
+            if status == "needs_confirmation":
+                session.wait_for("confirm", response["pending_id"])
+                what = lang.describe_action(response.get("action", request.get("action", "")),
+                                            response.get("params", request.get("params", {})))
+                spoken.append(lang.reply("confirm_ask", what=what))
+            else:
+                session.wait_for("pin", response["pending_id"])
+                spoken.append(lang.reply("pin_ask"))
+            if requests[i + 1:]:
+                printed.append(f"(not done, ask again afterwards: {requests[i + 1:]})")
+            break
+        spoken.append(lang.reply("is_stopped") if status == "stopped"
+                      else describe_spoken(response, folders, lang))
     return spoken, printed
+
+
+PIN_REPLIES = {"pin_wrong": "pin_wrong", "pin_wait": "pin_wait", "expired": "expired",
+               "stopped": "is_stopped", "declined": "declined"}
+
+
+def control_turn(command: str, session: Session, lang: LanguagePack) -> TurnResult:
+    """ "Evi, stop" or "Evi, resume". The stop always ends the conversation."""
+    if command == "stop":
+        session.clear()                 # the hub cancels whatever was waiting
+        try:
+            session.hub.stop()
+        except httpx.HTTPError as e:    # no hub: nothing can run anyway
+            said = lang.reply("stopped")
+            return TurnResult(said, [said, f"(the hub is not reachable: {e})"], "control", True,
+                              hub_stopped=True)
+        said = lang.reply("stopped")
+        return TurnResult(said, [said, "(emergency stop: every action refused until resumed)"],
+                          "control", True, hub_stopped=True)
+    try:
+        answer = session.hub.resume()
+    except httpx.HTTPError as e:
+        return TurnResult(lang.reply("hub_down"), [str(e)], "control")
+    if answer.get("status") == "needs_pin":
+        session.wait_for("resume_pin")
+        said = lang.reply("pin_ask")
+        return TurnResult(said, [said], "control", True)   # the bar's typing is read between turns
+    return resume_answer(answer, session, lang)
+
+
+def resume_answer(answer: dict, session: Session, lang: LanguagePack) -> TurnResult:
+    status = answer.get("status")
+    if status == "running":
+        session.clear()
+        said = lang.reply("resumed")
+        return TurnResult(said, [said], "control", hub_stopped=False)
+    if status == "pin_wrong":                  # try again: still waiting for the PIN
+        session.wait_for("resume_pin")
+    else:
+        session.clear()
+    said = lang.reply(PIN_REPLIES.get(status, "pin_wrong"))
+    return TurnResult(said, [said, f"(resume: {status})"], "control", True)
+
+
+def answer_turn(text: str, typed: bool, session: Session, folders: dict[str, str],
+                lang: LanguagePack) -> TurnResult | None:
+    """The owner answers what EVI asked. None: not an answer, so the turn goes on as usual
+    (a waiting action is then cancelled: only a clear yes runs it)."""
+    waiting = session.current()
+    if waiting is None:
+        return None
+    unsafe = blocked_word(text, lang)
+    answer = None if unsafe else lang.yes_or_no(text)
+    if waiting == "confirm":
+        if answer is None:
+            session.cancel()
+            return None
+        pid = session.pending_id
+        session.clear()
+        try:
+            response = session.hub.confirm(pid, answer == "yes")
+        except httpx.HTTPError as e:
+            return TurnResult(lang.reply("hub_down"), [str(e)], "confirm")
+        status = response.get("status")
+        said = (lang.reply(PIN_REPLIES[status]) if status in PIN_REPLIES
+                else describe_spoken(response, folders, lang))
+        return TurnResult(said, [said, f"(confirmation: {status})"], "confirm")
+    # waiting for a PIN: typed only
+    if answer == "no" or (typed and fold(text) in ("cancel", "annuler", "iptal")):
+        session.cancel()
+        said = lang.reply("declined")
+        return TurnResult(said, [said], "confirm", True)
+    if not typed:
+        said = lang.reply("pin_typed_only")
+        return TurnResult(said, [said, "(spoken input is never used as a PIN)"], "confirm", True)
+    pin = text.strip()
+    try:
+        if waiting == "resume_pin":
+            return resume_answer(session.hub.resume(pin), session, lang)
+        pid = session.pending_id
+        session.clear()
+        response = session.hub.confirm(pid, True, pin)
+    except httpx.HTTPError as e:
+        session.clear()
+        return TurnResult(lang.reply("hub_down"), [str(e)], "confirm")
+    status = response.get("status")
+    said = (lang.reply(PIN_REPLIES[status]) if status in PIN_REPLIES
+            else describe_spoken(response, folders, lang))
+    return TurnResult(said, [said, f"(PIN: {status})"], "confirm", True,
+                      hub_stopped=True if status == "pin_wait" else None)
 
 
 def handle_text(text: str, apps: list[str], folders: dict[str, str], max_commands: int,
                 send, brain=None, lang: LanguagePack | None = None,
-                languages: dict[str, LanguagePack] | None = None) -> TurnResult:
-    """languages: every pack EVI can switch to ({"en": ..., "fr": ...}); None = no switching."""
+                languages: dict[str, LanguagePack] | None = None,
+                session: Session | None = None, typed: bool = False) -> TurnResult:
+    """languages: every pack EVI can switch to ({"en": ..., "fr": ...}); None = no switching.
+    session: emergency stop, yes/no and PIN (roadmap 8); None = the hub's questions are only
+    reported. typed: the text came from the bar's keyboard (needed for a PIN)."""
     lang = lang or default_language()
+    if session is not None and session.secret and typed:
+        # a typed PIN: checked before anything else, never shown, never sent to the model
+        return answer_turn(text, True, session, folders, lang)
     if not (text or "").strip():                     # silence or noise: nothing to answer
         return TurnResult("", ["(I could not make out any words)"], "none", True)
     made_up = lang.made_up(text, apps)               # noise turned into words: never act on it
     if made_up:
         return TurnResult("", [f"(ignored: {made_up})"], "ignored", True)
+
+    if session is not None:                          # "Evi, stop": before everything else
+        command = lang.control_command(text)
+        if command:
+            return control_turn(command, session, lang)
+        answer = answer_turn(text, typed, session, folders, lang)
+        if answer is not None:
+            return answer
 
     if languages:                                    # "Evi, parle français": checked first
         target = find_switch(text, languages.values())
@@ -94,7 +257,7 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
     # "Yes" / "no" to "Shall I try online?": straight to the brain, which asked.
     if brain is not None and getattr(brain, "offering", False) and lang.yes_or_no(text) \
             and not blocked_word(text, lang):
-        return brain_turn(text, folders, send, brain, lang)
+        return brain_turn(text, folders, send, brain, lang, session)
 
     # "Evi, go offline", "how much did I spend?". Never with a blocked word in the sentence.
     command = lang.connection_command(text)
@@ -113,7 +276,7 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
     requests = (parse_many(text, apps, folders, max_commands, lang)
                 if lang.tools_allowed and not blocked else [])
     if requests:                                     # fast path: no model involved
-        spoken, printed = run_requests(requests, folders, send, lang)
+        spoken, printed = run_requests(requests, folders, send, lang, session)
         answer = " ".join(spoken)
         if brain is not None:
             brain.remember(text, answer)             # so follow-up questions make sense
@@ -133,10 +296,11 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
             return TurnResult(lang.reply("cannot"),
                               [f"(ignored for safety: request contains {blocked})"], "none")
         return TurnResult(not_understood, ["I did not understand that command."], "none")
-    return brain_turn(text, folders, send, brain, lang)
+    return brain_turn(text, folders, send, brain, lang, session)
 
 
-def brain_turn(text: str, folders: dict[str, str], send, brain, lang: LanguagePack) -> TurnResult:
+def brain_turn(text: str, folders: dict[str, str], send, brain, lang: LanguagePack,
+               session: Session | None = None) -> TurnResult:
     """The language model's part of a turn: its answer, its checked actions, and notes."""
     not_understood = lang.reply("not_understood")
     try:
@@ -144,7 +308,7 @@ def brain_turn(text: str, folders: dict[str, str], send, brain, lang: LanguagePa
     except LLMError as e:
         return TurnResult(lang.reply("llm_down"), [str(e)], "none")
 
-    spoken, printed = run_requests(reply.requests, folders, send, lang)
+    spoken, printed = run_requests(reply.requests, folders, send, lang, session)
     change = brain.connection_change() if hasattr(brain, "connection_change") else None
     notice = [lang.reply(SWITCH_NOTICES[change])] if change else []
     parts = notice + ([reply.text] if reply.text else []) + spoken

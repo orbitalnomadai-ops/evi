@@ -4,7 +4,7 @@ Milestones in rough order. Tick a box when a milestone is finished and tested on
 Sizes are rough: S = a session or two, M = several sessions, L = a phase of its own.
 Details and measured numbers live in `CLAUDE.md`.
 
-Last updated: 2026-12-21. Done 7, in progress 3, remaining 7.
+Last updated: 2026-12-21. Done 7, in progress 4, remaining 6.
 
 ## Done
 
@@ -25,6 +25,11 @@ Last updated: 2026-12-21. Done 7, in progress 3, remaining 7.
       language. Tried with the microphone 2026-12-21: commands and switching work in all three languages.
 
 ## In progress
+
+- [ ] 8. **Safety brakes** (built 2026-12-21, not yet tried with the microphone): emergency stop by voice,
+      Ctrl+Alt+S or the bar's menu (survives a restart); spoken yes/no for MEDIUM actions; typed PIN for
+      HIGH ones, three wrong PINs stop EVI for 5 minutes. Still to do: owner sets a PIN, tries it by voice
+      and in the bar, reviews the French and Turkish wording. Needed before app control (next).
 
 - [ ] 9. **Religious-content rule in code** (built 2026-12-21, not yet tried on the laptop):
       `[religion]` words per pack, questions never reach the model, verified entries only (`config/religion/`, empty until the owner adds some), the model's
@@ -48,7 +53,6 @@ Last updated: 2026-12-21. Done 7, in progress 3, remaining 7.
 
 ## Remaining
 
-- [ ] 8. **Emergency stop, PIN, spoken confirmation** for MEDIUM-risk actions (M).
 - [ ] 10. **Prayer-time reminders (Phase 8)** (M).
 - [ ] 11. **General reminders and automation** (M; not planned in detail yet).
 - [ ] 12. **Streamed spoken replies** (S).
