@@ -190,7 +190,7 @@ def test_tray_toggles_the_bar_and_shows_the_state(app):
     tray.refresh()
     assert tray.icon.toolTip() == "EVI: STOPPED"
     assert tray_state(Snapshot(stopped=True), "idle") == "stopped"
-    labels = [a.text() for a in tray.menu.actions() if a.text()]
+    labels = [a.text() for a in tray.menu.actions() if a.text() and a.isVisible()]
     assert labels == ["Hide the bar", "Listen now", "Emergency stop (Ctrl+Alt+S)", "Quit EVI"]
 
 

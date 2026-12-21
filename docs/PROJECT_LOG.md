@@ -4,7 +4,28 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
-## 2026-12-22: repeating reminders and snooze
+## 2026-12-22: repeating reminders, snooze, and routines
+
+- **Routines (owner approved the design as shown, 2026-12-22):** `core/routines.py`. One phrase
+  ("Evi, good morning"), the bar's or tray's Routines menu, or a set time (`at`, `days`) runs the
+  owner's fixed steps from `evi.toml`; the model never makes or changes one. EVI says the spoken
+  steps (date and time, prayer times, reminders for today or tomorrow, the owner's own
+  sentences), then runs the actions through the hub (open, switch to, maximize/minimize/restore
+  an allowed app, volume to a level, media keys, system stats, waits). Only low-risk actions;
+  close, typing and buttons are refused, and so is the whole routine if any step is wrong
+  (checked at start, reason printed). A failed step does not stop the rest ("Done, but these did
+  not work: ..."); the emergency stop ends a routine, and none runs while stopped. At a set time a
+  routine with actions asks "Shall I run your morning routine?" and only the owner's spoken yes
+  (voice check) runs it; one with only spoken steps is just said. Examples in `evi.toml`:
+  morning (weekdays 07:00) and night (no time). `python -m core.routines check` shows what each
+  would do without running it.
+- **Design adjustments found while building:** the volume tool could only go up/down/mute, so it
+  gained "set to a level" (down to 0, then up in 2% steps); `media pause` does not exist on
+  Windows (only a play/pause toggle), so the night example has no media step.
+- **Checked:** the real config's routines in en/fr/tr (spoken text with real prayer times), the
+  real bar and tray menus built offscreen. 828 tests. Not tried by voice; no routine run against
+  the real hub (it would move the volume).
+
 
 - **Repeating reminders:** "remind me every day at 7 to take my medicine", "every morning /
   evening at ...", "every weekday at 8", "every Friday at 1 pm", "on Fridays at 9"; French

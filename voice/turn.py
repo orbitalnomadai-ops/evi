@@ -40,6 +40,7 @@ class TurnResult:
     ends_conversation: bool = False         # True: go back to waiting for the wake word
     switch_to: str | None = None            # a language code: the caller switches language
     hub_stopped: bool | None = None         # True/False when this turn stopped or resumed the hub
+    then: object = None                     # () -> (spoken, printed): run after speaking (routines)
 
 
 ANSWER_SECONDS = 60.0     # like the hub: a question EVI asked is forgotten after this long
@@ -247,14 +248,15 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
                 send, brain=None, lang: LanguagePack | None = None,
                 languages: dict[str, LanguagePack] | None = None,
                 session: Session | None = None, typed: bool = False, prayer=None,
-                reminders=None, voice_ok=None) -> TurnResult:
+                reminders=None, voice_ok=None, routines=None) -> TurnResult:
     """languages: every pack EVI can switch to ({"en": ..., "fr": ...}); None = no switching.
     session: emergency stop, yes/no and PIN (roadmap 8); None = the hub's questions are only
     reported. typed: the text came from the bar's keyboard (needed for a PIN).
     prayer: a core.prayer_clock.PrayerClock; its calculated answers come before the religion rule.
     reminders: a core.reminders.Reminders ("remind me in 20 minutes to ...", "set a timer").
     voice_ok: () -> (accepted, score) for this turn's sound (speaker verification); asked only
-    for a "yes" to EVI's question and for "Evi, resume". None: typed, or the check is off."""
+    for a "yes" to EVI's question and for "Evi, resume". None: typed, or the check is off.
+    routines: a core.routines.Routines ("Evi, good morning": the owner's fixed steps)."""
     if typed:
         voice_ok = None
     lang = lang or default_language()
@@ -296,6 +298,26 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
     if command and not blocked_word(text, lang):
         said = connection_reply(command, brain, lang)
         return TurnResult(said, [said], "connection")
+
+    # Routines: the owner's own fixed steps, never the model's. "Yes" / "no" to "Shall I run your
+    # morning routine?" (asked at its set time; the yes is voice-checked), or the routine's
+    # phrase said on its own ("Evi, good morning"). Never with a blocked word.
+    if routines is not None and not blocked_word(text, lang):
+        offered = routines.offer()
+        answer = lang.yes_or_no(text) if offered is not None else None
+        if answer == "no":
+            routines.offered = None
+            said = lang.reply("routine_declined")
+            return TurnResult(said, [said], "routine")
+        routine = offered if answer == "yes" else routines.find(text, lang)
+        if routine is not None:
+            if answer == "yes":                      # a stranger's yes leaves the question
+                refused = voice_refused(voice_ok, lang)
+                if refused:
+                    return refused
+                routines.offered = None
+            said, lines, then = routines.turn(routine, send, lang, session, folders)
+            return TurnResult(said, lines, "routine", then=then)
 
     # "Remind me in 20 minutes to ...", "set a timer for 5 minutes": read by fixed rules and
     # stored on the laptop; the reminder repeats only the owner's own words and runs no tool, so

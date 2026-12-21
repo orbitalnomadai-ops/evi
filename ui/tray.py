@@ -66,6 +66,8 @@ class Tray:
         self.menu.addAction(self.toggle_action)
         self.menu.addAction("Listen now", status.ask_listen)
         self.menu.addAction("Emergency stop (Ctrl+Alt+S)", status.ask_emergency_stop)
+        self.routines_menu = self.menu.addMenu("Routines")
+        self.routines_menu.menuAction().setVisible(False)     # shown when there are routines
         self.menu.addSeparator()
         self.menu.addAction("Quit EVI", QApplication.quit)
         self.menu.aboutToShow.connect(self._update_menu)
@@ -88,8 +90,18 @@ class Tray:
             self.icon.setIcon(dot_icon(state))
             self.icon.setToolTip(f"EVI: {TIPS.get(state, state)}")
 
+    def _fill_routines(self) -> None:
+        """Rebuilt each time the menu opens: the routines in the current language."""
+        self.routines_menu.clear()
+        code = (self.status.snapshot().language or "en").lower()
+        items = self.status.routine_menu(code)
+        self.routines_menu.menuAction().setVisible(bool(items))
+        for label, said in items:
+            self.routines_menu.addAction(label, lambda s=said: self.status.ask_typed(s))
+
     def _update_menu(self) -> None:
         self.toggle_action.setText("Hide the bar" if self.bar.isVisible() else "Show the bar")
+        self._fill_routines()
 
     def _clicked(self, reason) -> None:
         if reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick):

@@ -65,6 +65,20 @@ blocked_words = [
 ]
 
 [replies]
+routine_time_date = "It is {day}, {date}, {time}."
+routine_prayers_left = "Prayer times still to come in {place}: {times}."
+routine_prayers_done = "All of today's prayer times have begun."
+routine_reminders_today = "Today: {items}."
+routine_reminders_tomorrow = "Tomorrow: {items}."
+routine_no_reminders_today = "No reminders today."
+routine_no_reminders_tomorrow = "No reminders tomorrow."
+routine_failed = "Done, but these did not work: {steps}."
+routine_step_open = "opening {app}"
+routine_stopped = "I stopped the routine: everything is stopped."
+routine_ask = "Shall I run {name}?"
+routine_named = "your {name} routine"
+routine_declined = "Okay, I will not run it."
+routine_starting = "Starting {name}."
 snooze_set = "Okay, I will remind you again in {length}."
 snooze_nothing = "There is nothing to snooze."
 repeat_need_time = "Tell me the time too, for example: remind me every day at 7 to take my medicine."

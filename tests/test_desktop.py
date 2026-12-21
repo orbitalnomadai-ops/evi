@@ -397,3 +397,12 @@ def test_model_press_proposals_are_checked():
     _, rejected = proposals_to_requests([call("press_button", name="chrome", button="send")],
                                         APPS, FOLDERS, user_text="press send in chrome")
     assert rejected
+
+
+def test_volume_set_to_a_level(fake):
+    d = fake()
+    assert tools.volume({"change": "set", "level": 30}) == {"volume": "set", "level": 30}
+    assert d.done == [("press", "volume_down", 50), ("press", "volume_up", 15)]
+    for bad in (-1, 101, "loud", None):
+        with pytest.raises(tools.ToolError):
+            tools.volume({"change": "set", "level": bad})

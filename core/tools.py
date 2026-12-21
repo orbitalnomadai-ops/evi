@@ -130,8 +130,19 @@ def media(params: dict) -> dict:
 def volume(params: dict) -> dict:
     from core.desktop import VOLUME_STEPS, get_desktop
     change = str(params.get("change", ""))
+    if change == "set":          # routines: "volume 30". Down to 0 (50 presses of 2%), then up.
+        try:
+            level = int(params.get("level"))
+        except (TypeError, ValueError):
+            raise ToolError("level must be a whole number from 0 to 100") from None
+        if not 0 <= level <= 100:
+            raise ToolError("level must be a whole number from 0 to 100")
+        desktop = get_desktop()
+        desktop.press("volume_down", 50)
+        desktop.press("volume_up", round(level / 2))
+        return {"volume": "set", "level": level}
     if change not in ("up", "down", "mute"):
-        raise ToolError("change must be up, down or mute")
+        raise ToolError("change must be up, down, mute or set")
     get_desktop().press("mute" if change == "mute" else f"volume_{change}",
                         1 if change == "mute" else VOLUME_STEPS)
     return {"volume": change}

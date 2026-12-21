@@ -569,6 +569,28 @@ class Reminders:
         when = say_repeat(item, now, lang) if item.repeat else say_when(item.when, now, lang)
         return lang.reply("reminder_item", when=when, what=item.what) if item.what else when
 
+    def on_day(self, day, lang: LanguagePack) -> list[str]:
+        """Reminders that ring on this day (repeating ones included), by time, for routines:
+        ["at 7:00 AM, take your medicine", ...]. Timers are left out."""
+        now = self._now()
+        with self._lock:
+            items = [x for x in self.items if x.kind == "reminder"]
+        found = []
+        for x in items:
+            when = x.when.astimezone(now.tzinfo)
+            if x.repeat:
+                if not allowed_day(x.repeat, day.weekday()):
+                    continue
+                when = datetime.combine(day, clock_time(when.hour, when.minute), tzinfo=now.tzinfo)
+                if when <= now:
+                    continue
+            elif when.date() != day:
+                continue
+            said = say_when(when, when.replace(hour=0, minute=0), lang)   # "at 7:00 AM"
+            found.append((when, lang.reply("reminder_item", when=said, what=x.what) if x.what
+                          else said))
+        return [text for _, text in sorted(found)]
+
     def _list(self, lang: LanguagePack, only: str = "") -> str:
         with self._lock:
             items = [x for x in self.items if not only or x.kind == only]

@@ -106,6 +106,22 @@ def start_reminders(cfg: dict, status: Status, get_lang):
     return store
 
 
+def start_routines(cfg: dict, apps: list[str], status: Status, prayer, reminders, get_lang):
+    """The owner's routines ([routines.<name>] in evi.toml); timed ones in a thread. None if
+    there are none. Broken routines are refused with the reason printed."""
+    from core.routines import Routines, load_routines
+    found = load_routines(cfg, apps)
+    if not found:
+        return None
+    routines = Routines(found, prayer=prayer, reminders=reminders)
+    timed = [f"{r.name} {r.at[0]:02d}:{r.at[1]:02d} {r.days}" for r in found.values() if r.at]
+    print(f"  (routines: {', '.join(found)}" + (f"; timed: {', '.join(timed)}" if timed else "")
+          + ")")
+    routines.start(lambda text, ask: status.announce(text, follow_up=ask), get_lang)
+    status.routines = routines            # the bar's and tray's Routines menu
+    return routines
+
+
 def start_voice_check(voice_cfg: dict):
     """Speaker verification for "yes" and "Evi, resume" ([voice] speaker_check). None if off."""
     from voice.speaker import from_config
@@ -346,6 +362,8 @@ def run(args, status: Status) -> None:
     prayer = start_prayer_clock(cfg.get("prayer", {}), status, lambda: lang)
     reminders = start_reminders(cfg.get("reminders", {}), status, lambda: lang)
     voice_check = start_voice_check(voice)
+    routines = start_routines(cfg.get("routines", {}), apps, status, prayer, reminders,
+                              lambda: lang)
 
     print(f"Ready. Say '{wake_label(voice['wake_word_model'])}'"
           + (f" or press {hotkey.combo}" if hotkey else "")
@@ -461,7 +479,7 @@ def run(args, status: Status) -> None:
 
                     turn = handle_text(text, apps, folders, max_commands, send, brain, lang,
                                        packs, session, typed=bool(typed), prayer=prayer,
-                                       reminders=reminders,
+                                       reminders=reminders, routines=routines,
                                        voice_ok=voice_checker(voice_check, audio, typed))
                     text = ""                     # a PIN must not linger
                     if turn.hub_stopped is not None:
@@ -483,6 +501,15 @@ def run(args, status: Status) -> None:
                     show_status(said=turn.spoken)
                     if turn.spoken:
                         say(turn.spoken, None if typed else t0)
+                    if turn.then is not None:     # a routine: its actions after its words
+                        show_status(state="thinking")
+                        more, printed = turn.then()
+                        for line in printed:
+                            print(f"  {line}")
+                        if more:
+                            print(f"  EVI: {more}")
+                            show_status(said=more)
+                            say(more)
                     show_status(state="idle")
                     turns += 1
                     typed = ""                    # after a typed sentence, follow-ups are spoken

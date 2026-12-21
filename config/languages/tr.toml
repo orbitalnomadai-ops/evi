@@ -47,6 +47,20 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+routine_time_date = "Bugün {day}, {date}, saat {time}."
+routine_prayers_left = "{place} için kalan namaz vakitleri: {times}."
+routine_prayers_done = "Bugünün bütün namaz vakitleri girdi."
+routine_reminders_today = "Bugün: {items}."
+routine_reminders_tomorrow = "Yarın: {items}."
+routine_no_reminders_today = "Bugün hatırlatma yok."
+routine_no_reminders_tomorrow = "Yarın hatırlatma yok."
+routine_failed = "Bitti, ama şunlar olmadı: {steps}."
+routine_step_open = "{app} açılması"
+routine_stopped = "Rutini durdurdum: her şey durduruldu."
+routine_ask = "{name} başlatayım mı?"
+routine_named = "{name} rutininizi"
+routine_declined = "Tamam, başlatmıyorum."
+routine_starting = "Başlıyorum."
 snooze_set = "Tamam, {length} sonra tekrar hatırlatacağım."
 snooze_nothing = "Ertelenecek bir şey yok."
 repeat_need_time = "Saati de söyleyin, örneğin: bana her gün saat 7'de ilacımı hatırlat."

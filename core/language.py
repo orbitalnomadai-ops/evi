@@ -99,7 +99,12 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "reminder_item", "timer_item", "reminders_none", "cancelled", "which_one",
               "need_time", "need_duration", "too_far", "timer_too_long", "too_many",
               "voice_not_recognised", "voice_not_recognised_stopped",
-              "snooze_set", "snooze_nothing", "repeat_need_time", "repeat_unsupported")
+              "snooze_set", "snooze_nothing", "repeat_need_time", "repeat_unsupported",
+              "routine_time_date", "routine_prayers_left", "routine_prayers_done",
+              "routine_reminders_today", "routine_reminders_tomorrow",
+              "routine_no_reminders_today", "routine_no_reminders_tomorrow", "routine_failed",
+              "routine_step_open", "routine_stopped", "routine_ask", "routine_named",
+              "routine_declined", "routine_starting")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"

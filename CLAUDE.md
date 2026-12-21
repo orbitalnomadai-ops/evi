@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 790 tests
+python -m pytest -q                # always run first; about 830 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -54,6 +54,7 @@ python -m core.pin set            # choose the PIN for high-risk actions (also: 
 python -m ui.glow_test             # floating bar light in tkinter and PySide6: CPU use, smoothness
 python -m core.places import      # once: the offline city list for prayer times (3.4 MB, GeoNames)
 python -m core.prayer_check        # EVI's prayer times against Aladhan, 9 public cities (online)
+python -m core.routines check      # what each routine would do, without running anything
 python -m core.uia_compare         # buttons found inside open allowed apps, two libraries (read-only)
 python -m core.scripture_import    # download Quran (QuranEnc) and Sahih hadith (HadeethEnc); --check, --limit N
 python -m core.llm_eval --models qwen3.5:4b claude-haiku-5-5 --runs 3   # claude-* costs real money
@@ -94,6 +95,16 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   the next day when it rings; "on Friday at 9" once. Snooze: after a reminder or timer rings EVI
   listens 8 s without the wake word (`Status.announce(..., follow_up=True)`); "snooze" (10 min,
   `snooze_minutes`) or "snooze 5 minutes" within 15 minutes of the ring.
+- Routines (2026-12-22, owner approved the design): `core/routines.py`, `[routines.<name>]` in
+  `evi.toml` (`say` phrases per language, optional `title`, `at` + `days`, up to 12 `steps`).
+  Steps: spoken (time_date, prayer_today, prayer_left, next_prayer, reminders_today/tomorrow,
+  `say <text>`), low-risk actions through the hub (open / switch_to / maximize / minimize /
+  restore <app>, volume 0-100 / up / down / mute, media, system_stats), `wait` 1-10 s. Checked
+  at start: a broken routine is refused whole. In a turn just before reminders: the phrase said
+  on its own; spoken part first, then `TurnResult.then()` runs the actions. Timed: spoken-only
+  routines are said; with actions EVI asks "Shall I run ...?" (`Routines.offered`, 60 s, the
+  yes voice-checked). Bar and tray Routines menus send the phrase as typed text.
+  `volume` gained `change = "set", level` (50 presses down, then up; 2% each).
 - `config/languages/<code>.toml`: language packs (router words, goodbye phrases, blocked words, spoken
   replies, Whisper hint). `voice.language` in `evi.toml` picks the pack. Functions take an optional `lang`
   and fall back to English. `tools_allowed = false` means chat only, no tools (router skipped, model
@@ -295,6 +306,9 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   or "check prayer times online" (Aladhan, rounded position). Windows' automatic time zone is off on
   the owner's laptop: abroad, reminders come at the right moment but times are said in Turkey's
   clock. No Ramadan Isha change for Umm al-Qura. Not tried by voice yet.
+- Routines: not tried by voice yet. `media play_pause` is a toggle (Windows has no pause-only
+  key), so a routine may start music. `say` sentences are not translated. A timed routine is
+  skipped if the laptop was asleep (no catch-up). No close, typing or buttons in routines.
 - Reminders: repeats only daily, weekdays or one weekday at a fixed time (not "every 2 hours",
   not monthly); snooze only the last one that rang; a sentence with a blocked word is
   never a reminder ("remind me to send ..."). They are not written to the hub's audit log (they run

@@ -357,6 +357,11 @@ class Bar(QWidget):
             act.setEnabled(bool(phrase(key)) and self.snap.online is not None)
             act.triggered.connect(lambda _=False, k=key: self.status.ask_typed(phrase(k)))
             menu.addAction(act)
+        routines = self.status.routine_menu(self.snap.language.lower() or "en")
+        if routines:
+            sub = menu.addMenu("Routines")
+            for label, said in routines:
+                sub.addAction(label, lambda s=said: self.status.ask_typed(s))
         menu.addSeparator()
         hide = QAction("Hide text", menu, checkable=True)
         hide.setChecked(self.settings.get("hide_text", False))

@@ -133,6 +133,29 @@ online_lookup = true           # allows "find my location online" (ipapi.co), on
 enabled = true
 snooze_minutes = 10
 
+# Routines (roadmap 11): one phrase runs your own fixed steps; the model never makes or changes one.
+# Said on its own ("Evi, good morning"), from the bar's or tray's Routines menu, or at "at" on
+# "days" (daily, weekdays or a day name). At a set time, a routine that opens apps first asks
+# "Shall I run ...?" and only your spoken yes runs it. Steps:
+#   spoken: time_date, prayer_today, prayer_left, next_prayer, reminders_today,
+#           reminders_tomorrow, say <your own sentence>
+#   actions (low risk, through the hub): open / switch_to / maximize / minimize / restore <app>,
+#           volume <0-100> / up / down / mute, media play_pause / next / previous, system_stats
+#   wait <1-10 seconds>. At most 12 steps. A broken routine is refused whole when EVI starts.
+# title: how EVI names it in each language ("Shall I run your morning routine?").
+[routines.morning]
+say   = { en = ["good morning"], fr = ["bonjour"], tr = ["günaydın"] }
+title = { en = "morning", fr = "du matin", tr = "sabah" }
+at    = "07:00"
+days  = "weekdays"
+steps = ["time_date", "prayer_today", "reminders_today", "say Have a good day.",
+         "open notepad", "wait 2", "maximize notepad"]
+
+[routines.night]
+say   = { en = ["good night"], fr = ["bonne nuit"], tr = ["iyi geceler"] }
+title = { en = "night", fr = "du soir", tr = "gece" }
+steps = ["next_prayer", "reminders_tomorrow", "volume 20"]
+
 [llm]
 model = "qwen3.5:4b"
 base_url = "http://127.0.0.1:11434"

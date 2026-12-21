@@ -60,6 +60,7 @@ class Status:
     commands: queue.SimpleQueue = field(default_factory=queue.SimpleQueue, repr=False)
     stop_speaking: callable = None      # set by the assistant: cuts EVI's voice off
     emergency_stop: callable = None     # set by the assistant: stops the hub and EVI's voice
+    routines: object = None             # set by the assistant: core.routines.Routines (menus)
 
     # ---- written by the assistant -----------------------------------------------------------
     def set(self, **changes) -> None:
@@ -130,6 +131,18 @@ class Status:
         """The bar's menu: everything stops until "Evi, resume"."""
         if self.emergency_stop is not None:
             self.emergency_stop()
+
+    def routine_menu(self, code: str) -> list[tuple[str, str]]:
+        """(label, phrase) for each routine with a phrase: the menus send the phrase as typed
+        text, so a routine from the menu goes through the same checks as a spoken one."""
+        if self.routines is None:
+            return []
+        out = []
+        for routine in self.routines.routines.values():
+            phrase = routine.first_phrase(code)
+            if phrase:
+                out.append((routine.name.replace("_", " ").capitalize(), phrase))
+        return out
 
     def announce(self, text: str, follow_up: bool = False) -> None:
         """Something EVI should say on its own (a prayer time, a reminder), when it is free.
