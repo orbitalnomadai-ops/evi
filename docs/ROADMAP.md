@@ -59,5 +59,8 @@ Last updated: 2026-12-21. Done 7, in progress 3, remaining 7.
 
 ## Set aside
 
+- [ ] **Any language, online only** (owner, 2026-12-21): chat in any language when EVI uses Claude.
+      Needs a way to keep religious questions and blocked words safe in languages without a reviewed
+      pack. Later.
 - [ ] **Arabic**: sentences already written in `voice/stt_compare.py`; add `"ar"` back to `LANGUAGES`
       and write its language pack when the owner decides.
