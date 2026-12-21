@@ -71,3 +71,10 @@ example = "İngilizce konuş"
 en = ["ingilizce", "english"]
 fr = ["fransızca"]
 tr = ["türkçe"]
+
+[switch.whole]
+# How Whisper, listening in Turkish, writes French language names (owner's test, 2026-12-21):
+# "parle français" -> "Parle França", "parle anglais" -> "Parla Angle". Whole word only, and only
+# together with a speaking verb.
+en = ["angle"]
+fr = ["franca"]

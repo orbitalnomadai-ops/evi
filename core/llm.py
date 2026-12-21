@@ -7,6 +7,10 @@ class LLMError(Exception):
     """The language model could not be reached or refused. Safe to show to the user."""
 
 
+class LLMTimeout(LLMError):
+    """Ollama is there but did not answer in time (for example: the model is still loading)."""
+
+
 class OllamaClient:
     def __init__(self, model: str, base_url: str = DEFAULT_URL, timeout: float = 120.0,
                  num_ctx: int = 4096, temperature: float = 0.2, keep_alive: str = "30m",
@@ -24,6 +28,8 @@ class OllamaClient:
     def _post(self, payload: dict):
         try:
             return self._client.post(f"{self.base_url}/api/chat", json=payload)
+        except self._httpx.TimeoutException as e:
+            raise LLMTimeout(f"Ollama at {self.base_url} did not answer in time ({e})") from e
         except self._httpx.HTTPError as e:
             raise LLMError(f"Cannot reach Ollama at {self.base_url}. Is it running? ({e})") from e
 

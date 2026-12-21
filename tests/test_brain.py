@@ -137,3 +137,39 @@ def test_requests_match_ignores_order_but_not_content():
     assert not requests_match([a], [a, b])
     assert not requests_match([a], [{"action": "open_app", "params": {"name": "calculator"}}])
     assert requests_match([], [])
+
+# ---- slow first load (2026-12-21: Ollama took over 2 minutes after the laptop started) ----
+def test_timeout_is_reported_as_llm_timeout():
+    import httpx
+    import pytest
+    from core.llm import LLMError, LLMTimeout, OllamaClient
+
+    class Slow:
+        def post(self, *a, **k):
+            raise httpx.ReadTimeout("timed out")
+
+    class Down:
+        def post(self, *a, **k):
+            raise httpx.ConnectError("refused")
+
+    with pytest.raises(LLMTimeout):
+        OllamaClient("m", client=Slow()).chat([])
+    with pytest.raises(LLMError) as e:
+        OllamaClient("m", client=Down()).chat([])
+    assert not isinstance(e.value, LLMTimeout)
+
+
+def test_assistant_keeps_a_slow_model_but_drops_a_missing_one(monkeypatch):
+    import httpx
+    from voice.assistant import load_brain
+
+    cfg = {"llm": {"model": "m"}, "voice": {}}
+    for error, kept in [(httpx.ReadTimeout("timed out"), True), (httpx.ConnectError("refused"), False)]:
+        class Client:
+            def __init__(self, *a, **k):
+                pass
+
+            def post(self, *a, **k):
+                raise error
+        monkeypatch.setattr(httpx, "Client", Client)
+        assert (load_brain(cfg, ["notepad"], {}) is not None) == kept

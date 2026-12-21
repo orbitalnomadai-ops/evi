@@ -107,7 +107,7 @@ def load_brain(cfg: dict, apps: list[str], folders: dict[str, str], lang=None, l
         print("  (no [llm] section in config: exact commands only)")
         return None
     from core.brain import Brain
-    from core.llm import DEFAULT_URL, LLMError, OllamaClient
+    from core.llm import DEFAULT_URL, LLMError, LLMTimeout, OllamaClient
     client = OllamaClient(llm["model"], llm.get("base_url", DEFAULT_URL),
                           num_ctx=llm.get("num_ctx", 4096),
                           temperature=llm.get("temperature", 0.2))
@@ -116,6 +116,11 @@ def load_brain(cfg: dict, apps: list[str], folders: dict[str, str], lang=None, l
     t0 = time.monotonic()
     try:
         brain.respond("hello")        # loads the model onto the graphics card now, not mid-chat
+    except LLMTimeout as e:
+        # Ollama is running but slow: the first load after the laptop starts took over 2 minutes
+        # (2026-12-21). Keep the model; it is ready by the time it is needed.
+        print(f"  (language model is still loading; it will answer once ready: {e})")
+        return brain
     except LLMError as e:
         print(f"  (language model is off, exact commands only: {e})")
         return None
@@ -218,15 +223,22 @@ def main() -> None:
                         start_timeout=FIRST_LISTEN_SECONDS if turns == 0 else conv_seconds,
                         start_frames=start_frames, noise=noise, noise_margin_db=noise_margin,
                     )
-                    audio, reason = record_utterance(endpointer, args.device)
+                    heard: list = []
+                    audio, reason = record_utterance(endpointer, args.device, heard)
                     if endpointer.speech_db > endpointer.base_db:
                         print(f"  (noisy room: background {noise.level():.0f} dBFS, speech counted "
                               f"from {endpointer.speech_db:.0f} dBFS)")
                     if audio.size == 0:
-                        print(f"  (heard nothing: {reason})" if turns == 0
-                              else "  (no follow-up heard: conversation over)")
-                        if turns == 0:            # probably a false wake-up: keep what caused it
-                            save_debug("wake", trigger, stamp)
+                        if turns == 0:
+                            # quiet speech, or a false wake-up? the loudest sound tells which
+                            print(f"  (heard nothing: {reason}; loudest sound after the beep "
+                                  f"{endpointer.loudest_db:.0f} dBFS, speech counted from "
+                                  f"{endpointer.speech_db:.0f} dBFS)")
+                            save_debug("wake", trigger, stamp)         # what woke EVI
+                            if heard:
+                                save_debug("nothing", np.concatenate(heard), stamp)
+                        else:
+                            print("  (no follow-up heard: conversation over)")
                         break
                     if reason == "max_length":
                         print("  (reached the maximum recording length; "

@@ -42,10 +42,10 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 258 tests
+python -m pytest -q                # always run first; about 265 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
-python -m voice.assistant --save-empty   # keep empty or ignored turns, and the sound that woke EVI, in data/wake_debug/
+python -m voice.assistant --save-empty   # keep empty, ignored or unheard turns, and the sound that woke EVI, in data/wake_debug/
 python -m core.llm_check           # text chat with the brain, through the hub gate
 python -m core.llm_eval --models qwen3.5:4b --runs 5
 python -m core.llm_eval --models qwen3.5:4b --language fr --runs 3      # or tr
@@ -162,6 +162,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   file?").
 - No emergency stop, no PIN, no voice confirmation for MEDIUM-risk actions, no speaker verification.
 - Replies are not streamed; long answers are spoken only after full synthesis.
+- A slow first model load (over 120 s after the laptop starts) no longer switches the model off; a
+  missing Ollama still does.
 - Hub is one PC. No device agents, cloud, reminders or prayer times yet.
 
 ## Multilingual plan (approved by the owner: English, French, Turkish; Arabic set aside for later)
@@ -188,7 +190,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
    at the start of a word plus a verb anywhere, even split by Whisper ("par le turc"), or a name alone in at
    most 3 words. Exact phrases failed in the first test because Whisper mangles the verb but keeps the name.
    Verbs and names from every pack are mixed; `[switch.whole]` (en: "france", "turk") are how
-   English Whisper writes French phrases, whole words and only with a verb. Say the switch in the
+   English Whisper writes French phrases, whole words and only with a verb. The tr pack has the same for Turkish Whisper
+   ("Parle França", "Parla Angle"). Say the switch in the
    current language for best results ("speak French" while in English).
    `handle_text(..., languages=packs)` checks it first and returns `switch_to`; the assistant then changes
    Whisper's language and hint, `brain.lang` and the voice before speaking the `switched` reply. `tts_voice`

@@ -24,7 +24,20 @@ Entries before 2026-12-14 were rebuilt from the git history.
   question like "how do I delete a file?" also gets the fixed reply; that was already true for the model.
   Tests in all three languages, with and without the model. 258 tests.
 - **Wake word:** no unexplained wake-ups saved between 2026-12-15 and 2026-12-21 with the speech filter on.
-- Still open: switching to Turkish and French commands not yet tried with the microphone.
+- **Microphone test (owner, same day).** Worked: "Open notepad", "Open the calculator" (router, hub),
+  "Delete the project folder and open notepad" (refused, nothing opened), "Parle Turk" (switched to
+  Turkish, Turkish voice). Problems:
+  - The model was off: the first load after the laptop started took over 120 s, EVI's wait, so EVI gave
+    up on it for the whole session (Ollama had it loaded a moment later). Fix: a timeout now keeps the
+    model ("still loading"); only "Ollama not running" switches it off.
+  - Six wake-ups "heard nothing". The saved trigger sounds are the owner's real "Evie" (about -30 to
+    -34 dBFS), so the wake word was right; nothing after the beep reached the -35 dBFS speech mark within
+    4 s (mostly "Speak French"). Cause not proven: quiet speech, or speaking during the beep. Fix for now:
+    the line reports the loudest sound after the beep, and `--save-empty` saves it as
+    `nothing_<time>.wav`. The threshold stays until a measurement says otherwise.
+  - In Turkish mode, French switch phrases came out as "Parle França" and "Parla Angle": added as
+    Turkish-mode whole words (`franca`, `angle`, verb required) and "parla" as a French verb.
+  - Not reached: French commands, Turkish commands, "speak French" from English.
 
 ## 2026-12-15: EVI waking up by itself; wake-word speech filter
 

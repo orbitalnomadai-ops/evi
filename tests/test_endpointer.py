@@ -31,3 +31,10 @@ def test_maximum_length_is_enforced():
     ep = Endpointer()                      # 8 s = 100 frames
     results = feed_all(ep, [LOUD] * 100)
     assert results[-1] == "max_length"
+
+def test_loudest_level_explains_a_no_speech():
+    # Speech just under the threshold (-37 dBFS vs -35) never starts a recording;
+    # the loudest level says how close it was.
+    ep = Endpointer()
+    results = feed_all(ep, [QUIET] * 10 + [-37.0] * 10 + [QUIET] * 30)
+    assert results[-1] == "no_speech" and ep.loudest_db == -37.0

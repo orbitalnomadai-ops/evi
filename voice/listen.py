@@ -78,12 +78,14 @@ class Endpointer:
         self._start_limit = round(start_timeout / frame_seconds)
         self._start_frames = max(1, start_frames)
         self.started = False
+        self.loudest_db = float("-inf")   # loudest frame heard so far, to explain "no_speech"
         self._frames = 0
         self._silent = 0
         self._loud_run = 0
 
     def feed(self, level_db: float) -> str | None:
         self._frames += 1
+        self.loudest_db = max(self.loudest_db, level_db)
         if self.noise is not None:
             self.noise.add(level_db)
             self.speech_db = self.noise.threshold(self.base_db, self.noise_margin_db)
@@ -104,9 +106,11 @@ class Endpointer:
         return None
 
 
-def record_utterance(endpointer: Endpointer, device: int | None = None):
+def record_utterance(endpointer: Endpointer, device: int | None = None,
+                     heard: list | None = None):
     """Record from the microphone until the endpointer says stop.
-    Returns (int16 audio, reason). Audio is empty if nothing was said."""
+    Returns (int16 audio, reason). Audio is empty if nothing was said.
+    heard: if a list is given, every frame read is added to it (to save what a "no_speech" heard)."""
     preroll: deque = deque(maxlen=PRE_ROLL_FRAMES)
     audio: list = []
     with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="int16",
@@ -114,6 +118,8 @@ def record_utterance(endpointer: Endpointer, device: int | None = None):
         while True:
             frame, _ = stream.read(FRAME)
             frame = frame.ravel()
+            if heard is not None:
+                heard.append(frame)
             was_started = endpointer.started
             reason = endpointer.feed(frame_dbfs(frame))
             if endpointer.started:

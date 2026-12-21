@@ -24,6 +24,8 @@ APPS, FOLDERS = ["notepad", "calculator"], {"documents": "~/Documents"}
     # French phrases said while Whisper listened in English (owner's second test, 2026-12-14)
     ("Evie, me parle France.", "fr"), ("Parle France.", "fr"), ("Parle Turk", "tr"),
     ("English to Konush.", "en"),
+    # French phrases said while Whisper listened in Turkish (owner's third test, 2026-12-21)
+    ("Parle França", "fr"), ("Parla Angle", "en"),
 ])
 def test_switch_phrases_in_every_language(said, target):
     assert find_switch(said, PACKS.values()) == target
@@ -49,6 +51,8 @@ def test_misheard_language_names_are_not_guessed(said):
     "Speak about Turkey",                           # "Turk" counts only as a whole word
     "What is the capital of Turkey?",
     "Is France big?",                               # a name, but no verb and 3 words
+    "What is the angle?",                           # "angle" counts only with a verb
+    "Parlamento nerede?",                           # "parla" inside a word, but no language
     "",
 ])
 def test_not_a_switch(said):
