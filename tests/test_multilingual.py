@@ -1,4 +1,4 @@
-"""French and Turkish packs: words, router, goodbyes, safety. Packs are drafts with tools off,
+"""French and Turkish packs: words, router, goodbyes, safety. Packs reviewed by the owner (tools on),
 so router tests call parse_many directly and model tests switch tools on explicitly."""
 import dataclasses
 
@@ -26,8 +26,9 @@ def test_fold_and_words():
     assert words("open Notepad!") == ["open", "notepad"]
 
 
-def test_new_packs_start_with_tools_off():
-    assert FR.tools_allowed is False and TR.tools_allowed is False
+def test_reviewed_packs_have_tools_on():
+    # The owner reviewed the French and Turkish words on 2026-12-21.
+    assert FR.tools_allowed is True and TR.tools_allowed is True
     assert set(available_languages()) >= {"en", "fr", "tr"}
 
 
@@ -143,3 +144,30 @@ def test_prompt_and_hint_in_the_language():
         "Bilgisayar komutları: not defteri aç, hesap makinesi aç,")
     assert FR.stt_hint(["calculator"]).startswith("Commandes : ouvre calculatrice,")
     assert EN.stt_hint(["notepad"]).startswith("Computer commands: open notepad,")
+
+
+
+def _fake_hub(sent):
+    def send(req):
+        sent.append(req)
+        return {"status": "executed", "executed": True, "result": {}}
+    return send
+
+
+def test_reviewed_packs_run_commands_end_to_end():
+    sent = []
+    r = handle_text("Ouvre la calculatrice.", APPS, FOLDERS, 3, _fake_hub(sent), None, FR)
+    assert sent == [app("calculator")] and r.source == "router"
+    sent.clear()
+    r = handle_text("Belgeler klasörünü listele", APPS, FOLDERS, 3, _fake_hub(sent), None, TR)
+    assert sent == [folder("documents")] and r.source == "router"
+
+
+@pytest.mark.parametrize("said, lang, word", [
+    ("Passe-moi les statistiques système", "fr", "passe"),   # owner's decision: stays blocked
+    ("Hesap makinesini kapat", "tr", "kapat"),               # owner's decision: stays blocked
+    ("Supprime le dossier documents", "fr", "supprime"),
+    ("Belgeler klasörünü sil", "tr", "sil"),
+])
+def test_reviewed_safety_words_stop_model_proposals(said, lang, word):
+    assert blocked_word(said, FR if lang == "fr" else TR) == word

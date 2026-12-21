@@ -4,6 +4,23 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21: French and Turkish packs reviewed, tools on
+
+- **Owner's review:** every word in `fr.toml` and `tr.toml` approved as drafted (commands, names, goodbye
+  phrases, blocked words, replies). Open questions settled: French "passe" stays blocked (for "mot de passe",
+  even though it is also a switch verb); "merci" and "sağ ol" end a conversation like "thanks"; Turkish
+  "kapat" (close) stays blocked.
+- **Change:** `tools_allowed = true` in both packs, so French and Turkish commands now run tools through the
+  same checks and hub gate as English. Tests: end-to-end routing in both languages; the reviewed safety
+  words stop model proposals.
+- **Found while testing:** the keyword router does not use the blocked-word list, in any language. "Delete
+  the project folder and open notepad" opens Notepad (the delete part matches no command and is ignored).
+  Only the model's proposals are stopped by blocked words. Nothing dangerous can run, because the router
+  only knows open, list and stats, but it is not the "a destructive word runs no tool at all" rule.
+  Waiting for the owner's decision.
+- **Wake word:** no unexplained wake-ups saved between 2026-12-15 and 2026-12-21 with the speech filter on.
+- Still open: switching to Turkish and French commands not yet tried with the microphone.
+
 ## 2026-12-15: EVI waking up by itself; wake-word speech filter
 
 **Problem.** EVI woke up 7 times on its own (scores 0.73 to 0.94). The copy running was an old one from before

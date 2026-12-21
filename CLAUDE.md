@@ -42,7 +42,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 239 tests (242 with the wake-model tests)
+python -m pytest -q                # always run first; about 246 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --save-empty   # keep empty or ignored turns, and the sound that woke EVI, in data/wake_debug/
@@ -157,6 +157,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - Religious-content rule is only a line in the system prompt. It must become a fixed rule in code (keyword
   detection plus a verified-sources module) before any Islamic content is offered.
 - Blocked-word list is crude and fails closed. `system_stats` has no argument to cross-check.
+- The keyword router ignores the blocked-word list (only model proposals are stopped): "delete X and open
+  notepad" opens Notepad. Owner's decision pending (2026-12-21).
 - No emergency stop, no PIN, no voice confirmation for MEDIUM-risk actions, no speaker verification.
 - Replies are not streamed; long answers are spoken only after full synthesis.
 - Hub is one PC. No device agents, cloud, reminders or prayer times yet.
@@ -169,8 +171,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
    words, fixed replies, prompt language name). English moved there with no behaviour change: old tests
    untouched, blocked list proven equal to the old pattern, model prompt byte-identical. Piper voice per
    pack: step 4.
-3. **Drafted, waiting for the owner's review:** `fr.toml` and `tr.toml` (Arabic later), both with
-   `tools_allowed = false` (chat only) until the owner checks the words, especially `[safety]`. Code changes:
+3. **Reviewed by the owner (2026-12-21), tools on:** `fr.toml` and `tr.toml` (Arabic later), approved as
+   drafted; `tools_allowed = true`. A new pack starts with `tools_allowed = false` until reviewed. Code changes:
    `core.language.fold()`/`words()` compare everything lower-case without accents (ş = s, ı = i, é = e);
    `[names]` gives apps and folders per-language names (the first is what EVI says); `blocked_prefixes`
    block every suffix of a verb (Turkish `sil`, French `supprim`); `verb_last = true` for Turkish (verb after

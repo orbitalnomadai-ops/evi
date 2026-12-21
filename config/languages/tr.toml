@@ -1,12 +1,11 @@
-# Turkish language pack. DRAFT written by Claude: the owner must check every word.
+# Turkish language pack. Drafted by Claude, reviewed and approved by the owner on 2026-12-21.
 # Accents are optional everywhere (they are removed before comparing: ş = s, ı = i, ğ = g).
-# tools_allowed stays false until the owner has reviewed [safety]; until then EVI only chats in Turkish.
 
 [language]
 code = "tr"
 name = "Turkish"          # used in the model prompt: "plain spoken Turkish"
 whisper = "tr"
-tools_allowed = false     # set to true only after reviewing [safety]
+tools_allowed = true      # owner reviewed [safety] on 2026-12-21
 tts_voice = "tr_TR-dfki-medium"  # Piper voice for Turkish (data/voices)
 
 [router]

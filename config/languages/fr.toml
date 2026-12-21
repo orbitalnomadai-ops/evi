@@ -1,12 +1,11 @@
-# French language pack. DRAFT written by Claude: the owner must check every word.
+# French language pack. Drafted by Claude, reviewed and approved by the owner on 2026-12-21.
 # Accents are optional everywhere (they are removed before comparing).
-# tools_allowed stays false until the owner has reviewed [safety]; until then EVI only chats in French.
 
 [language]
 code = "fr"
 name = "French"           # used in the model prompt: "plain spoken French"
 whisper = "fr"
-tools_allowed = false     # set to true only after reviewing [safety]
+tools_allowed = true      # owner reviewed [safety] on 2026-12-21
 tts_voice = "fr_FR-tom-medium"   # Piper voice for French (data/voices)
 
 [router]
