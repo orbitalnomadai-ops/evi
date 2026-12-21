@@ -30,10 +30,14 @@ Last updated: 2026-12-21. Done 7, in progress 3, remaining 7.
       `[religion]` words per pack, questions never reach the model, verified entries only (`config/religion/`, empty until the owner adds some), the model's
       answers checked too. Measured with `core.religion_eval`: 44/44 religious samples caught, 41/43 normal
       sentences passed. Still to do: the owner chooses trusted sources and adds entries.
+      Quoting engine built 2026-12-21 (Quran, Sahih al-Bukhari, Sahih Muslim only; quotes only), sources
+      picked (QuranEnc, HadeethEnc) and imported. Still to do: measure with ~20 of the owner's questions.
 
 - [ ] 14. **Online and hybrid mode** (L; brain part built 2026-12-21, not yet tried with a real key):
       Claude Haiku 5.5 through the Anthropic API when the internet works, the local model otherwise
       (`[llm] mode`), EVI says when it switches, a monthly spending limit and a spoken spending report.
+      Owner's rule 2026-12-21: local by default; online for one conversation when asked, or after EVI
+      asks "Shall I try online?" (built).
       Still to do: install `anthropic`, set the key, measure Haiku and Sonnet with `llm_eval`, microphone
       test. Floating bar, wider folder access, cloud voices: each needs its own design.
 - [ ] 18. **Floating bar** (M; owner approved 2026-12-21): always-on-top pill with a light that shows
@@ -51,7 +55,7 @@ Last updated: 2026-12-21. Done 7, in progress 3, remaining 7.
 - [ ] 13. **Speaker verification**: EVI obeys only the owner's voice (M).
 - [ ] 15. **Device agents and Android (Phase 6)** (L).
 - [ ] 16. **Watch** (L).
-- [ ] 17. **Move the hub off the PC** (L).
+- [ ] 17. **Move the hub off the PC** (L). Set aside 2026-12-21 by the owner: monthly cost.
 
 ## Set aside
 

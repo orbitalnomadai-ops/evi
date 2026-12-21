@@ -91,6 +91,11 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
             return TurnResult(said, [said, f"(language: {languages[target].name})"], "switch",
                               switch_to=target)
 
+    # "Yes" / "no" to "Shall I try online?": straight to the brain, which asked.
+    if brain is not None and getattr(brain, "offering", False) and lang.yes_or_no(text) \
+            and not blocked_word(text, lang):
+        return brain_turn(text, folders, send, brain, lang)
+
     # "Evi, go offline", "how much did I spend?". Never with a blocked word in the sentence.
     command = lang.connection_command(text)
     if command and not blocked_word(text, lang):
@@ -128,7 +133,12 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
             return TurnResult(lang.reply("cannot"),
                               [f"(ignored for safety: request contains {blocked})"], "none")
         return TurnResult(not_understood, ["I did not understand that command."], "none")
+    return brain_turn(text, folders, send, brain, lang)
 
+
+def brain_turn(text: str, folders: dict[str, str], send, brain, lang: LanguagePack) -> TurnResult:
+    """The language model's part of a turn: its answer, its checked actions, and notes."""
+    not_understood = lang.reply("not_understood")
     try:
         reply = brain.respond(text)
     except LLMError as e:

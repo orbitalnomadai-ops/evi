@@ -21,12 +21,14 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "in_that_folder", "folder_count", "stats", "done", "nothing_done",
               "hub_down", "llm_down", "switched", "religious", "sourced",
               "went_online", "went_offline", "cap_reached", "use_online", "use_offline",
-              "spend_report", "no_online", "cents", "dollars")
+              "spend_report", "no_online", "cents", "dollars", "ruling_note",
+              "offer_online", "stay_local")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"
 SWITCH_MAX_WORDS = 6     # "Evi, speak French" is short; a longer sentence is a question, not a switch
 CONNECTION_MAX_WORDS = 8  # "Evi, go offline" / "how much did I spend this month?" are short
+ANSWER_MAX_WORDS = 4      # "yes please", "non merci": a longer sentence is a new question
 SWITCH_NAME_ONLY_WORDS = 3   # "English!" or "Français, Evi" switches even without a verb
 
 REQUIRED = {
@@ -112,6 +114,8 @@ class LanguagePack:
     near_ok: frozenset = frozenset()         # normal words that look like a blocked word ("waiting")
     religion_words: frozenset = frozenset()  # "quran", "namaz": the question never reaches the model
     religion_prefixes: tuple = ()            # "pray" (prayer, praying), "namaz" (namazı)
+    question_words: frozenset = frozenset()  # ignored by the scripture search ("what", "say")
+    ruling_words: tuple = ()                 # "halal", "caiz": a quoted answer adds ruling_note
     connection: dict = field(default_factory=dict)   # "online"/"offline"/"spend" -> phrases
     decimal: str = "."                       # "1,25 dollars" in French and Turkish
 
@@ -181,6 +185,17 @@ class LanguagePack:
         for command in ("offline", "online", "spend"):
             if any(f" {p} " in padded for p in self.connection.get(command, ())):
                 return command
+        return None
+
+    def yes_or_no(self, text: str) -> str | None:
+        """'yes' or 'no' for a short answer to EVI's question ("yes please", "non"), else None."""
+        said = _phrase(text)
+        if not said or len(said.split()) > ANSWER_MAX_WORDS:
+            return None
+        padded = f" {said} "
+        for answer in ("no", "yes"):          # "no, thanks" and "yes no" count as no
+            if any(f" {p} " in padded for p in self.connection.get(answer, ())):
+                return answer
         return None
 
     def money(self, dollars: float) -> str:
@@ -255,9 +270,11 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
                       for code, names_ in data.get("switch", {}).get("whole", {}).items()},
         switch_example=data.get("switch", {}).get("example", ""),
         made_up_phrases=tuple(_phrase(p) for p in router.get("made_up", [])),
+        question_words=frozenset(_fold_all(data["religion"].get("question_words", []))),
+        ruling_words=tuple(_fold_all(data["religion"].get("ruling_words", []))),
         connection={key: tuple(_phrase(p) for p in data.get("connection", {}).get(name, []))
                     for key, name in (("online", "go_online"), ("offline", "go_offline"),
-                                      ("spend", "spend"))},
+                                      ("spend", "spend"), ("yes", "yes"), ("no", "no"))},
         decimal=data.get("connection", {}).get("decimal", "."),
         religion_words=frozenset(_fold_all(data["religion"]["words"])),
         religion_prefixes=_fold_all(data["religion"].get("prefixes", [])),

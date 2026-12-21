@@ -47,7 +47,7 @@ max_history_messages = 12
 # model above when it does not; "local": never online; "online": Claude only. The API key comes
 # from the ANTHROPIC_API_KEY environment variable (never this file). EVI stops using Claude for
 # the month once its own spending count reaches monthly_cap_usd (python -m core.spend).
-mode = "auto"
+mode = "local"                 # owner 2026-12-21: local by default; online only when asked ("go online")
 online_model = "claude-haiku-5-5"
 online_effort = "low"
 monthly_cap_usd = 5.0
@@ -55,3 +55,10 @@ monthly_cap_usd = 5.0
 conversation_seconds = 8.0
 conversation_settle_seconds = 0.4
 conversation_max_turns = 10
+
+# Texts EVI quotes for religious questions (owner chose QuranEnc and HadeethEnc, 2026-12-21).
+# QuranEnc translation keys per language; change one, then run python -m core.scripture_import.
+[scripture.quran]
+en = "english_saheeh"     # Noor International Center (Saheeh International)
+fr = "french_montada"     # Noor International Center
+tr = "turkish_rwwad"      # Rowwad Translation Center

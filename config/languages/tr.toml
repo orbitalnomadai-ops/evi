@@ -67,10 +67,13 @@ llm_down = "Dil modelim şu anda kullanılamıyor."
 switched = "Tamam, artık Türkçe konuşuyorum."
 religious = "Bilmiyorum. Lütfen yetkin bir âlime danışın."
 sourced = "{answer} Kaynak: {source}."
+ruling_note = "Hüküm için lütfen yetkin bir âlime danışın."
 went_online = "Tekrar çevrimiçiyim, Claude kullanıyorum."
 went_offline = "Çevrimdışıyım, yerel modelimi kullanıyorum."
 cap_reached = "Bu ayın Claude harcama sınırına ulaştım, yerel modelimi kullanıyorum."
-use_online = "Tamam, internet çalıştığında Claude kullanacağım."
+use_online = "Tamam, bu konuşma için Claude kullanıyorum."
+offer_online = "Yerel modelim uygun bir pasaj bulamadı. Claude ile çevrimiçi deneyeyim mi?"
+stay_local = "Tamam, çevrimdışı kalıyorum."
 use_offline = "Tamam, çevrimdışı kalıp yerel modelimi kullanacağım."
 spend_report = "Bu ay Claude {calls} cevap için {cost} tuttu. Sınır {cap}."
 no_online = "Claude kurulu değil, sadece yerel modelimi kullanıyorum."
@@ -105,9 +108,19 @@ words = ["allah", "tanri", "rab", "rabbim", "din", "dini", "dinde", "dinimiz", "
          "cehennem"]
 prefixes = ["kuran", "sunnet", "namaz", "oruc", "abdest", "peygamber", "dua", "ramazan", "umre",
             "gunah", "islam", "musluman", "imam", "ezan", "ayet"]
+# Alıntılanan bir pasaj (core/scripture.py) bu kelimelerden birine cevap verirse ruling_note eklenir.
+ruling_words = ["helal", "haram", "caiz", "yasak", "mubah", "mekruh", "farz", "vacip", "sunnet", "gunah"]
+# Metin aramasının yok saydığı soru kelimeleri (core/scripture.py).
+question_words = ["ne", "neden", "nicin", "nasil", "kim", "hangi", "nerede", "zaman", "mi", "mu", "midir",
+                  "hakkinda", "diyor", "der", "dedi", "soyluyor", "bir", "ve", "ile", "icin", "bu", "su", "o",
+                  "da", "de", "kuran", "kurani", "hadis", "peygamber", "islam", "islamda", "musluman", "ayet",
+                  "evi", "caiz", "helal", "haram"]
 
 [connection]
 go_online = ["çevrimiçi ol", "çevrimiçi mod", "claude kullan"]
 go_offline = ["çevrimdışı ol", "çevrimdışı kal", "çevrimdışı mod"]
 spend = ["ne kadar harcadım", "claude ne kadar tuttu", "harcamam ne kadar", "harcamalarım"]
 decimal = ","
+# "Çevrimiçi deneyeyim mi?" sorusuna kısa cevaplar.
+yes = ["evet", "tamam", "lutfen", "peki", "dene"]   # not "olur": one letter from a blocked word
+no = ["hayir", "yok", "istemiyorum", "gerek yok"]

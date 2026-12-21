@@ -300,3 +300,30 @@ def test_the_switch_is_spoken_before_the_answer():
     result = _turn("hello again", brain)
     assert result.spoken.startswith(load_language("en").reply("went_offline"))
     assert result.spoken.endswith("Hello from here.")
+
+
+def test_local_mode_keeps_claude_ready_for_go_online(monkeypatch):
+    """Owner's rule (2026-12-21): local by default, online only when asked."""
+    import core.llm
+    from core.hybrid import make_client
+
+    class FakeClaude:
+        def __init__(self, *a, **k):
+            pass
+    monkeypatch.setattr(core.llm, "ClaudeClient", FakeClaude)
+    client = make_client({"model": "qwen3.5:4b", "mode": "local"}, log=lambda *a: None)
+    assert client.mode == "local" and client.online is not None
+    client.set_mode("auto")
+    assert client.mode == "auto"
+
+
+def test_local_mode_without_claude_stays_quiet(monkeypatch):
+    import core.llm
+    from core.hybrid import make_client
+
+    def missing(*a, **k):
+        raise core.llm.LLMError("not installed")
+    monkeypatch.setattr(core.llm, "ClaudeClient", missing)
+    said = []
+    client = make_client({"model": "qwen3.5:4b", "mode": "local"}, log=said.append)
+    assert client.mode == "local" and client.online is None and said == []

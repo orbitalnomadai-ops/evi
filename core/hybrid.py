@@ -18,6 +18,7 @@ class HybridClient:
         if mode not in ("auto", "local", "online"):
             raise ValueError(f"[llm] mode must be auto, local or online, not {mode!r}")
         self.online, self.local, self.mode = online, local, mode
+        self.home_mode = mode      # evi.toml's mode; "go online" lasts one conversation
         self.spend, self.cap = spend, cap
         self._clock = clock
         self._failed_at = None
@@ -36,6 +37,16 @@ class HybridClient:
         self._failed_at = None
         self._change = None
         self.state = "offline" if mode == "local" else None   # next answer sets it quietly
+
+    def end_conversation(self) -> None:
+        """Back to evi.toml's mode, quietly (owner's rule 2026-12-21: online only when asked,
+        for that conversation)."""
+        if self.mode != self.home_mode:
+            self.set_mode(self.home_mode)
+
+    def can_offer_online(self) -> bool:
+        """True when EVI may ask "Shall I try online?": Claude is ready, unused, under the cap."""
+        return self.online is not None and self.mode == "local" and not self.over_cap()
 
     def over_cap(self) -> bool:
         return bool(self.cap and self.spend and self.spend.this_month().dollars >= self.cap)
@@ -92,12 +103,12 @@ def make_client(llm: dict, log=print):
                          num_ctx=llm.get("num_ctx", 4096), temperature=llm.get("temperature", 0.2))
     mode = llm.get("mode", "local")
     online, spend = None, SpendLog()
-    if mode != "local":
-        try:
-            online = ClaudeClient(llm.get("online_model", "claude-haiku-5-5"),
-                                  effort=llm.get("online_effort", "low"),
-                                  on_usage=spend.record)
-        except LLMError as e:
+    try:      # prepared even in "local" mode, so "go online" works when the owner asks for it
+        online = ClaudeClient(llm.get("online_model", "claude-haiku-5-5"),
+                              effort=llm.get("online_effort", "low"),
+                              on_usage=spend.record)
+    except LLMError as e:
+        if mode != "local":
             log(f"  (online model off, local model only: {e})")
-            mode = "local"
+        mode = "local"
     return HybridClient(online, local, mode, spend, llm.get("monthly_cap_usd", 0.0))

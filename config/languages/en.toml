@@ -87,10 +87,13 @@ llm_down = "My language model is not available."
 switched = "I will speak English now."
 religious = "I do not know. Please ask a qualified scholar."
 sourced = "{answer} Source: {source}."
+ruling_note = "For a ruling, please ask a qualified scholar."
 went_online = "I am online again, using Claude."
 went_offline = "I am offline now, using my local model."
 cap_reached = "I reached this month's Claude spending limit, so I am using my local model."
-use_online = "Okay, I will use Claude whenever the internet works."
+use_online = "Okay, I will use Claude for this conversation."
+offer_online = "My local model found no fitting passage. Shall I try online with Claude?"
+stay_local = "Okay, I will stay offline."
 use_offline = "Okay, I will stay offline and use my local model."
 spend_report = "This month Claude cost {cost} for {calls} answers. The limit is {cap}."
 no_online = "Claude is not set up, so I only use my local model."
@@ -128,6 +131,15 @@ words = ["allah", "god", "gods", "quran", "koran", "quranic", "hadith", "hadiths
          "mashallah", "alhamdulillah", "subhanallah"]
 # Any word starting with one of these (plurals and other forms).
 prefixes = ["pray", "prophet", "islam", "muslim", "mosque", "ramadan", "ramadhan"]
+# A quoted passage (core/scripture.py) answering one of these also gets ruling_note.
+ruling_words = ["halal", "haram", "allowed", "permitted", "permissible", "forbidden", "lawful", "unlawful",
+                "makruh", "obligatory", "fard", "wajib", "mustahab", "sunnah"]
+# Question words the scripture search ignores (core/scripture.py); topic words decide.
+question_words = ["what", "which", "who", "whom", "when", "where", "why", "how", "does", "did", "do", "is", "are",
+                  "was", "were", "the", "a", "an", "of", "in", "on", "about", "say", "says", "said", "tell", "me",
+                  "us", "my", "i", "can", "could", "would", "should", "it", "its", "this", "that", "there", "and",
+                  "or", "to", "for", "with", "from", "quran", "koran", "hadith", "prophet", "islam", "muslim",
+                  "verse", "ayah", "please", "evi", "allowed", "halal", "haram", "permitted", "permissible"]
 
 [connection]
 # Spoken commands for the online brain (short sentences only). "go offline" keeps EVI on the
@@ -137,3 +149,6 @@ go_offline = ["go offline", "stay offline", "offline mode"]
 # not "spending": one letter from the blocked word "sending"
 spend = ["how much did i spend", "how much have i spent", "how much does claude cost", "claude cost"]
 decimal = "."
+# Short answers to "Shall I try online?" (asked only when the local model found no passage).
+yes = ["yes", "yeah", "yep", "sure", "okay", "ok", "please", "go ahead", "do it", "try online"]
+no = ["no", "nope", "not now", "dont", "stay offline"]

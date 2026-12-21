@@ -4,6 +4,57 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21 (late night): local by default
+
+- **Owner's rule (voice call):** to keep costs down, EVI uses the local model by default, even with the
+  internet on. Online only when the owner asks or approves; laptop tasks always local. Cloud hub (roadmap
+  17) set aside for later because of its monthly cost.
+- **Done:** `[llm] mode = "local"`; `make_client` now prepares Claude even in local mode, so "go online"
+  works when asked (before, local mode had no online client and "go online" said it was unavailable).
+  441 tests.
+- **Owner approved ("Yes, build it") and built:** "go online" lasts one conversation, then EVI is back
+  to local by itself. When the local model picks no passage although the search found some, EVI asks
+  "Shall I try online with Claude?"; yes re-asks online, no stays offline, anything else drops the
+  offer. Yes/no words per pack (`[connection] yes/no`; Turkish "olur" left out, one letter from a
+  blocked word). A "yes" with a blocked word is refused. `tests/test_online_offer.py`, 455 tests.
+- **Tried with the real local model and a stand-in for Claude (no key yet):** the offer, yes, and the
+  return to local all work. Found on the full Quran: the local model now picks nothing for "wine" (it
+  picked 2:219 with the 3-sura trial) and "intentions" got 72:10 (God "intends"). Search ranking and
+  picks need the measurement with the owner's questions. Web research is a separate feature, not built.
+
+## 2026-12-21 (night): quoting the Quran and Sahih hadith
+
+- **Owner's request (voice call):** answers from the Quran and authenticated (Sahih) hadith, keeping
+  weaker hadith and the divergence around them out. **Owner approved the design:** quotes only, never
+  EVI's own reasoning (Claude pushed back on "your own reasoning": deriving rulings is scholars' work and a
+  model can sound sure while wrong); Sahih al-Bukhari and Sahih Muslim only.
+- **Built:** `core/scripture.py`. Only `quran`, `bukhari`, `muslim` files load (anything else refused).
+  Local word search (first 5 letters of each word, for French and Turkish endings); the model gets the
+  question and up to 5 passages and may only return numbers (at most 2, checked); EVI reads them word for
+  word with "Source: Quran 2:183, <translation> (<source> <version>)". `ruling_words` per pack add
+  "For a ruling, please ask a qualified scholar." Order: owner's entries, then quotes, then "I do not
+  know". No model, nothing found, or nothing picked: "I do not know". The religious-word check on the
+  model's own replies is unchanged. Tests use made-up TEST TEXT, never scripture, and an empty library.
+- **Sources checked (not downloaded; the owner picks):** Tanzil Arabic Quran (verbatim copies allowed,
+  no changes, name Tanzil and link). QuranEnc translations (re-publishing allowed: no changes, name
+  QuranEnc and the version, keep up to date): English Saheeh International, French Noor International or
+  Rachid Maach, Turkish Rowwad, Shaban or Ali Özek and others. HadeethEnc (same conditions; each hadith
+  shows its collection and grade, a selection, not the full books; terms read from a summary, to confirm).
+  fawazahmed0/hadith-api: full Bukhari and Muslim, code public domain, but the French and Turkish
+  translators are "Unknown" with no source, so they cannot count as verified.
+- **Owner picked QuranEnc and HadeethEnc.** Translations: English Saheeh International (1.1.2), French Noor
+  International (1.0.0), Turkish Rowwad (1.0.4), set in `[scripture.quran]`. `core/scripture_import.py`
+  downloads them (cached, resumable, 0.6 s between requests, waits on "busy"). Hadith filter on the Arabic
+  fields: grade صحيح and attribution exactly رواه البخاري, رواه مسلم or متفق عليه. Trial of 15 hadiths: 12 kept;
+  skipped were Tirmidhi (hasan), Abu Dawud, and Abu Dawud with others. A fourth collection label "agreed"
+  (narrated by both) was added. Footnote marks "[2]" and the French leading verse number are not spoken.
+- **Found in the trial with qwen3.5:4b:** the search scored "what", "say", "about" and returned verses
+  about anything; "fasting" got the verse on wine and gambling. Fixed: the pack's `question_words` and words
+  in over 3% of passages are ignored. After the fix, 3 runs each: fasting en 2:183 + 2:184, travel 2:184,
+  wine 2:219, French and Turkish fasting 2:183/2:185, "Is music haram?" "I do not know", all 3/3. Still
+  wrong: "intentions" got 2:185 or 2:139 (the hadith was not in the 15-hadith trial).
+- 439 tests. Full download started; measurement with the owner's questions still to do.
+
 ## 2026-12-21 (evening): floating bar groundwork
 
 - **Owner approved the floating bar design** with the recommended choices: one program

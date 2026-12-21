@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 
 from core.language import LanguagePack, default_language, words as _words
 from core.religion import religious_reply
+from core.scripture import model_picker
 
 PROMPT_TEMPLATE = (
     "You are EVI, a calm, precise personal assistant speaking aloud to your owner.\n"
@@ -216,11 +217,33 @@ class Brain:
         self._max_history = max_history_messages - max_history_messages % 2  # whole turns
         self._tools = build_tools(self.apps, self.folders)
         self._history: list[dict] = []
+        self._offer: str | None = None   # a question waiting for "Shall I try online?"
+
+    @property
+    def offering(self) -> bool:
+        """True while EVI waits for a yes or no to "Shall I try online?"."""
+        return self._offer is not None
 
     def respond(self, user_text: str) -> BrainReply:
         t0 = time.monotonic()
-        religious = religious_reply(user_text, self.lang)
-        if religious:                 # never sent to the model: verified entry or "I do not know"
+        offered, self._offer = self._offer, None
+        if offered is not None:       # the owner answers "Shall I try online?"
+            unsafe = blocked_word(user_text, self.lang) or near_blocked_word(user_text, self.lang)
+            answer = None if unsafe else self.lang.yes_or_no(user_text)
+            if answer == "no":
+                return BrainReply(f"{self.lang.reply('stay_local')} {self.lang.reply('religious')}",
+                                  note="(stayed offline, as the owner said)")
+            if answer == "yes" and self.hybrid is not None:
+                self.hybrid.set_mode("auto")      # online for this conversation only
+                user_text = offered
+        # the model may only pick a passage number; its own words never answer
+        religious = religious_reply(user_text, self.lang, picker=model_picker(self._client))
+        if religious and religious.passages_found and self.hybrid is not None \
+                and self.hybrid.can_offer_online():
+            self._offer = user_text   # ask first: going online is the owner's decision
+            return BrainReply(self.lang.reply("offer_online"),
+                              note=religious.note[:-1] + "; asked before going online)")
+        if religious:                 # verified entry, quoted passage, or "I do not know"
             return BrainReply(religious.spoken, note=religious.note)
         messages = ([{"role": "system", "content": system_prompt(self.lang, self.languages)}]
                     + self._history + [{"role": "user", "content": user_text}])
@@ -260,4 +283,8 @@ class Brain:
             self._history = []
 
     def forget(self) -> None:
+        """End of a conversation: clean memory, no open question, back to evi.toml's mode."""
         self._history.clear()
+        self._offer = None
+        if self.hybrid is not None:
+            self.hybrid.end_conversation()

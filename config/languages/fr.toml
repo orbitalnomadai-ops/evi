@@ -67,10 +67,13 @@ llm_down = "Mon modèle de langage n'est pas disponible."
 switched = "D'accord, je parle français maintenant."
 religious = "Je ne sais pas. Demandez à un savant qualifié."
 sourced = "{answer} Source : {source}."
+ruling_note = "Pour une règle, demandez à un savant qualifié."
 went_online = "Je suis de nouveau en ligne, avec Claude."
 went_offline = "Je suis hors ligne, j'utilise mon modèle local."
 cap_reached = "J'ai atteint la limite de dépenses de Claude pour ce mois, j'utilise mon modèle local."
-use_online = "D'accord, j'utiliserai Claude quand internet fonctionne."
+use_online = "D'accord, j'utilise Claude pour cette conversation."
+offer_online = "Mon modèle local n'a trouvé aucun passage adapté. Voulez-vous que j'essaie en ligne avec Claude ?"
+stay_local = "D'accord, je reste hors ligne."
 use_offline = "D'accord, je reste hors ligne avec mon modèle local."
 spend_report = "Ce mois-ci, Claude a coûté {cost} pour {calls} réponses. La limite est de {cap}."
 no_online = "Claude n'est pas configuré, j'utilise seulement mon modèle local."
@@ -99,6 +102,15 @@ words = ["allah", "dieu", "dieux", "coran", "coranique", "hadith", "hadiths", "s
          "sourates", "paradis", "iftar", "qibla", "adhan", "tafsir", "fiqh", "mufti", "oumma",
          "bismillah", "inchallah", "inshallah", "machallah", "hamdoulillah", "alhamdoulillah"]
 prefixes = ["prophet", "islam", "musulm", "mosque", "ramadan", "ramadhan"]
+# Un passage cité (core/scripture.py) qui répond à l'un de ces mots ajoute ruling_note.
+ruling_words = ["halal", "haram", "permis", "autoris", "interdit", "licite", "illicite", "obligatoire",
+                "makruh", "fard", "wajib", "recommand"]
+# Mots de question ignorés par la recherche dans les textes (core/scripture.py).
+question_words = ["que", "quoi", "qui", "quand", "ou", "pourquoi", "comment", "quel", "quelle", "quels",
+                  "quelles", "est", "sont", "le", "la", "les", "un", "une", "des", "du", "de", "d", "l", "sur",
+                  "dit", "dire", "disait", "ce", "ces", "cette", "il", "elle", "on", "en", "et", "a", "au", "aux",
+                  "pour", "dans", "avec", "par", "me", "moi", "coran", "hadith", "prophete", "islam", "musulman",
+                  "verset", "sourate", "evi", "permis", "autorise", "halal", "haram", "licite"]
 
 [connection]
 # "passe en ligne" is not used: "passe" is a blocked word.
@@ -106,3 +118,6 @@ go_online = ["va en ligne", "mode en ligne", "utilise claude"]
 go_offline = ["reste hors ligne", "mode hors ligne", "va hors ligne"]
 spend = ["combien j'ai dépensé", "combien ai-je dépensé", "combien coûte claude", "mes dépenses"]
 decimal = ","
+# Réponses courtes à « Voulez-vous que j'essaie en ligne ? ».
+yes = ["oui", "ouais", "daccord", "vas y", "allez y", "ok", "essaie", "en ligne"]
+no = ["non", "pas maintenant", "reste hors ligne"]

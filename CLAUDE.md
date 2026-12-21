@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 400 tests
+python -m pytest -q                # always run first; about 455 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -51,6 +51,7 @@ python -m voice.assistant --save-empty   # keep empty, ignored, unheard or slow 
 python -m core.llm_check           # text chat with the brain, through the hub gate
 python -m core.spend               # this month's Claude cost (EVI's own count)
 python -m ui.glow_test             # floating bar light in tkinter and PySide6: CPU use, smoothness
+python -m core.scripture_import    # download Quran (QuranEnc) and Sahih hadith (HadeethEnc); --check, --limit N
 python -m core.llm_eval --models qwen3.5:4b claude-haiku-5-5 --runs 3   # claude-* costs real money
 python -m core.llm_eval --models qwen3.5:4b --runs 5
 python -m core.llm_eval --models qwen3.5:4b --language fr --runs 3      # or tr
@@ -115,6 +116,18 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   by that reply too (catches "why?" follow-ups), and religious turns are not kept in the model's memory.
   Order in a turn: made-up check, switch, router, goodbye, religion, model, answer check.
   Measure word-list changes with `python -m core.religion_eval`.
+- **Quoting scripture (owner approved 2026-12-21, `core/scripture.py`): quotes only, never EVI's own
+  reasoning; Quran, Sahih al-Bukhari and Sahih Muslim only** (`ALLOWED`; any other collection file is
+  refused, so weaker hadith stay out). After the owner's entries, a religious question is searched in
+  `data/religion/<collection>.<lang>.jsonl` (texts unchanged, from sources the owner picked). The model
+  sees the question and the found passages only to return passage numbers (checked, at most 2); EVI reads
+  the passages word for word with reference and translation. Ruling questions (`[religion] ruling_words`)
+  add `ruling_note` ("For a ruling, please ask a qualified scholar."). Nothing found, nothing picked or no
+  model: the fixed `religious` reply. Tests always use an empty library (`tests/conftest.py`).
+  Sources (owner's pick): QuranEnc translations (`[scripture.quran]` in evi.toml) and HadeethEnc, keeping a
+  hadith only if its Arabic grade is صحيح and its Arabic attribution is exactly Bukhari, Muslim or agreed
+  upon (`core/scripture_import.py`). The search ignores the pack's `question_words` and words found in over
+  3% of passages, so every candidate shares a topic word with the question.
 
 ## Measured state (owner's laptop)
 
@@ -157,6 +170,15 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 ## Behaviour
 
 - Exact commands go through the keyword router (instant, no model). Anything else goes to the model.
+- **Local by default (owner's rule, 2026-12-21, to keep costs down):** `[llm] mode = "local"`; EVI goes
+  online only when the owner says "go online" (Claude is still prepared at start so that works), and
+  only for that conversation: `Brain.forget()` calls `HybridClient.end_conversation()`. When the local
+  model picks no passage for a religious question although the search found some, EVI asks "Shall I
+  try online with Claude?" (`offer_online`); a short yes (`[connection] yes`) re-asks the question
+  online, a no gives `stay_local` plus "I do not know"; anything else drops the offer. No offer without
+  Claude, over the cap, or when nothing was found. A yes containing a blocked word is not a yes. Laptop
+  tasks always run locally. Anything new that needs the internet must ask the owner first. Cloud hub
+  set aside for later (cost).
 - Online brain (owner approved 2026-12-21): `[llm] mode = "auto"` uses Claude (`online_model`, Haiku 5.5)
   through the Anthropic API when it answers, and the local Ollama model when it does not (retry after 60 s)
   or when this month's count reaches `monthly_cap_usd`. EVI says when it switches. "Go offline" / "go online"
@@ -188,7 +210,11 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - Religious-content rule: keyword detection only. A religious question without any listed word reaches the
   model (the answer check and the prompt line are the backstops). Turkish "camı" (the glass) is caught as
   "cami" (mosque) because accents are removed; French "jeûne" and "péché" cannot be listed for the same
-  reason. No verified entries yet (`config/religion/*.toml` are empty on purpose).
+  reason. No verified entries yet (`config/religion/*.toml` are empty on purpose). No scripture texts
+  downloaded by `core.scripture_import`. Search is by words, so a question worded differently from the
+  translation may find nothing (EVI then says it does not know). HadeethEnc is a selection of hadiths, not
+  the full books. The local model sometimes picks a loosely related passage ("intentions" got a verse where
+  God "intends" ease); not yet measured on the full library.
 - Blocked-word list is crude and fails closed. Whisper misspellings one letter off are caught for
   blocked words of 5+ letters; shorter ones ("sil" as "sül") and two-letter mistakes still slip past. `system_stats` has no argument to cross-check.
 - A sentence with a blocked word always gets the fixed reply, even a harmless question ("how do I delete a
