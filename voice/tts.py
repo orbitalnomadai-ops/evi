@@ -1,10 +1,94 @@
-"""Offline text-to-speech using Piper (piper-tts 1.8, OHF-Voice)."""
+"""Offline text-to-speech using Piper (piper-tts 1.8, OHF-Voice).
+
+Voice pipelining (owner's choice 2026-12-21): the reply, already checked as a whole, is split into
+sentences; sentence 1 plays while sentence 2 is being voiced, through one continuous sound stream.
+Measured with python -m voice.reply_latency: up to about 0.3 s sooner on long answers.
+"""
+import queue
+import re
+import threading
 import time
 from pathlib import Path
 
 import numpy as np
 
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?\u2026])\s+")
+BLOCK_SECONDS = 0.1          # audio is written in 0.1 s pieces, so a stop takes effect at once
+
 LEAD_SILENCE_SECONDS = 0.15  # lets the sound hardware wake up so the first word isn't clipped
+
+
+def split_sentences(text: str) -> list[str]:
+    """'Sure. It is 5 km away! Why?' -> ['Sure.', 'It is 5 km away!', 'Why?']"""
+    return [s.strip() for s in SENTENCE_SPLIT.split((text or "").strip()) if s.strip()]
+
+
+def sentence_spans(sentences: list[str]) -> list[tuple[float, float]]:
+    """Where each sentence starts and ends in the whole reply, 0..1 (for the live captions)."""
+    total = sum(len(s) + 1 for s in sentences) or 1
+    spans, done = [], 0
+    for s in sentences:
+        spans.append((done / total, (done + len(s) + 1) / total))
+        done += len(s) + 1
+    return spans
+
+
+def speak_in_sentences(sentences: list[str], synthesize, open_stream, cancel: threading.Event,
+                       on_sentence=None) -> float | None:
+    """Voice sentence N+1 in a helper thread while sentence N plays.
+
+    synthesize(text) -> (audio int16, rate, seconds); open_stream(rate) -> a started output
+    stream with write(), stop() (play what is left), abort() (cut off) and close().
+    on_sentence(index, audio, rate) is called just before a sentence starts playing.
+    cancel: set it to stop at once (the rest is not voiced or played).
+    Returns how long the first sentence took to voice, or None if nothing was played."""
+    ready: queue.Queue = queue.Queue()
+
+    def produce() -> None:
+        try:
+            for i, sentence in enumerate(sentences):
+                if cancel.is_set():
+                    break
+                ready.put((i, *synthesize(sentence)))
+        except Exception as e:                     # say what was ready, then stop
+            print(f"  (voice error, the rest is not spoken: {e})")
+        finally:
+            ready.put(None)
+
+    threading.Thread(target=produce, daemon=True, name="evi-voice").start()
+    stream, first = None, None
+    try:
+        while not cancel.is_set():
+            item = ready.get()
+            if item is None:
+                break
+            i, audio, rate, took = item
+            if audio.size == 0 or cancel.is_set():
+                continue
+            if stream is None:
+                first = took
+                stream = open_stream(rate)
+                stream.write(np.zeros((int(rate * LEAD_SILENCE_SECONDS), 1), dtype=np.int16))
+            if on_sentence is not None:
+                on_sentence(i, audio, rate)
+            step = int(rate * BLOCK_SECONDS)
+            for start in range(0, audio.size, step):
+                if cancel.is_set():
+                    break
+                stream.write(audio[start:start + step].reshape(-1, 1))
+    finally:
+        if stream is not None:
+            (stream.abort if cancel.is_set() else stream.stop)()
+            stream.close()
+    return first
+
+
+def open_sound_stream(rate: int):
+    """The real speakers: one continuous int16 mono stream."""
+    import sounddevice as sd
+    stream = sd.OutputStream(samplerate=rate, channels=1, dtype="int16")
+    stream.start()
+    return stream
 
 
 def chunks_to_int16(chunks) -> tuple[np.ndarray, int]:

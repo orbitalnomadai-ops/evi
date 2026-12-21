@@ -56,6 +56,7 @@ class Status:
     _text_at: float = -1e9
     _speech: list = field(default_factory=list)
     _speech_start: float = 0.0
+    _spans: list = field(default_factory=list)      # (first frame, end frame, caption from, to)
     commands: queue.SimpleQueue = field(default_factory=queue.SimpleQueue, repr=False)
     stop_speaking: callable = None      # set by the assistant: cuts EVI's voice off
     emergency_stop: callable = None     # set by the assistant: stops the hub and EVI's voice
@@ -75,12 +76,22 @@ class Status:
         with self._lock:
             self._snap = replace(self._snap, level=max(0.0, min(1.0, level)))
 
-    def speaking(self, levels: list[float], lead_seconds: float = 0.0) -> None:
-        """EVI starts speaking now; levels from speech_levels() drive the light as it plays."""
+    def speaking(self, levels: list[float], lead_seconds: float = 0.0,
+                 span: tuple[float, float] = (0.0, 1.0)) -> None:
+        """EVI starts speaking now; levels from speech_levels() drive the light as it plays.
+        span: which part of the reply this audio is (0..1), for the captions."""
         with self._lock:
             self._speech = list(levels)
+            self._spans = [(0, len(levels), *span)]
             self._speech_start = self.clock() + lead_seconds
             self._snap = replace(self._snap, state="speaking", level=0.0)
+
+    def speaking_more(self, levels: list[float], span: tuple[float, float]) -> None:
+        """The next sentence, played right after the one before (voice pipelining)."""
+        with self._lock:
+            start = len(self._speech)
+            self._speech.extend(levels)
+            self._spans.append((start, len(self._speech), *span))
 
     # ---- read by the bar --------------------------------------------------------------------
     def snapshot(self) -> Snapshot:
@@ -89,9 +100,16 @@ class Status:
             if snap.state == "speaking" and self._speech:
                 i = int((now - self._speech_start) / SPEECH_FRAME_SECONDS)
                 level = self._speech[i] if 0 <= i < len(self._speech) else 0.0
-                progress = max(0.0, min(1.0, i / len(self._speech)))
-                snap = replace(snap, level=level, progress=progress)
+                snap = replace(snap, level=level, progress=self._progress(i))
             return replace(snap, text_age=now - self._text_at)
+
+    def _progress(self, frame: int) -> float:
+        if frame < 0 or not self._spans:
+            return 0.0
+        for start, end, p0, p1 in self._spans:
+            if frame < end:
+                return p0 + (p1 - p0) * (frame - start) / max(end - start, 1)
+        return self._spans[-1][3]
 
     # ---- commands from the bar --------------------------------------------------------------
     def ask_listen(self) -> None:

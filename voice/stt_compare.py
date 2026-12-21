@@ -175,9 +175,11 @@ def load_samples(languages) -> list[tuple[str, str, np.ndarray]]:
     return samples
 
 
-def evaluate(model: str, samples, prompts: dict[str, str], detect: bool) -> dict:
+def evaluate(model: str, samples, prompts: dict[str, str], detect: bool, beam_size: int = 5) -> dict:
     from voice.stt import Transcriber
-    stt = Transcriber(model, "auto", allowed_languages=LANGUAGES, prompts=prompts)
+    stt = Transcriber(model, "auto", allowed_languages=LANGUAGES, prompts=prompts,
+                      beam_size=beam_size)
+    model = model if beam_size == 5 else f"{model} beam {beam_size}"
     stt.transcribe_detail(samples[0][2], samples[0][0])      # warm-up, not counted
     per_lang: dict[str, dict] = {}
     times = []
@@ -228,6 +230,8 @@ def main() -> None:
     ap.add_argument("--detect", action="store_true",
                     help="let Whisper guess the language (choosing from en, fr, tr)")
     ap.add_argument("--reuse", action="store_true", help="use the saved recordings")
+    ap.add_argument("--beam-sizes", nargs="+", type=int, default=[5],
+                    help="Whisper beam sizes to compare (5 is today's; 1 is fastest)")
     ap.add_argument("--device", type=int, default=None, help="input device number")
     hints = ap.add_mutually_exclusive_group()
     hints.add_argument("--no-hint", action="store_true", help="give Whisper no vocabulary hint")
@@ -255,10 +259,11 @@ def main() -> None:
         print(f"Hint {lang}: {prompts[lang]!r}" if lang in prompts else f"Hint {lang}: none")
     results = []
     for model in args.models:
-        try:
-            results.append(evaluate(model, samples, prompts, args.detect))
-        except Exception as e:
-            print(f"\n== {model}\n  skipped: {e}")
+        for beam in args.beam_sizes:
+            try:
+                results.append(evaluate(model, samples, prompts, args.detect, beam))
+            except Exception as e:
+                print(f"\n== {model} beam {beam}\n  skipped: {e}")
     print_summary(results, args.detect)
 
 

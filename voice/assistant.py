@@ -1,5 +1,6 @@
 """EVI voice assistant (prototype): wake word -> listen -> transcribe -> router or brain -> hub -> speak."""
 import argparse
+import threading
 import time
 from collections import deque
 
@@ -18,7 +19,8 @@ from voice.turn import Session, handle_text
 from voice.wakeword_check import Debouncer
 from voice.wake_model import resolve_wake_model, wake_label
 from ui.status import Status, db_to_level, speech_levels
-from voice.tts import LEAD_SILENCE_SECONDS
+from voice.tts import (LEAD_SILENCE_SECONDS, open_sound_stream, sentence_spans,
+                       speak_in_sentences, split_sentences)
 
 
 BEEP_RATE = 16000
@@ -232,19 +234,28 @@ def run(args, status: Status) -> None:
             changes.setdefault("model", hybrid.model_name if hybrid.state else hybrid.online.model)
         status.set(language=lang.code.upper(), **changes)
 
-    status.stop_speaking = sd.stop           # the bar's stop button cuts EVI's voice off
+    cut_voice = threading.Event()            # set: the voice stops now, the rest is skipped
+
+    def stop_voice() -> None:
+        cut_voice.set()
+        sd.stop()
+
+    status.stop_speaking = stop_voice        # the bar's stop button cuts EVI's voice off
     hotkey = start_hotkey(voice.get("hotkey", "ctrl+alt+e"), status.ask_listen)
     session = None                           # set below, once the hub connection exists
+
+    # Made once, now: creating an httpx client takes about 1.8 s on the owner's laptop (it loads
+    # the certificate store), which delayed the hub's stop by that much (measured 2026-12-21).
+    stop_client = httpx.Client(timeout=5)
 
     def emergency_stop() -> None:
         """Ctrl+Alt+S or the bar's menu: runs in the hotkey's own thread, so it works even
         while EVI speaks or thinks. Stops the voice, the hub, and anything waiting for a yes."""
-        sd.stop()
+        stop_voice()
         if session is not None:
             session.clear()
         try:
-            with httpx.Client(timeout=5) as own:
-                Hub(own, hub_url).stop()
+            Hub(stop_client, hub_url).stop()        # its own client: safe from this thread
             print("\n  (EMERGENCY STOP: no action runs until you say 'Evi, resume')")
         except httpx.HTTPError as e:
             print(f"\n  (emergency stop: the hub is not reachable, so nothing can run: {e})")
@@ -258,13 +269,22 @@ def run(args, status: Status) -> None:
         speaker = speakers.get(lang.code)
         if speaker is None:
             return
-        audio, rate, synth = speaker.synthesize(text)
-        if t0 is not None:
-            waited = time.monotonic() - t0 + end_silence
-            print(f"  (voice ready: {synth:.1f} s to synthesize; reply starts about "
-                  f"{waited:.1f} s after you stopped speaking)")
-        status.speaking(speech_levels(audio, int(rate * 0.08)), LEAD_SILENCE_SECONDS)
-        speaker.play(audio, rate)
+        sentences = split_sentences(text)
+        spans = sentence_spans(sentences)
+        cut_voice.clear()
+
+        def started(i: int, audio, rate: int) -> None:
+            levels = speech_levels(audio, int(rate * 0.08))
+            if i == 0:
+                if t0 is not None:
+                    waited = time.monotonic() - t0 + end_silence
+                    print(f"  (voice ready: first of {len(sentences)} sentence(s); reply starts "
+                          f"about {waited:.1f} s after you stopped speaking)")
+                status.speaking(levels, LEAD_SILENCE_SECONDS, spans[i])
+            else:
+                status.speaking_more(levels, spans[i])
+
+        speak_in_sentences(sentences, speaker.synthesize, open_sound_stream, cut_voice, started)
 
     print(f"Ready. Say '{wake_label(voice['wake_word_model'])}'"
           + (f" or press {hotkey.combo}" if hotkey else "")

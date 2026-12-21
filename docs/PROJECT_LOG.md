@@ -4,6 +4,37 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21 (late night): voice pipelining
+
+- **Owner's choice:** voice pipelining, not full streaming (streaming would speak sentences before the
+  whole reply passed the religion and blocked-action checks; measured gain only 0.2 s typical).
+- **Built (`voice/tts.py`):** the checked reply is split into sentences; a helper thread voices
+  sentence N+1 while sentence N plays on one continuous sound stream (no gap or click between
+  sentences), written in 0.1 s pieces so the stop button, "Evi, stop" and Ctrl+Alt+S cut it off at
+  once and the rest is skipped. A voice error ends the reply instead of hanging. The bar's captions
+  follow each sentence (`Status.speaking_more`). The safety checks are unchanged.
+- **Measured (real Piper voice, silent stand-in for the speakers, 57-word answer, median of 5):**
+  the voice starts after 0.11 s instead of 0.64 s. Short answers: no change (one sentence).
+  638 tests. Not yet heard on the laptop's speakers.
+
+## 2026-12-21 (late night): measuring faster replies
+
+- **Owner:** "proceed" (next on the list: faster spoken replies). Measured before building, because
+  streaming changes the order of the safety checks (today the whole reply is checked first).
+- **New tool `python -m voice.reply_latency`** (EVI's real prompt and tools, local model, 3 runs):
+  model first sentence 0.2 to 0.5 s, whole reply 0.2 to 1.35 s; Piper first sentence 0.1 to 0.4 s,
+  whole 0.1 to 0.6 s. Streaming would start speaking **0.19 s sooner (median), 1.06 s at most**
+  (a 48-word answer). The fixed costs before it are bigger: 2.2 s end-of-speech wait, 2.1 s
+  speech-to-text.
+- **Found on the way: creating an httpx client takes 1.8 s on this laptop** (it loads the
+  certificate store, even for local addresses); a request on an existing client takes 0.1 s. The
+  emergency stop made a new client every time, so the hub stopped about 1.8 s late. Fixed: the stop
+  client is made once at start-up. EVI's model and hub clients were already reused.
+- **Whisper beam size** (`stt_compare --beam-sizes 5 3 1`, the owner's 22 recordings): 5 (today)
+  11.2% word errors, 2.2 s; 3 10.3%, 2.2 s; 1 13.1% (Turkish 30%), 2.1 s. Speed does not depend on
+  it (the 30 s window dominates), so it stays 5; `Transcriber(beam_size=...)` added for measuring.
+- **Owner chose voice pipelining** (next entry).
+
 ## 2026-12-21 (late night): pressing buttons inside apps
 
 - **Owner's request:** "start building the button pressing inside apps".

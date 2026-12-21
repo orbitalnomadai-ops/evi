@@ -66,7 +66,8 @@ Last updated: 2026-12-21. Done 7, in progress 5, remaining 6.
 
 - [ ] 10. **Prayer-time reminders (Phase 8)** (M).
 - [ ] 11. **General reminders and automation** (M; not planned in detail yet).
-- [ ] 12. **Streamed spoken replies** (S).
+- [ ] 12. **Faster spoken replies** (S): voice pipelining built 2026-12-21 (owner's choice over full
+      streaming): a 57-word answer starts speaking after 0.11 s instead of 0.64 s. Still to do: hear it.
 - [ ] 13. **Speaker verification**: EVI obeys only the owner's voice (M).
 - [ ] 15. **Device agents and Android (Phase 6)** (L).
 - [ ] 16. **Watch** (L).

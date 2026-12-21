@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 625 tests
+python -m pytest -q                # always run first; about 638 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -63,6 +63,7 @@ python -m core.safety_eval [--min 4 5 6]     # blocked words: misspellings caugh
 python -m voice.stt_compare --models small small.en distil-medium.en medium.en
 python -m voice.stt_compare --reuse --languages en fr tr --models small medium large-v3-turbo
 python -m voice.stt_compare --reuse --languages en fr tr --detect --models small medium large-v3-turbo
+python -m voice.reply_latency            # how much sooner EVI would speak if replies were streamed
 python -m voice.voice_compare --language fr      # hear candidate voices (en, fr, tr); downloads missing ones
 ```
 
@@ -194,6 +195,10 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   `small` en 7.1%, fr 9.7%, tr 20.0% (2.3 s); `large-v3-turbo` en 5.4%, fr 16.1%, tr 35.0% (9.9 s, and it
   invented "Merci d'avoir regardé cette vidéo !"). Without hints both: fr 6.5%, tr 30.0%.
   **Decision: `small` for all three languages; no GPU speech model for now.** Small sample (6 per language).
+- Streaming replies (`python -m voice.reply_latency`, 2026-12-21): would start speaking 0.19 s sooner
+  (median), 1.06 s at most (48-word answer); model whole reply 0.2 to 1.35 s, Piper 0.1 to 0.6 s.
+  Creating an httpx client costs 1.8 s on this laptop (certificate store): make clients once.
+  Whisper `beam_size` 5/3/1: 11.2/10.3/13.1% word errors, all about 2.1 to 2.2 s: kept at 5.
 - Reply starts about 4.4 to 6.3 s after the owner stops speaking: about 2.2 s end-of-speech wait, about 2.1 s
   speech-to-text, 0.5 to 1.5 s model, under 0.5 s voice synthesis.
 
@@ -252,7 +257,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - No speaker verification: anyone in the room can say "yes" or "Evi, resume" (without a PIN). No MEDIUM
   or HIGH tool is connected yet, so confirmation and PIN guard nothing real until roadmap step 2.
   Without the bar a PIN cannot be typed. French/Turkish wording of the new replies not yet reviewed.
-- Replies are not streamed; long answers are spoken only after full synthesis.
+- Replies are not streamed (owner chose voice pipelining, 2026-12-21: the checked reply is voiced
+  sentence by sentence, the next one while the current one plays; `voice.tts.speak_in_sentences`).
 - A slow first model load (over 120 s after the laptop starts) no longer switches the model off; a
   missing Ollama still does.
 - Hub is one PC. No device agents, reminders or prayer times yet. The online brain is built but not yet

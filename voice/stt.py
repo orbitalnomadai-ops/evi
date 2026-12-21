@@ -26,11 +26,13 @@ def pick_language(all_probs, allowed=None) -> tuple[str, float]:
 class Transcriber:
     def __init__(self, model_size: str = "small", language: str = "en",
                  initial_prompt: str | None = None, allowed_languages=None,
-                 prompts: dict[str, str] | None = None):
+                 prompts: dict[str, str] | None = None, beam_size: int = 5):
         """language: a code such as "en", or "auto" to detect it.
         initial_prompt: hint text, used for every clip (fixed-language mode).
         prompts: hint text per language, e.g. {"en": "..."}; overrides initial_prompt.
-                 A language with no entry gets no hint."""
+                 A language with no entry gets no hint.
+        beam_size: how many candidate transcripts Whisper keeps while it decodes (1 is fastest;
+                   measured with python -m voice.stt_compare --beam-sizes ...)."""
         # Imported here so tests and other modules do not need the library loaded.
         from faster_whisper import WhisperModel
 
@@ -39,6 +41,7 @@ class Transcriber:
         self._allowed = list(allowed_languages) if allowed_languages else None
         self._prompt = initial_prompt  # nudges Whisper towards expected words
         self._prompts = prompts
+        self.beam_size = beam_size
 
     def transcribe(self, audio_int16: np.ndarray) -> str:
         return self.transcribe_detail(audio_int16)[0]
@@ -64,7 +67,7 @@ class Transcriber:
 
         prompt = self._prompts.get(lang) if self._prompts is not None else self._prompt
         segments, _info = self._model.transcribe(
-            audio, beam_size=5, language=lang, vad_filter=True,
+            audio, beam_size=self.beam_size, language=lang, vad_filter=True,
             initial_prompt=prompt or None,
         )
         return " ".join(s.text.strip() for s in segments).strip(), lang, prob
