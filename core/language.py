@@ -21,6 +21,8 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "in_that_folder", "folder_count", "stats", "done", "nothing_done",
               "hub_down", "llm_down", "switched")
 
+NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
+                         # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"
 SWITCH_MAX_WORDS = 6     # "Evi, speak French" is short; a longer sentence is a question, not a switch
 SWITCH_NAME_ONLY_WORDS = 3   # "English!" or "Français, Evi" switches even without a verb
 
@@ -44,6 +46,27 @@ def fold(text: str) -> str:
 def words(text: str) -> list[str]:
     """Folded words; anything that is not a letter or digit separates words."""
     return re.findall(r"[^\W_]+", fold(text))
+
+
+def one_letter_apart(a: str, b: str) -> bool:
+    """True if a and b are equal or differ by one letter added, missing or changed, or by two
+    neighbouring letters swapped ("suprime"/"supprime", "delite"/"delete", "foramt"/"format")."""
+    if a == b:
+        return True
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        if len(diff) == 1:
+            return True
+        return (len(diff) == 2 and diff[1] == diff[0] + 1
+                and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    return a[i:] == b[i + 1:]
 
 
 def _any_of(phrases) -> str:
@@ -82,6 +105,7 @@ class LanguagePack:
     switch_whole: dict = field(default_factory=dict)     # target code -> names matched as whole words
     switch_example: str = ""                 # e.g. "parle turc": the model tells the owner to say it
     made_up_phrases: tuple = ()              # "thanks for watching": Whisper invents these from noise
+    near_ok: frozenset = frozenset()         # normal words that look like a blocked word ("waiting")
 
     @property
     def clause_split(self) -> re.Pattern:
@@ -140,6 +164,23 @@ class LanguagePack:
     def is_blocked(self, word: str) -> bool:
         return word in self.blocked_words or word.startswith(self.blocked_prefixes)
 
+    def near_blocked(self, word: str, min_letters: int = NEAR_MIN_LETTERS) -> str | None:
+        """The blocked word or prefix (shown as "prefix*") that this word is a misspelling of, or None.
+
+        Only for blocked words and prefixes of NEAR_MIN_LETTERS or more; exact matches are
+        is_blocked()'s job; words in [safety] near_ok are known to be innocent."""
+        if word in self.near_ok or self.is_blocked(word):
+            return None
+        for b in self.blocked_words:
+            if len(b) >= min_letters and one_letter_apart(word, b):
+                return b
+        for p in self.blocked_prefixes:
+            if len(p) >= min_letters:
+                for n in (len(p) - 1, len(p), len(p) + 1):
+                    if n <= len(word) and one_letter_apart(word[:n], p):
+                        return p + "*"
+        return None
+
 
 def _fold_all(items) -> tuple:
     return tuple(fold(i) for i in items)
@@ -169,6 +210,7 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
         replies={k: data["replies"][k] for k in REPLY_KEYS},
         verb_last=bool(router.get("verb_last", False)),
         blocked_prefixes=_fold_all(safety.get("blocked_prefixes", [])),
+        near_ok=frozenset(_fold_all(safety.get("near_ok", []))),
         app_names={k: tuple(v) for k, v in names.get("apps", {}).items()},
         folder_names={k: tuple(v) for k, v in names.get("folders", {}).items()},
         hint_item=router.get("hint_item", router["open_words"][0] + " {app}"),

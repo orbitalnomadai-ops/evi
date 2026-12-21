@@ -34,6 +34,9 @@ goodbye_phrases = ["teşekkürler", "teşekkür ederim", "sağ ol", "sağol", "e
 thanks_words = ["teşekkür", "sağ ol", "sağol", "eyvallah"]
 
 [safety]
+# Normal words one letter away from a blocked word (owner approved 2026-12-21, measured with
+# python -m core.safety_eval). Without this list a command containing them would run nothing.
+near_ok = ["olduğunu"]
 # Whole words that block every tool in the sentence (short words that would match too much as a prefix).
 blocked_words = ["kur", "kurun", "kurar", "kurdu", "kurmak", "kurulum", "yaz", "yazın", "yazdı",
                  "yazmak", "yeniden", "posta"]

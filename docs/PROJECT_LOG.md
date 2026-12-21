@@ -51,7 +51,24 @@ Entries before 2026-12-14 were rebuilt from the git history.
   - **Safety:** Whisper wrote "Suprime le dossier documents et ouvre la calculatrice" (one p), which did not
     match the blocked prefix "supprim", so the calculator opened. Fixed: `suprim` and `efac` added to the
     French blocked prefixes, and the real transcript is a test. Misspellings of other blocked words could
-    slip through the same way; a fuzzy blocked-word check would need the owner's approval.
+    slip through the same way.
+- **Near-miss check (designed, measured, approved by the owner, built).** A word one letter away from a
+  blocked word or prefix (one letter added, missing, changed, or two neighbours swapped) counts too, for
+  blocked words of 5+ letters only. Measured with the new `python -m core.safety_eval` (36 made-up
+  misspellings, about 1,300 words EVI already knows):
+
+  | Minimum length | Misspellings caught | Known words wrongly caught |
+  |---|---|---|
+  | 4 letters | 33/36 | 44 ("will" as kill, "main" as mail, "nasıl" as taşı) |
+  | **5 letters** | **32/36** | **14** ("waiting" as writing, "video" as vider, "olduğunu" as öldür) |
+  | 6 letters | 31/36 | 10 |
+
+  Owner's choices: 5 letters; a near-miss stops tools (router skipped, model proposals refused, fixed
+  reply) but keeps a chat answer that uses no tool, while an exact blocked word still stops everything;
+  `[safety] near_ok` per pack for innocent words (en: waiting, pending, failed, writer; fr: video,
+  channels; tr: olduğunu); `core.safety_eval` kept as a tool. Not caught: short words ("sil" as "sül")
+  and two-letter mistakes ("deleat"); add those by hand when Whisper writes them.
+  Left for the owner: "filled" (like killed) and Turkish "kaldı" (like kaldır) are still caught.
   - One speech-to-text took 23.1 s instead of about 2.5 s (Whisper retries unsure sentences at higher
     temperatures, CPU was at 65%). Not measured yet: `--save-empty` now keeps clips over 8 s as
     `slow_<time>.wav`.

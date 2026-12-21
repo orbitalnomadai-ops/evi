@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from core.brain import blocked_word
+from core.brain import blocked_word, near_blocked_word
 from core.language import LanguagePack, default_language, find_switch, fold, words
 from core.llm import LLMError
 from voice.commands import describe, describe_spoken, parse_many
@@ -77,7 +77,11 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
     # A language whose blocked words are not reviewed yet runs no tools (fail closed).
     # A sentence with a blocked word ("delete ... and open notepad") skips the router too:
     # no tool at all runs for it, the same rule the model's proposals follow.
-    blocked = blocked_word(text, lang) if lang.tools_allowed else None
+    # Near-misses ("suprime" for "supprime", as Whisper wrote it on 2026-12-21) skip it as well.
+    blocked = None
+    if lang.tools_allowed:
+        exact = blocked_word(text, lang)
+        blocked = f"'{exact}'" if exact else near_blocked_word(text, lang)
     requests = (parse_many(text, apps, folders, max_commands, lang)
                 if lang.tools_allowed and not blocked else [])
     if requests:                                     # fast path: no model involved
@@ -96,7 +100,7 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
     if brain is None:
         if blocked:
             return TurnResult(lang.reply("cannot"),
-                              [f"(ignored for safety: request contains '{blocked}')"], "none")
+                              [f"(ignored for safety: request contains {blocked})"], "none")
         return TurnResult(not_understood, ["I did not understand that command."], "none")
 
     try:

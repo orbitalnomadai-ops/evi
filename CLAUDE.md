@@ -42,7 +42,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 267 tests
+python -m pytest -q                # always run first; about 300 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --save-empty   # keep empty, ignored, unheard or slow (>8 s) turns, and the sound that woke EVI, in data/wake_debug/
@@ -50,6 +50,7 @@ python -m core.llm_check           # text chat with the brain, through the hub g
 python -m core.llm_eval --models qwen3.5:4b --runs 5
 python -m core.llm_eval --models qwen3.5:4b --language fr --runs 3      # or tr
 python -m voice.wake_eval --mode trials|false [--minutes N]
+python -m core.safety_eval [--min 4 5 6]     # blocked words: misspellings caught, normal words wrongly blocked
 python -m voice.stt_compare --models small small.en distil-medium.en medium.en
 python -m voice.stt_compare --reuse --languages en fr tr --models small medium large-v3-turbo
 python -m voice.stt_compare --reuse --languages en fr tr --detect --models small medium large-v3-turbo
@@ -64,7 +65,7 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - `core/`: `config.py`, `auth.py` (bearer token), `policy.py` (risk tiers), `audit.py` (SQLite, append-only via
   triggers), `actions.py` (request/confirm/audit endpoints), `tools.py` (registry), `main.py`, `run.py`,
   `hub_client.py` (send to hub), `llm.py` (Ollama client, `keep_alive` 30 min, `think: false`),
-  `brain.py` (prompt, tool schema, proposal validation), `llm_check.py`, `llm_eval.py`,
+  `brain.py` (prompt, tool schema, proposal validation), `llm_check.py`, `llm_eval.py`, `safety_eval.py`,
   `language.py` (loads and checks language packs).
 - `config/languages/<code>.toml`: language packs (router words, goodbye phrases, blocked words, spoken
   replies, Whisper hint). `voice.language` in `evi.toml` picks the pack. Functions take an optional `lang`
@@ -89,7 +90,10 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - The language model only **proposes** actions. In `core/brain.py` the model picks app and folder names from
   fixed lists (never paths), and every proposal is validated: unknown tools, apps or folders are rejected;
   the app or folder must actually appear in what the owner said; a request containing a destructive word
-  (delete, format, install, send, ...) runs no tool at all, through the router or the model; repeats are dropped and the count is capped.
+  (delete, format, install, send, ...) runs no tool at all, through the router or the model, and gets the
+  fixed reply even as a question; a word one letter away from a blocked word of 5+ letters ("suprime",
+  "delite") also stops every tool, but a chat answer without tools is kept (`LanguagePack.near_blocked`,
+  `[safety] near_ok` lists innocent look-alikes; measure changes with `python -m core.safety_eval`); repeats are dropped and the count is capped.
   Blocked requests get the fixed reply "I cannot do that yet." The hub gate still decides last.
 - Never let model text claim an action that was blocked.
 
@@ -158,8 +162,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   for those is Linux only, so Windows setup is fiddly. Check current install steps before suggesting it.
 - Religious-content rule is only a line in the system prompt. It must become a fixed rule in code (keyword
   detection plus a verified-sources module) before any Islamic content is offered.
-- Blocked-word list is crude and fails closed. Whisper misspellings can slip past it ("Suprime" with one p,
-  2026-12-21; now added). `system_stats` has no argument to cross-check.
+- Blocked-word list is crude and fails closed. Whisper misspellings one letter off are caught for
+  blocked words of 5+ letters; shorter ones ("sil" as "sül") and two-letter mistakes still slip past. `system_stats` has no argument to cross-check.
 - A sentence with a blocked word always gets the fixed reply, even a harmless question ("how do I delete a
   file?").
 - No emergency stop, no PIN, no voice confirmation for MEDIUM-risk actions, no speaker verification.

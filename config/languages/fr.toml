@@ -32,6 +32,9 @@ goodbye_phrases = ["merci", "merci beaucoup", "c'est tout", "au revoir", "bonne 
 thanks_words = ["merci"]
 
 [safety]
+# Normal words one letter away from a blocked word (owner approved 2026-12-21, measured with
+# python -m core.safety_eval). Without this list a command containing them would run nothing.
+near_ok = ["vidéo", "video", "channels"]
 # Whole words that block every tool in the sentence.
 blocked_words = ["vide", "vider", "videz", "vidé", "tue", "tuer", "tuez", "passe", "passes",
                  "mdp", "courriel", "courriels"]

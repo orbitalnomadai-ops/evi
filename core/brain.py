@@ -87,6 +87,18 @@ def blocked_word(user_text: str, lang: LanguagePack | None = None) -> str | None
     return None
 
 
+def near_blocked_word(user_text: str, lang: LanguagePack | None = None) -> str | None:
+    """A word that looks like a misspelled blocked word ("suprime" for "supprime"), described as
+    "'delite' (close to 'delete')", or None. It stops tools, but unlike an exact blocked word it
+    does not stop a chat answer: normal words can look like blocked ones ("video", "vider")."""
+    lang = lang or default_language()
+    for w in _words(user_text):
+        near = lang.near_blocked(w)
+        if near:
+            return f"'{w}' (close to '{near}')"
+    return None
+
+
 def build_tools(apps: list[str], folders: dict[str, str]) -> list[dict]:
     """Tool descriptions given to the model. Choices are fixed lists, never free paths."""
     return [
@@ -121,6 +133,9 @@ def proposals_to_requests(tool_calls, apps: list[str], folders: dict[str, str],
         bad = blocked_word(user_text, lang)
         if bad:
             return [], [f"request contains '{bad}', which EVI does not do"]
+        near = near_blocked_word(user_text, lang) if tool_calls else None
+        if near:
+            return [], [f"request contains {near}, which EVI does not do"]
 
     requests: list[dict] = []
     rejected: list[str] = []
