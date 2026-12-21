@@ -42,7 +42,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 246 tests
+python -m pytest -q                # always run first; about 258 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --save-empty   # keep empty or ignored turns, and the sound that woke EVI, in data/wake_debug/
@@ -89,7 +89,7 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - The language model only **proposes** actions. In `core/brain.py` the model picks app and folder names from
   fixed lists (never paths), and every proposal is validated: unknown tools, apps or folders are rejected;
   the app or folder must actually appear in what the owner said; a request containing a destructive word
-  (delete, format, install, send, ...) runs no tool at all; repeats are dropped and the count is capped.
+  (delete, format, install, send, ...) runs no tool at all, through the router or the model; repeats are dropped and the count is capped.
   Blocked requests get the fixed reply "I cannot do that yet." The hub gate still decides last.
 - Never let model text claim an action that was blocked.
 
@@ -133,6 +133,7 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 ## Behaviour
 
 - Exact commands go through the keyword router (instant, no model). Anything else goes to the model.
+  A sentence with a blocked word skips the router.
 - Conversation mode: after EVI speaks, it listens 8 s for a follow-up without the wake word (soft beep).
   "Thanks", "that's all", "goodbye", "bye", "never mind" end it. Max 10 turns. Memory is cleared when a
   conversation ends. Config keys (optional): `conversation_seconds`, `conversation_settle_seconds`,
@@ -157,8 +158,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - Religious-content rule is only a line in the system prompt. It must become a fixed rule in code (keyword
   detection plus a verified-sources module) before any Islamic content is offered.
 - Blocked-word list is crude and fails closed. `system_stats` has no argument to cross-check.
-- The keyword router ignores the blocked-word list (only model proposals are stopped): "delete X and open
-  notepad" opens Notepad. Owner's decision pending (2026-12-21).
+- A sentence with a blocked word always gets the fixed reply, even a harmless question ("how do I delete a
+  file?").
 - No emergency stop, no PIN, no voice confirmation for MEDIUM-risk actions, no speaker verification.
 - Replies are not streamed; long answers are spoken only after full synthesis.
 - Hub is one PC. No device agents, cloud, reminders or prayer times yet.

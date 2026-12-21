@@ -17,7 +17,12 @@ Entries before 2026-12-14 were rebuilt from the git history.
   the project folder and open notepad" opens Notepad (the delete part matches no command and is ignored).
   Only the model's proposals are stopped by blocked words. Nothing dangerous can run, because the router
   only knows open, list and stats, but it is not the "a destructive word runs no tool at all" rule.
-  Waiting for the owner's decision.
+- **Owner's decision: block them.** `voice/turn.py` now skips the router when the sentence has a blocked
+  word. The sentence goes to the model (whose proposals are refused, and which already answers every
+  sentence with a blocked word with the fixed reply), or, without the model, straight to the fixed reply
+  ("I cannot do that yet." / "Je ne peux pas encore faire cela." / "Bunu henüz yapamam."). Note: a
+  question like "how do I delete a file?" also gets the fixed reply; that was already true for the model.
+  Tests in all three languages, with and without the model. 258 tests.
 - **Wake word:** no unexplained wake-ups saved between 2026-12-15 and 2026-12-21 with the speech filter on.
 - Still open: switching to Turkish and French commands not yet tried with the microphone.
 

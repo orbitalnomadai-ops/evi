@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from core.brain import blocked_word
 from core.language import LanguagePack, default_language, find_switch, fold, words
 from core.llm import LLMError
 from voice.commands import describe, describe_spoken, parse_many
@@ -74,7 +75,11 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
                               switch_to=target)
 
     # A language whose blocked words are not reviewed yet runs no tools (fail closed).
-    requests = parse_many(text, apps, folders, max_commands, lang) if lang.tools_allowed else []
+    # A sentence with a blocked word ("delete ... and open notepad") skips the router too:
+    # no tool at all runs for it, the same rule the model's proposals follow.
+    blocked = blocked_word(text, lang) if lang.tools_allowed else None
+    requests = (parse_many(text, apps, folders, max_commands, lang)
+                if lang.tools_allowed and not blocked else [])
     if requests:                                     # fast path: no model involved
         spoken, printed = run_requests(requests, folders, send, lang)
         answer = " ".join(spoken)
@@ -89,6 +94,9 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
 
     not_understood = lang.reply("not_understood")
     if brain is None:
+        if blocked:
+            return TurnResult(lang.reply("cannot"),
+                              [f"(ignored for safety: request contains '{blocked}')"], "none")
         return TurnResult(not_understood, ["I did not understand that command."], "none")
 
     try:

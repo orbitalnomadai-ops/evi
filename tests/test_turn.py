@@ -153,3 +153,50 @@ def test_blank_transcript_ends_quietly():
     brain = FakeBrain()
     r = turn("   ", Sender(), brain)
     assert r.spoken == "" and r.ends_conversation and brain.asked == []
+
+# ---- blocked words stop the keyword router too (owner's decision, 2026-12-21) ----
+import pytest  # noqa: E402
+
+from core.language import load_language  # noqa: E402
+
+BLOCKED_ROUTER_CASES = [
+    ("en", "delete the project folder and open notepad", "I cannot do that yet."),
+    ("en", "open notepad and format the disk", "I cannot do that yet."),
+    ("fr", "Supprime le dossier documents et ouvre la calculatrice", "Je ne peux pas encore faire cela."),
+    ("fr", "Passe-moi les statistiques système", "Je ne peux pas encore faire cela."),
+    ("tr", "Belgeler klasörünü sil ve hesap makinesini aç", "Bunu henüz yapamam."),
+]
+
+
+@pytest.mark.parametrize("code, said, reply", BLOCKED_ROUTER_CASES)
+def test_router_runs_nothing_when_a_blocked_word_is_said(code, said, reply):
+    send = Sender()
+    r = handle_text(said, APPS, FOLDERS, 3, send, None, load_language(code))
+    assert send.sent == [] and r.spoken == reply and "ignored for safety" in r.lines[0]
+
+
+@pytest.mark.parametrize("code, said, reply", BLOCKED_ROUTER_CASES)
+def test_blocked_sentence_goes_to_the_model_whose_proposals_are_refused(code, said, reply):
+    client = Scripted({"content": "Done!", "tool_calls": [
+        {"function": {"name": "open_app", "arguments": {"name": "notepad"}}}]})
+    send, lang = Sender(), load_language(code)
+    r = handle_text(said, APPS, FOLDERS, 3, send, Brain(client, APPS, FOLDERS, lang=lang), lang)
+    assert send.sent == [] and r.spoken == reply      # "Done!" is never spoken
+
+
+def test_blocked_sentence_gets_the_fixed_reply_even_as_a_question():
+    # The brain refuses any sentence with a blocked word, tool or not (fail closed).
+    client = Scripted({"content": "Right-click the file and choose Delete.", "tool_calls": []})
+    send = Sender()
+    r = handle_text("how do I delete a file in Windows?", APPS, FOLDERS, 3, send,
+                    Brain(client, APPS, FOLDERS))
+    assert send.sent == [] and r.spoken == "I cannot do that yet."
+
+
+def test_plain_commands_still_use_the_router():
+    for code, said in [("en", "open notepad"), ("fr", "ouvre le bloc-notes"),
+                       ("tr", "not defterini aç")]:
+        send = Sender()
+        r = handle_text(said, APPS, FOLDERS, 3, send, None, load_language(code))
+        assert send.sent == [{"action": "open_app", "params": {"name": "notepad"}}], code
+        assert r.source == "router"
