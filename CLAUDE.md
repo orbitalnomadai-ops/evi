@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 509 tests
+python -m pytest -q                # always run first; about 526 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -87,7 +87,15 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   `mic_check.py`, `stt_check.py`, `tts_check.py`, `voice_compare.py`.
 - `ui/`: floating bar. `glow.py` (the light: colour and rings per state and sound level), `status.py`
   (what the assistant shares with the bar, and the bar's commands), `hotkey.py` (Windows hotkey),
-  `glow_test.py`, `bar.py` (the PySide6 window, owner's pick; `python -m voice.assistant --bar`).
+  `glow_test.py`, `bar.py` (the PySide6 window, owner's pick; `python -m voice.assistant --bar`),
+  `tray.py` (tray icon: dot in the light's colour, red when stopped; click shows/hides the bar; menu:
+  show/hide, listen now, emergency stop, quit). The bar's x (shown when EVI is not speaking) and Alt+F4
+  only hide the bar; EVI keeps listening. "Quit EVI" (tray or bar menu) quits. No tray: x quits.
+  Round when idle (default, `compact` in `data/ui.json`): only the 64 px light shows; the full bar opens
+  while EVI listens, thinks or speaks, while its last lines show (10 s), while typing or a PIN is due,
+  and while the mouse is over it (kept 1.5 s after). The light stays in place; near the right screen
+  edge the bar opens leftwards. "Always on top" (`on_top`, default on) off: a normal window behind other
+  apps; a tray click brings it forward. Both switches are in the bar's right-click menu.
 - `docs/ROADMAP.md`: milestones, done and remaining; tick them off as they finish.
 - `docs/PROJECT_LOG.md`: what changed and why, per session.
 - `tests/`: one test file per module. `data/` is git-ignored: `hub_token.txt`, `audit.db`, `voices/`,

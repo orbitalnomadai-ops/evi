@@ -4,6 +4,26 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21 (after midnight): round bar, behind apps
+
+- **Owner's request:** the bar round by default to save space, the full bar only when needed; and a way
+  to keep EVI behind other apps instead of always on top.
+- **Built (Claude's choices, owner said "you know best"):** "Round when idle" (default): a 64 px round
+  light; the full bar opens while EVI listens, thinks or speaks, while the answer is showing (10 s),
+  while typing or a PIN is due, and on mouse-over (stays 1.5 s). A stop shows as a red ring. "Always
+  on top" can be switched off; the tray click then brings the bar forward instead of hiding it. Both
+  in the right-click menu, saved in `data/ui.json`. 526 tests; checked as a rendered picture, not yet
+  on the real screen.
+
+## 2026-12-21 (after midnight): closing the bar, tray icon
+
+- **Owner's request:** a way to close the bar, and EVI visible in the system while it runs.
+- **Built:** an x button on the bar (in the stop button's place while EVI is not speaking) and Alt+F4
+  hide the bar; EVI keeps listening. `ui/tray.py`: a tray dot in the light's colour (red when stopped);
+  click shows or hides the bar; right-click: show/hide, listen now, emergency stop, quit EVI. The first
+  hide shows a note "EVI is still running". A PIN request brings a hidden bar back. Without a tray, x
+  quits. Committed safety brakes pushed (e35c2b4). 513 tests; not yet seen on the real screen.
+
 ## 2026-12-21 (after midnight): safety brakes
 
 - **Owner's request:** EVI should control apps like ChatGPT's "Skydive". Plan approved: 1. safety
