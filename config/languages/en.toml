@@ -65,6 +65,21 @@ blocked_words = [
 ]
 
 [replies]
+prayer_now = "It is time for {prayer}."
+prayer_soon = "{prayer} is in {wait}."
+prayer_at = "{prayer} is at {time}."
+prayer_next = "The next prayer is {prayer} at {time}, in {wait}."
+prayer_today = "Prayer times in {place}: {times}."
+prayer_where = "You are in {place}. I use the {method} method."
+prayer_where_unknown = "I do not know where you are. Say: I am in, and your city. Or say: find my location online."
+prayer_near = "near {place}"
+prayer_moved = "You are now in {place}. Prayer times are updated, with the {method} method."
+prayer_place_set = "Got it, you are in {place}. I use the {method} method."
+prayer_online_found = "I looked up your location online. You are in {place}."
+prayer_online_failed = "I could not reach the online service."
+prayer_online_off = "Looking up your location online is switched off."
+prayer_check_same = "I checked online with Aladhan. The times match."
+prayer_check_differ = "I checked online with Aladhan. {prayer} differs by {minutes} minutes: they say {time}."
 pressed = "Pressed {buttons}."
 switched_to = "Here is {app}."
 minimized = "Minimised {app}."
@@ -207,3 +222,36 @@ previous = ["previous song", "previous track", "last song"]
 up = ["volume up", "louder", "turn it up", "turn the volume up", "turn up the volume"]
 down = ["volume down", "quieter", "softer", "turn it down", "turn the volume down", "turn down the volume"]
 mute = ["mute", "unmute", "mute the sound", "mute the volume"]
+
+[prayer]
+# Prayer times (2026-12-21). Calculated on the laptop; answered before the religious-content rule
+# because they are calculated, not the model's words. Phrases are matched inside the sentence.
+clock = "12h"
+next = ["next prayer", "when is the next prayer", "what is the next prayer"]
+today = ["prayer times", "prayer time", "times of prayer"]
+when = ["when", "what time", "time for", "time of"]
+where = ["where am i", "what is my location", "which city am i in"]
+set_place = ["i am in", "im in", "i am now in", "set my location to", "my location is"]
+find_online = ["find my location online", "look up my location online", "check my location online",
+               "find my location on the internet"]
+check_online = ["check prayer times online", "check the prayer times online", "compare prayer times online"]
+[prayer.names]
+fajr = ["fajr", "fajar", "fadjr", "fajir", "dawn prayer", "morning prayer"]
+sunrise = ["sunrise", "shuruq", "shorook"]
+dhuhr = ["dhuhr", "zuhr", "duhr", "zohr", "dhuhur", "zuhur", "noon prayer"]
+asr = ["asr", "asar", "afternoon prayer"]
+maghrib = ["maghrib", "magrib", "maghreb", "sunset prayer"]
+isha = ["isha", "esha", "ishaa", "night prayer"]
+[prayer.say]
+fajr = "Fajr"
+sunrise = "sunrise"
+dhuhr = "Dhuhr"
+asr = "Asr"
+maghrib = "Maghrib"
+isha = "Isha"
+[prayer.units]
+hour = "hour"
+hours = "hours"
+minute = "minute"
+minutes = "minutes"
+and = "and"

@@ -46,6 +46,21 @@ blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "
                     "détrui", "remplac"]
 
 [replies]
+prayer_now = "C'est l'heure de {prayer}."
+prayer_soon = "{prayer} est dans {wait}."
+prayer_at = "{prayer} est à {time}."
+prayer_next = "La prochaine prière est {prayer} à {time}, dans {wait}."
+prayer_today = "Heures de prière à {place} : {times}."
+prayer_where = "Vous êtes à {place}. J'utilise la méthode {method}."
+prayer_where_unknown = "Je ne sais pas où vous êtes. Dites : je suis à, et votre ville. Ou dites : trouve ma position en ligne."
+prayer_near = "près de {place}"
+prayer_moved = "Vous êtes maintenant à {place}. Les heures de prière sont à jour, méthode {method}."
+prayer_place_set = "Compris, vous êtes à {place}. J'utilise la méthode {method}."
+prayer_online_found = "J'ai cherché votre position en ligne. Vous êtes à {place}."
+prayer_online_failed = "Je n'ai pas pu joindre le service en ligne."
+prayer_online_off = "La recherche de position en ligne est désactivée."
+prayer_check_same = "J'ai vérifié en ligne avec Aladhan. Les heures sont les mêmes."
+prayer_check_differ = "J'ai vérifié en ligne avec Aladhan. {prayer} diffère de {minutes} minutes : ils disent {time}."
 pressed = "J'ai appuyé sur {buttons}."
 switched_to = "Voici {app}."
 minimized = "{app} est réduit."
@@ -173,3 +188,34 @@ previous = ["morceau precedent", "musique precedente", "titre precedent"]
 up = ["monte le son", "plus fort", "augmente le volume", "monte le volume"]
 down = ["baisse le son", "moins fort", "baisse le volume"]
 mute = ["coupe le son", "muet", "remets le son"]
+
+[prayer]
+# Heures de prière (2026-12-21), calculées sur l'ordinateur.
+clock = "24h"
+next = ["prochaine priere", "la prochaine priere", "quelle est la prochaine priere"]
+today = ["heures de priere", "heure de priere", "horaires de priere", "horaires des prieres", "heures des prieres"]
+when = ["quand", "a quelle heure", "quelle heure", "l heure"]
+where = ["ou suis je", "ou je suis", "quelle est ma position"]
+set_place = ["je suis a", "je suis en", "je suis au", "je suis maintenant a", "ma position est"]
+find_online = ["trouve ma position en ligne", "cherche ma position en ligne", "trouve ma position sur internet"]
+check_online = ["verifie les heures de priere en ligne", "verifie les horaires en ligne"]
+[prayer.names]
+fajr = ["fajr", "fadjr", "sobh", "subh", "priere de l aube"]
+sunrise = ["chourouk", "lever du soleil"]
+dhuhr = ["dhohr", "dhuhr", "zuhr", "dohr", "priere de midi"]
+asr = ["asr", "asar"]
+maghrib = ["maghrib", "maghreb", "magrib"]
+isha = ["icha", "isha", "ichaa"]
+[prayer.say]
+fajr = "Fajr"
+sunrise = "le lever du soleil"
+dhuhr = "Dhohr"
+asr = "Asr"
+maghrib = "Maghrib"
+isha = "Icha"
+[prayer.units]
+hour = "heure"
+hours = "heures"
+minute = "minute"
+minutes = "minutes"
+and = "et"

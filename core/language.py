@@ -26,6 +26,17 @@ def _desktop_words(table: dict) -> dict:
     return out
 
 
+def _prayer_words(table: dict) -> dict:
+    """[prayer] of a pack: command phrases folded; spoken names, units and clock kept as written."""
+    out = {key: tuple(_phrase(p) for p in table.get(key, []))
+           for key in ("next", "today", "when", "where", "set_place", "find_online", "check_online")}
+    out["names"] = {k: tuple(_phrase(p) for p in v) for k, v in table.get("names", {}).items()}
+    out["say"] = dict(table.get("say", {}))
+    out["units"] = dict(table.get("units", {}))
+    out["clock"] = table.get("clock", "24h")
+    return out
+
+
 REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocked",
               "needs_confirmation", "opened", "item_one", "item_many", "in_named_folder",
               "in_that_folder", "folder_count", "stats", "done", "nothing_done",
@@ -36,7 +47,10 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "stopped", "resumed", "is_stopped", "confirm_ask", "declined", "pin_ask",
               "pin_typed_only", "pin_wrong", "pin_wait", "expired",
               "switched_to", "minimized", "maximized", "restored", "closed_app", "typed_into",
-              "pressed")
+              "pressed", "prayer_now", "prayer_soon", "prayer_at", "prayer_next", "prayer_today",
+              "prayer_where", "prayer_where_unknown", "prayer_near", "prayer_moved",
+              "prayer_place_set", "prayer_online_found",
+              "prayer_online_failed", "prayer_online_off", "prayer_check_same", "prayer_check_differ")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"
@@ -134,6 +148,7 @@ class LanguagePack:
     control: dict = field(default_factory=dict)       # "stop"/"resume" -> (phrases, alone words)
     action_names: dict = field(default_factory=dict)  # "write_file" -> "write the file"
     desktop: dict = field(default_factory=dict)       # app control words, see [desktop] in a pack
+    prayer: dict = field(default_factory=dict)        # prayer-time words, see [prayer] in a pack
     ruling_words: tuple = ()                 # "halal", "caiz": a quoted answer adds ruling_note
     connection: dict = field(default_factory=dict)   # "online"/"offline"/"spend" -> phrases
     decimal: str = "."                       # "1,25 dollars" in French and Turkish
@@ -321,6 +336,7 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
                  for key in ("stop", "resume")},
         action_names=dict(data.get("action_names", {})),
         desktop=_desktop_words(data.get("desktop", {})),
+        prayer=_prayer_words(data.get("prayer", {})),
         religion_words=frozenset(_fold_all(data["religion"]["words"])),
         religion_prefixes=_fold_all(data["religion"].get("prefixes", [])),
     )

@@ -76,6 +76,24 @@ def wait_for_wake(model, debounce: Debouncer, device: int | None,
                 return score, np.concatenate(recent), None
 
 
+def start_prayer_clock(cfg: dict, status: Status, get_lang):
+    """Prayer-time reminders in a background thread ([prayer] in evi.toml). None if off."""
+    if not cfg.get("enabled", True):
+        return None
+    from core.prayer import METHODS
+    from core.prayer_clock import PrayerClock
+    from core.places import load_cities
+    clock = PrayerClock(cfg)
+    if not load_cities():
+        print("  (prayer times: no city list yet; run python -m core.places import once)")
+    if clock.place is None:
+        print("  (prayer times: looking for your location; or say 'I am in' and your city)")
+    else:
+        print(f"  (prayer times: {clock.place.spoken()}, {METHODS[clock.method].name})")
+    clock.start(status.announce, get_lang)
+    return clock
+
+
 def start_hotkey(combo: str, on_press):
     """A Windows-wide hotkey: Ctrl+Alt+E listens ([voice] hotkey), Ctrl+Alt+S is the emergency
     stop ([voice] stop_hotkey). "" turns one off."""
@@ -286,6 +304,8 @@ def run(args, status: Status) -> None:
 
         speak_in_sentences(sentences, speaker.synthesize, open_sound_stream, cut_voice, started)
 
+    prayer = start_prayer_clock(cfg.get("prayer", {}), status, lambda: lang)
+
     print(f"Ready. Say '{wake_label(voice['wake_word_model'])}'"
           + (f" or press {hotkey.combo}" if hotkey else "")
           + ", wait for the beep, then speak."
@@ -318,6 +338,12 @@ def run(args, status: Status) -> None:
                 stamp = time.strftime("%Y%m%d_%H%M%S")    # names this wake-up's debug files
                 wake.reset()                      # forget the audio that triggered us
                 typed = ""
+                if command is not None and command[0] == "announce":   # a prayer reminder
+                    print(f"  EVI: {command[1]}")
+                    show_status(said=command[1])
+                    say(command[1])
+                    show_status(state="idle")
+                    continue
                 if command is None:
                     print(f"  (wake word heard at {time.strftime('%H:%M:%S')}, score {score:.2f})")
                 elif command[0] == "listen":
@@ -384,7 +410,7 @@ def run(args, status: Status) -> None:
                             save_debug("wake", trigger, stamp)
 
                     turn = handle_text(text, apps, folders, max_commands, send, brain, lang,
-                                       packs, session, typed=bool(typed))
+                                       packs, session, typed=bool(typed), prayer=prayer)
                     text = ""                     # a PIN must not linger
                     if turn.hub_stopped is not None:
                         show_status(stopped=turn.hub_stopped)

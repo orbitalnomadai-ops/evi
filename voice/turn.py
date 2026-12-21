@@ -225,10 +225,11 @@ def answer_turn(text: str, typed: bool, session: Session, folders: dict[str, str
 def handle_text(text: str, apps: list[str], folders: dict[str, str], max_commands: int,
                 send, brain=None, lang: LanguagePack | None = None,
                 languages: dict[str, LanguagePack] | None = None,
-                session: Session | None = None, typed: bool = False) -> TurnResult:
+                session: Session | None = None, typed: bool = False, prayer=None) -> TurnResult:
     """languages: every pack EVI can switch to ({"en": ..., "fr": ...}); None = no switching.
     session: emergency stop, yes/no and PIN (roadmap 8); None = the hub's questions are only
-    reported. typed: the text came from the bar's keyboard (needed for a PIN)."""
+    reported. typed: the text came from the bar's keyboard (needed for a PIN).
+    prayer: a core.prayer_clock.PrayerClock; its calculated answers come before the religion rule."""
     lang = lang or default_language()
     if session is not None and session.secret and typed:
         # a typed PIN: checked before anything else, never shown, never sent to the model
@@ -264,6 +265,13 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
     if command and not blocked_word(text, lang):
         said = connection_reply(command, brain, lang)
         return TurnResult(said, [said], "connection")
+
+    # "When is Asr?", "next prayer", "I am in Medina": calculated on the laptop, not the model's
+    # words, so they come before the religious-content rule. Never with a blocked word.
+    if prayer is not None and not blocked_word(text, lang):
+        said = prayer.answer(text, lang)
+        if said:
+            return TurnResult(said, [said], "prayer")
 
     # A language whose blocked words are not reviewed yet runs no tools (fail closed).
     # A sentence with a blocked word ("delete ... and open notepad") skips the router too:

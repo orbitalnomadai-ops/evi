@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 638 tests
+python -m pytest -q                # always run first; about 697 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -52,6 +52,8 @@ python -m core.llm_check           # text chat with the brain, through the hub g
 python -m core.spend               # this month's Claude cost (EVI's own count)
 python -m core.pin set            # choose the PIN for high-risk actions (also: check, remove)
 python -m ui.glow_test             # floating bar light in tkinter and PySide6: CPU use, smoothness
+python -m core.places import      # once: the offline city list for prayer times (3.4 MB, GeoNames)
+python -m core.prayer_check        # EVI's prayer times against Aladhan, 9 public cities (online)
 python -m core.uia_compare         # buttons found inside open allowed apps, two libraries (read-only)
 python -m core.scripture_import    # download Quran (QuranEnc) and Sahih hadith (HadeethEnc); --check, --limit N
 python -m core.llm_eval --models qwen3.5:4b claude-haiku-5-5 --runs 3   # claude-* costs real money
@@ -79,6 +81,10 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   `religion.py` (religious-content rule), `religion_eval.py`, `hybrid.py` (online/offline switch,
   `make_client`), `spend.py` (Claude cost count, `data/spend.json`),
   `language.py` (loads and checks language packs).
+- Prayer times (2026-12-21): `core/prayer.py` (calculation, methods), `core/places.py` (cities),
+  `core/location.py` (Windows location, saved place, online lookup), `core/prayer_clock.py` (reminders
+  in a thread via `Status.announce`, questions via `handle_text(..., prayer=)`), `[prayer]` in
+  `evi.toml` and in each pack. `data/location.json` and `data/places/` are git-ignored.
 - `config/languages/<code>.toml`: language packs (router words, goodbye phrases, blocked words, spoken
   replies, Whisper hint). `voice.language` in `evi.toml` picks the pack. Functions take an optional `lang`
   and fall back to English. `tools_allowed = false` means chat only, no tools (router skipped, model
@@ -144,6 +150,9 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   ("I do not know. Please ask a qualified scholar."). A model reply containing a religious word is replaced
   by that reply too (catches "why?" follow-ups), and religious turns are not kept in the model's memory.
   Order in a turn: made-up check, switch, router, goodbye, religion, model, answer check.
+  Prayer-time questions (`[prayer]` in each pack) are answered just after connection commands,
+  before the router and the religion rule: they are calculated on the laptop, never the model's
+  words. A sentence with a prayer name but no time question still meets the religion rule.
   Measure word-list changes with `python -m core.religion_eval`.
 - **Quoting scripture (owner approved 2026-12-21, `core/scripture.py`): quotes only, never EVI's own
   reasoning; Quran, Sahih al-Bukhari and Sahih Muslim only** (`ALLOWED`; any other collection file is
@@ -261,7 +270,11 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   sentence by sentence, the next one while the current one plays; `voice.tts.speak_in_sentences`).
 - A slow first model load (over 120 s after the laptop starts) no longer switches the model off; a
   missing Ollama still does.
-- Hub is one PC. No device agents, reminders or prayer times yet. The online brain is built but not yet
+- Prayer times: location goes online only when the owner says "find my location online" (ipapi.co)
+  or "check prayer times online" (Aladhan, rounded position). Windows' automatic time zone is off on
+  the owner's laptop: abroad, reminders come at the right moment but times are said in Turkey's
+  clock. No Ramadan Isha change for Umm al-Qura. Not tried by voice yet.
+- Hub is one PC. No device agents or general reminders yet. The online brain is built but not yet
   tried with a real key; no floating bar.
 
 ## Multilingual plan (approved by the owner: English, French, Turkish; Arabic set aside for later)

@@ -46,6 +46,21 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+prayer_now = "{prayer} vakti girdi."
+prayer_soon = "{prayer} vaktine {wait} var."
+prayer_at = "{prayer} vakti {time}."
+prayer_next = "Sonraki vakit {prayer}, saat {time}, {wait} sonra."
+prayer_today = "{place} için namaz vakitleri: {times}."
+prayer_where = "{place} konumundasınız. {method} yöntemini kullanıyorum."
+prayer_where_unknown = "Nerede olduğunuzu bilmiyorum. Şehrinizi söyleyin, örneğin: konumum Ankara. Ya da: konumumu internetten bul."
+prayer_near = "{place} yakını"
+prayer_moved = "Artık {place} konumundasınız. Namaz vakitleri güncellendi, {method} yöntemi."
+prayer_place_set = "Tamam, {place} konumundasınız. {method} yöntemini kullanıyorum."
+prayer_online_found = "Konumunuzu internetten buldum: {place}."
+prayer_online_failed = "İnternet hizmetine ulaşamadım."
+prayer_online_off = "Konumu internetten bulma kapalı."
+prayer_check_same = "Aladhan ile internetten kontrol ettim. Vakitler aynı."
+prayer_check_differ = "Aladhan ile internetten kontrol ettim. {prayer} {minutes} dakika farklı: onlara göre {time}."
 pressed = "{buttons} basıldı."
 switched_to = "{app} önünüzde."
 minimized = "{app} küçültüldü."
@@ -176,3 +191,34 @@ previous = ["onceki sarki", "onceki parca"]
 up = ["sesi ac", "sesi artir", "sesi arttir"]
 down = ["sesi kis", "sesi azalt", "daha alcak"]
 mute = ["sessize al", "sesi geri ac"]
+
+[prayer]
+# Namaz vakitleri (2026-12-21), bilgisayarda hesaplanır.
+clock = "24h"
+next = ["sonraki namaz", "bir sonraki namaz", "siradaki namaz", "sonraki vakit"]
+today = ["namaz vakitleri", "namaz vakti", "bugunku vakitler", "ezan vakitleri"]
+when = ["ne zaman", "saat kacta", "kacta", "vakti", "vakit"]
+where = ["neredeyim", "konumum ne", "hangi sehirdeyim"]
+set_place = ["ben su an", "konumum"]
+find_online = ["konumumu internetten bul", "konumumu cevrimici bul", "konumumu internette bul"]
+check_online = ["vakitleri internetten kontrol et", "namaz vakitlerini internetten kontrol et"]
+[prayer.names]
+fajr = ["imsak", "sabah", "fecr", "sabah namazi"]
+sunrise = ["gunes"]
+dhuhr = ["ogle", "ogle namazi", "ogle vakti"]
+asr = ["ikindi", "ikindi namazi"]
+maghrib = ["aksam", "aksam namazi", "aksam ezani"]
+isha = ["yatsi", "yatsi namazi"]
+[prayer.say]
+fajr = "İmsak"
+sunrise = "Güneş"
+dhuhr = "Öğle"
+asr = "İkindi"
+maghrib = "Akşam"
+isha = "Yatsı"
+[prayer.units]
+hour = "saat"
+hours = "saat"
+minute = "dakika"
+minutes = "dakika"
+and = ""

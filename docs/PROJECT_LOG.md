@@ -4,6 +4,33 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-21 (late night): prayer-time reminders
+
+- **Owner's decisions:** location found automatically and following him when he travels, with the
+  internet as a fallback; standard Asr; "go ahead and build it".
+- **Measured first:** Windows' location service read through .NET from PowerShell (no new
+  package): 3.7 to 4.1 s, about 110 to 120 m accuracy. Calculation (`core/prayer.py`, standard sun
+  formulas) against Aladhan for 9 public cities x 3 dates x 6 times (`python -m core.prayer_check`):
+  at most 1 minute apart (rounding), Oslo in June included. Against Diyanet's official table
+  (Istanbul, Ankara, 21 Dec 2026): within 1 minute.
+- **Built:**
+  - `core/prayer.py`: 11 methods; by country (Turkey Diyanet with its fixed minutes, Saudi Arabia
+    Umm al-Qura, France UOIF, Egypt, Pakistan Karachi, US ISNA, Gulf, ...), else Muslim World
+    League; `[prayer] method` fixes one. Far north: the night-share rule.
+  - `core/places.py`: GeoNames cities of 15,000+ (34,301, CC-BY 4.0) in `data/places/`, imported
+    with `python -m core.places import`; a position is named by the largest city within 15 km.
+  - `core/location.py`: Windows first, then the last place (`data/location.json`, git-ignored,
+    rounded to about 1 km), "I am in Medina" (holds 12 hours), and online (ipapi.co) only when
+    the owner says "find my location online". "Check prayer times online" compares with Aladhan.
+  - `core/prayer_clock.py`: checks Windows every 3 hours; a move over 20 km updates the times and
+    EVI says so; "It is time for Asr" within 15 minutes of the time (once), optional reminder
+    before (`remind_before_minutes`). Questions in en/fr/tr: when is Asr, next prayer, prayer
+    times, where am I. They are calculated, so they come before the religious-content rule (which
+    still answers every other religious question with "I do not know"); never with a blocked word.
+- **Checked on the laptop:** the real location, Diyanet picked from the country, answers in all
+  three languages. 697 tests. Not tried by voice; no reminder heard yet. Windows' automatic time
+  zone is off on this laptop: abroad, EVI reminds at the right moment but says Turkey's clock time.
+
 ## 2026-12-21 (late night): voice pipelining
 
 - **Owner's choice:** voice pipelining, not full streaming (streaming would speak sentences before the

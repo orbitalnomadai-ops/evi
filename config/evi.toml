@@ -102,6 +102,19 @@ tts_length_scale = 1.15         # 1.0 normal pace, 1.15 = 15% slower
 project = "C:/Dev/evi"
 documents = "~/Documents"
 
+[prayer]
+# Prayer-time reminders (owner approved 2026-12-21). Times are calculated on the laptop; Asr is
+# standard. Where you are: Windows' location service ("auto"), checked every few hours; the last
+# place is kept in data/location.json (git-ignored). "named": only cities you name ("I am in ...").
+enabled = true
+location = "auto"
+check_every_hours = 3
+moved_km = 20                  # a move farther than this updates the times and EVI says so
+method = ""                    # "" = by country (Turkey Diyanet, Saudi Arabia Umm al-Qura, France
+                               # UOIF, ...; elsewhere Muslim World League); or one of core/prayer.py METHODS
+remind_before_minutes = 0      # e.g. 10: also "Asr is in 10 minutes"
+online_lookup = true           # allows "find my location online" (ipapi.co), only when you say it
+
 [llm]
 model = "qwen3.5:4b"
 base_url = "http://127.0.0.1:11434"
