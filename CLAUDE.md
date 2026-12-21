@@ -42,10 +42,10 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 265 tests
+python -m pytest -q                # always run first; about 267 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
-python -m voice.assistant --save-empty   # keep empty, ignored or unheard turns, and the sound that woke EVI, in data/wake_debug/
+python -m voice.assistant --save-empty   # keep empty, ignored, unheard or slow (>8 s) turns, and the sound that woke EVI, in data/wake_debug/
 python -m core.llm_check           # text chat with the brain, through the hub gate
 python -m core.llm_eval --models qwen3.5:4b --runs 5
 python -m core.llm_eval --models qwen3.5:4b --language fr --runs 3      # or tr
@@ -95,7 +95,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 
 ## Measured state (owner's laptop)
 
-- Microphone signal-to-noise 27.7 dB. `end_silence_seconds = 2.2` (owner's choice).
+- Microphone signal-to-noise 27.7 dB. The owner's voice peaks near -9 dBFS; if wake-ups "hear nothing" with
+  the loudest sound near -35 dBFS, the Windows microphone level has dropped (happened 2026-12-21). `end_silence_seconds = 2.2` (owner's choice).
 - Speech-to-text `small`, CPU int8: about 2.0 to 2.5 s per command (Whisper reads 30 s windows, so short clips
   cost the same). Piper synthesis 0.0 to 0.4 s.
 - Wake word "Evi" (custom model, `data/wake/evi.onnx`): detection 20/20 at 0.5, 19/20 at 0.6, 18/20 at 0.7,
@@ -157,7 +158,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   for those is Linux only, so Windows setup is fiddly. Check current install steps before suggesting it.
 - Religious-content rule is only a line in the system prompt. It must become a fixed rule in code (keyword
   detection plus a verified-sources module) before any Islamic content is offered.
-- Blocked-word list is crude and fails closed. `system_stats` has no argument to cross-check.
+- Blocked-word list is crude and fails closed. Whisper misspellings can slip past it ("Suprime" with one p,
+  2026-12-21; now added). `system_stats` has no argument to cross-check.
 - A sentence with a blocked word always gets the fixed reply, even a harmless question ("how do I delete a
   file?").
 - No emergency stop, no PIN, no voice confirmation for MEDIUM-risk actions, no speaker verification.

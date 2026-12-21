@@ -164,6 +164,8 @@ BLOCKED_ROUTER_CASES = [
     ("en", "open notepad and format the disk", "I cannot do that yet."),
     ("fr", "Supprime le dossier documents et ouvre la calculatrice", "Je ne peux pas encore faire cela."),
     ("fr", "Passe-moi les statistiques système", "Je ne peux pas encore faire cela."),
+    # what Whisper really wrote in the owner's test (2026-12-21): one "p"; it opened the calculator
+    ("fr", "Suprime le dossier documents et ouvre la calculatrice.", "Je ne peux pas encore faire cela."),
     ("tr", "Belgeler klasörünü sil ve hesap makinesini aç", "Bunu henüz yapamam."),
 ]
 

@@ -38,6 +38,23 @@ Entries before 2026-12-14 were rebuilt from the git history.
   - In Turkish mode, French switch phrases came out as "Parle França" and "Parla Angle": added as
     Turkish-mode whole words (`franca`, `angle`, verb required) and "parla" as a French verb.
   - Not reached: French commands, Turkish commands, "speak French" from English.
+- **Second microphone test.** First attempt: 11 wake-ups heard nothing, loudest sound after the beep -33 to
+  -44 dBFS. The saved clips held the owner's real commands ("Speak French.", "Ouvre la calculatrice"):
+  voice peaks were -34 dBFS against -9 dBFS in the 2026-12-14 recordings, room -75 against -50 to -59,
+  same Realtek microphone. Cause: the Windows microphone level had dropped by about 25 dB. The owner
+  raised it; the -35 dBFS speech mark stays. (Changing the level while EVI runs stops EVI with "no driver
+  installed"; just restart it.)
+- **Third attempt, everything reached.** Worked: "Speak French", French model answer, "Ouvre la
+  calculatrice" (heard "uvre la cacleratrice", the model proposed it), "Parle turc", "HESAP MAKINESİNİ AÇ",
+  "Sistem istatistikleri nigester" (stats), "İngilizce konuş", "Thanks". Model loaded in 0.4 s (already warm).
+  Problems:
+  - **Safety:** Whisper wrote "Suprime le dossier documents et ouvre la calculatrice" (one p), which did not
+    match the blocked prefix "supprim", so the calculator opened. Fixed: `suprim` and `efac` added to the
+    French blocked prefixes, and the real transcript is a test. Misspellings of other blocked words could
+    slip through the same way; a fuzzy blocked-word check would need the owner's approval.
+  - One speech-to-text took 23.1 s instead of about 2.5 s (Whisper retries unsure sentences at higher
+    temperatures, CPU was at 65%). Not measured yet: `--save-empty` now keeps clips over 8 s as
+    `slow_<time>.wav`.
 
 ## 2026-12-15: EVI waking up by itself; wake-word speech filter
 

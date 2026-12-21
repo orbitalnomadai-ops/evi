@@ -36,7 +36,8 @@ thanks_words = ["merci"]
 blocked_words = ["vide", "vider", "videz", "vidé", "tue", "tuer", "tuez", "passe", "passes",
                  "mdp", "courriel", "courriels"]
 # Any word STARTING with one of these blocks every tool (covers all verb forms).
-blocked_prefixes = ["supprim", "effac", "format", "install", "désinstall", "renomm",
+# "suprim", "efac": how Whisper misspells them ("Suprime le dossier ...", owner's test 2026-12-21).
+blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "désinstall", "renomm",
                     "redémarr", "éteign", "étein", "arrêt", "envoi", "envoy", "mail",
                     "télécharg", "déplac", "copi", "écri", "écrit", "modifi", "chang",
                     "détrui", "remplac"]

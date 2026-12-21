@@ -128,6 +128,7 @@ def load_brain(cfg: dict, apps: list[str], folders: dict[str, str], lang=None, l
     return brain
 
 
+SLOW_STT_SECONDS = 8.0         # --save-empty keeps clips that take longer than this to transcribe
 FIRST_LISTEN_SECONDS = 4.0     # how long to wait for you to speak right after "Evi"
 
 
@@ -245,7 +246,10 @@ def main() -> None:
                               "anything after that was not heard)")
                     t0 = time.monotonic()
                     text = stt.transcribe_detail(audio, lang.whisper)[0]
-                    print(f"  You said: {text!r}  (speech-to-text {time.monotonic() - t0:.1f} s)")
+                    stt_seconds = time.monotonic() - t0
+                    print(f"  You said: {text!r}  (speech-to-text {stt_seconds:.1f} s)")
+                    if stt_seconds > SLOW_STT_SECONDS:   # 23 s once (2026-12-21): keep it to measure
+                        save_debug("slow", audio, stamp)
                     if not text.strip():          # explain it: noise, or speech Whisper missed?
                         print(f"  (recorded {audio.size / SAMPLE_RATE:.1f} s, loudest "
                               f"{loudest_dbfs(audio):.0f} dBFS, speech starts at "
