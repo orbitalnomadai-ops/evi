@@ -41,7 +41,8 @@ def _prayer_words(table: dict) -> dict:
 REMINDER_LISTS = ("remind", "reminder_nouns", "timer", "cancel", "list", "left", "all", "half",
                   "duration_markers", "after_words", "clock_markers", "hour_fillers",
                   "clock_suffixes", "am_words", "pm_words", "tomorrow", "day_after", "today",
-                  "connectors", "trailing")
+                  "connectors", "trailing", "snooze", "every", "daily", "daily_am", "daily_pm",
+                  "weekdays", "day_markers", "day_after_markers")
 
 
 def _reminder_words(table: dict) -> dict:
@@ -69,6 +70,12 @@ def _reminder_words(table: dict) -> dict:
     out["swap"] = {fold(k): v for k, v in table.get("swap", {}).items()}
     out["say"] = dict(table.get("say", {}))
     out["months"] = list(table.get("months", []))
+    days = table.get("days", {})              # [reminders.days] monday = [...], ...
+    order = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+    out["weekday_names"] = tuple(phrases(days.get(d, [])) for d in order)
+    plurals = table.get("days_plural", {})
+    out["weekday_plurals"] = tuple(phrases(plurals.get(d, [])) for d in order)
+    out["day_names"] = list(table.get("day_names", []))
     return out
 
 
@@ -91,7 +98,8 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "timer_done", "reminder_missed", "reminder_missed_bare", "reminders_list",
               "reminder_item", "timer_item", "reminders_none", "cancelled", "which_one",
               "need_time", "need_duration", "too_far", "timer_too_long", "too_many",
-              "voice_not_recognised", "voice_not_recognised_stopped")
+              "voice_not_recognised", "voice_not_recognised_stopped",
+              "snooze_set", "snooze_nothing", "repeat_need_time", "repeat_unsupported")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"

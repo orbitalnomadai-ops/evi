@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 775 tests
+python -m pytest -q                # always run first; about 790 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -90,6 +90,10 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
 - Reminders and timers (2026-12-21): `core/reminders.py` (fixed-rule reader, store in
   `data/reminders.json`, thread announcing through `Status.announce`), `handle_text(..., reminders=)`,
   `[reminders]` in `evi.toml` and in each pack (a trailing `*` in a pack phrase = any ending).
+  Repeating (2026-12-22): `Item.repeat` "daily", "weekdays" or "weekly:N" (0 = Monday), moved to
+  the next day when it rings; "on Friday at 9" once. Snooze: after a reminder or timer rings EVI
+  listens 8 s without the wake word (`Status.announce(..., follow_up=True)`); "snooze" (10 min,
+  `snooze_minutes`) or "snooze 5 minutes" within 15 minutes of the ring.
 - `config/languages/<code>.toml`: language packs (router words, goodbye phrases, blocked words, spoken
   replies, Whisper hint). `voice.language` in `evi.toml` picks the pack. Functions take an optional `lang`
   and fall back to English. `tools_allowed = false` means chat only, no tools (router skipped, model
@@ -291,7 +295,8 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   or "check prayer times online" (Aladhan, rounded position). Windows' automatic time zone is off on
   the owner's laptop: abroad, reminders come at the right moment but times are said in Turkey's
   clock. No Ramadan Isha change for Umm al-Qura. Not tried by voice yet.
-- Reminders: no repeating ones ("every day at 7"), no snooze; a sentence with a blocked word is
+- Reminders: repeats only daily, weekdays or one weekday at a fixed time (not "every 2 hours",
+  not monthly); snooze only the last one that rang; a sentence with a blocked word is
   never a reminder ("remind me to send ..."). They are not written to the hub's audit log (they run
   no tool). A reminder due during a conversation waits until it ends. Not tried by voice yet.
 - Hub is one PC. No device agents yet. The online brain is built but not yet

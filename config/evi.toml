@@ -128,7 +128,10 @@ online_lookup = true           # allows "find my location online" (ipapi.co), on
 # Reminders and timers (2026-12-21): "remind me in 20 minutes to drink water", "set a timer for
 # 5 minutes", "what are my reminders?", "cancel the timer". Read by fixed rules on the laptop,
 # kept in data/reminders.json (git-ignored). Up to 50, up to 31 days ahead; timers up to 24 hours.
+# Repeating: "every day at 7", "every weekday at 8", "every Friday at 1". After one rings, EVI
+# listens a few seconds without the wake word: "snooze" (or "snooze 5 minutes").
 enabled = true
+snooze_minutes = 10
 
 [llm]
 model = "qwen3.5:4b"

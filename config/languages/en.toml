@@ -65,6 +65,10 @@ blocked_words = [
 ]
 
 [replies]
+snooze_set = "Okay, I will remind you again in {length}."
+snooze_nothing = "There is nothing to snooze."
+repeat_need_time = "Tell me the time too, for example: remind me every day at 7 to take my medicine."
+repeat_unsupported = "I can repeat a reminder every day, every weekday, or on one day of the week, at a set time."
 voice_not_recognised = "I did not recognise your voice. Please say it again, or type it in the bar."
 voice_not_recognised_stopped = "I did not recognise your voice, so I stay stopped. Say it again, or type resume in the bar."
 reminder_set = "Okay, {when} I will remind you: {what}."
@@ -311,11 +315,36 @@ today = ["today"]
 connectors = ["to", "that", "about", "me", "for", "of", "and", "please"]
 trailing = ["please", "thanks", "thank you"]
 months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+snooze = ["snooze", "remind me again", "again in", "later again"]
+every = ["every", "each"]
+daily = ["every day", "each day", "daily", "everyday"]
+daily_am = ["every morning", "each morning"]
+daily_pm = ["every evening", "every night", "each evening", "each night"]
+weekdays = ["every weekday", "on weekdays", "each weekday", "weekdays"]
+day_markers = ["on"]
+day_after_markers = []
+day_names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 [reminders.units]
 second = ["second", "seconds", "sec", "secs"]
 minute = ["minute", "minutes", "min", "mins"]
 hour = ["hour", "hours", "hr", "hrs", "h"]
 day = ["day", "days"]
+[reminders.days]
+monday = ["monday"]
+tuesday = ["tuesday"]
+wednesday = ["wednesday"]
+thursday = ["thursday"]
+friday = ["friday"]
+saturday = ["saturday"]
+sunday = ["sunday"]
+[reminders.days_plural]
+monday = ["mondays"]
+tuesday = ["tuesdays"]
+wednesday = ["wednesdays"]
+thursday = ["thursdays"]
+friday = ["fridays"]
+saturday = ["saturdays"]
+sunday = ["sundays"]
 [reminders.ampm_after]
 am = ["am", "a m"]
 pm = ["pm", "p m"]
@@ -365,6 +394,10 @@ i = "you"
 myself = "yourself"
 mine = "yours"
 [reminders.say]
+daily = "every day"
+weekdays = "every weekday"
+weekly = "every {day}"
+weekday_date = "on {day}"
 at = "at"
 tomorrow = "tomorrow"
 date = "on {day} {month}"

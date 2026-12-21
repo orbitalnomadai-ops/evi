@@ -47,6 +47,10 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+snooze_set = "Tamam, {length} sonra tekrar hatırlatacağım."
+snooze_nothing = "Ertelenecek bir şey yok."
+repeat_need_time = "Saati de söyleyin, örneğin: bana her gün saat 7'de ilacımı hatırlat."
+repeat_unsupported = "Bir hatırlatmayı her gün, hafta içi her gün ya da haftanın bir gününde, belirli bir saatte tekrarlayabilirim."
 voice_not_recognised = "Sesinizi tanıyamadım. Lütfen tekrar söyleyin ya da çubuğa yazın."
 voice_not_recognised_stopped = "Sesinizi tanıyamadım, bu yüzden durmaya devam ediyorum. Tekrar söyleyin ya da çubuğa devam yazın."
 reminder_set = "Tamam, {when} hatırlatacağım: {what}."
@@ -274,11 +278,36 @@ today = ["bugun"]
 connectors = ["bana", "beni", "icin", "lutfen"]
 trailing = ["lutfen", "tesekkurler"]
 months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+snooze = ["ertele", "tekrar hatirlat", "sonra tekrar", "yine hatirlat"]
+every = ["her"]
+daily = ["her gun", "hergun"]
+daily_am = ["her sabah"]
+daily_pm = ["her aksam", "her gece"]
+weekdays = ["hafta ici her gun", "hafta ici", "hafta icleri"]
+day_markers = []
+day_after_markers = ["gunu", "gunleri"]
+day_names = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
 [reminders.units]
 second = ["saniye*", "sn"]
 minute = ["dakika*", "dk"]
 hour = ["saat*"]
 day = ["gun*"]
+[reminders.days]
+monday = ["pazartesi"]
+tuesday = ["sali"]
+wednesday = ["carsamba"]
+thursday = ["persembe"]
+friday = ["cuma"]
+saturday = ["cumartesi"]
+sunday = ["pazar"]
+[reminders.days_plural]
+monday = ["pazartesileri", "pazartesiler"]
+tuesday = ["salilari", "salilar"]
+wednesday = ["carsambalari", "carsambalar"]
+thursday = ["persembeleri", "persembeler"]
+friday = ["cumalari", "cumalar"]
+saturday = ["cumartesileri", "cumartesiler"]
+sunday = ["pazarlari", "pazarlar"]
 [reminders.ampm_after]
 [reminders.numbers]
 bir = 1
@@ -304,6 +333,10 @@ oglen = "12:00"
 "gece yarisi" = "0:00"
 [reminders.swap]
 [reminders.say]
+daily = "her gün"
+weekdays = "hafta içi her gün"
+weekly = "her {day}"
+weekday_date = "{day}"
 at = "saat"
 tomorrow = "yarın"
 date = "{day} {month}"

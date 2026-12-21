@@ -47,6 +47,10 @@ blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "
                     "détrui", "remplac"]
 
 [replies]
+snooze_set = "D'accord, je vous le rappellerai dans {length}."
+snooze_nothing = "Il n'y a rien à repousser."
+repeat_need_time = "Dites-moi aussi l'heure, par exemple : rappelle-moi tous les jours à 7 heures de prendre mon médicament."
+repeat_unsupported = "Je peux répéter un rappel tous les jours, en semaine, ou un jour de la semaine, à une heure fixe."
 voice_not_recognised = "Je n'ai pas reconnu votre voix. Répétez, ou tapez-le dans la barre."
 voice_not_recognised_stopped = "Je n'ai pas reconnu votre voix, donc je reste arrêté. Répétez, ou tapez reprends dans la barre."
 reminder_set = "D'accord, je vous le rappellerai {when} : {what}."
@@ -273,11 +277,36 @@ today = ["aujourd hui"]
 connectors = ["de", "d", "que", "qu", "moi", "a", "pour", "et", "s il te plait", "s il vous plait"]
 trailing = ["s il te plait", "s il vous plait", "merci"]
 months = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+snooze = ["repousse", "repousser", "rappelle moi plus tard", "rappelle moi encore", "snooze"]
+every = ["chaque", "tous les", "toutes les"]
+daily = ["tous les jours", "chaque jour", "quotidiennement"]
+daily_am = ["tous les matins", "chaque matin"]
+daily_pm = ["tous les soirs", "chaque soir"]
+weekdays = ["en semaine", "chaque jour de semaine", "du lundi au vendredi", "les jours de semaine"]
+day_markers = ["le", "ce"]
+day_after_markers = []
+day_names = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 [reminders.units]
 second = ["seconde*", "sec"]
 minute = ["minute", "minutes", "min"]   # not minute*: "minuteur"
 hour = ["heure*", "h"]
 day = ["jour*"]
+[reminders.days]
+monday = ["lundi"]
+tuesday = ["mardi"]
+wednesday = ["mercredi"]
+thursday = ["jeudi"]
+friday = ["vendredi"]
+saturday = ["samedi"]
+sunday = ["dimanche"]
+[reminders.days_plural]
+monday = ["lundis"]
+tuesday = ["mardis"]
+wednesday = ["mercredis"]
+thursday = ["jeudis"]
+friday = ["vendredis"]
+saturday = ["samedis"]
+sunday = ["dimanches"]
 [reminders.ampm_after]
 [reminders.numbers]
 un = 1
@@ -312,6 +341,10 @@ midi = "12:00"
 minuit = "0:00"
 [reminders.swap]
 [reminders.say]
+daily = "tous les jours"
+weekdays = "en semaine"
+weekly = "chaque {day}"
+weekday_date = "{day}"
 at = "à"
 tomorrow = "demain"
 date = "le {day} {month}"

@@ -366,7 +366,7 @@ def test_a_blocked_word_skips_prayer_commands(tmp_path, en):
 def test_status_announcements_reach_the_assistant():
     status = Status()
     status.announce("It is time for Asr.")
-    assert status.take_command() == ("announce", "It is time for Asr.")
+    assert status.take_command() == ("announce", "It is time for Asr.", False)
 
 
 @pytest.mark.parametrize("code", ["en", "fr", "tr"])

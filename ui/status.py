@@ -131,10 +131,11 @@ class Status:
         if self.emergency_stop is not None:
             self.emergency_stop()
 
-    def announce(self, text: str) -> None:
-        """Something EVI should say on its own (a prayer reminder), when it is free."""
+    def announce(self, text: str, follow_up: bool = False) -> None:
+        """Something EVI should say on its own (a prayer time, a reminder), when it is free.
+        follow_up: listen a few seconds afterwards without the wake word ("snooze")."""
         if text.strip():
-            self.commands.put(("announce", text.strip()))
+            self.commands.put(("announce", text.strip(), follow_up))
 
     def take_command(self):
         """('listen', '') or ('typed', text), or None. Called by the assistant between frames."""

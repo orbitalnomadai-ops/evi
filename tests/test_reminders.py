@@ -54,7 +54,7 @@ def store(tmp_path, now=EVENING):
     ("remind me in half an hour", "Okay, I will remind you at 11:55 PM."),
     ("wake me up at 6 am", "Okay, I will remind you tomorrow at 6:00 AM."),
     ("remind me in 2 days at noon to pay the rent",
-     "Okay, on 23 December at 12:00 PM I will remind you: pay the rent."),
+     "Okay, on Wednesday at 12:00 PM I will remind you: pay the rent."),
     ("remind me at 9 tonight", "Okay, I will remind you tomorrow at 9:00 PM."),
 ])
 def test_english_reminders(tmp_path, en, said, reply):
@@ -231,8 +231,8 @@ def test_a_blocked_word_is_never_a_reminder(tmp_path, en):
 
 def test_announcements_go_through_status():
     status = Status()
-    status.announce("Reminder: drink water.")
-    assert status.take_command() == ("announce", "Reminder: drink water.")
+    status.announce("Reminder: drink water.", follow_up=True)
+    assert status.take_command() == ("announce", "Reminder: drink water.", True)
 
 
 @pytest.mark.parametrize("code", ["en", "fr", "tr"])
@@ -242,3 +242,141 @@ def test_no_reminder_word_is_blocked(code):
     every = {w for key in REMINDER_LISTS for phrase, _ in r[key] for w in phrase}
     every |= {w for phrases in r["units"].values() for phrase, _ in phrases for w in phrase}
     assert every and [w for w in every if lang.is_blocked(w)] == []
+
+
+# ---- repeating reminders (2026-12-22) --------------------------------------------------------
+
+TUESDAY = datetime(2026, 12, 22, 10, 0, tzinfo=TRT)
+
+
+@pytest.mark.parametrize("said, reply", [
+    ("remind me every day at 7 to take my medicine",
+     "Okay, every day at 7:00 AM I will remind you: take your medicine."),
+    ("remind me every evening at 9 to read", "Okay, every day at 9:00 PM I will remind you: read."),
+    ("remind me every weekday at 8 to check email",
+     "Okay, every weekday at 8:00 AM I will remind you: check email."),
+    ("remind me every Friday at 1 pm to go to the mosque",
+     "Okay, every Friday at 1:00 PM I will remind you: go to the mosque."),
+    ("remind me on Fridays at 9 to call my dad",
+     "Okay, every Friday at 9:00 AM I will remind you: call your dad."),
+    ("remind me on Friday at 9 to call the bank",
+     "Okay, on Friday at 9:00 AM I will remind you: call the bank."),
+])
+def test_repeating_and_weekday_reminders(tmp_path, en, said, reply):
+    rem, _ = store(tmp_path, TUESDAY)
+    assert rem.answer(said, en) == reply
+
+
+def test_repeat_needs_a_time_and_a_supported_rhythm(tmp_path, en):
+    rem, _ = store(tmp_path, TUESDAY)
+    assert rem.answer("remind me every day to drink water", en) == en.reply("repeat_need_time")
+    assert rem.answer("remind me every 2 hours to stretch", en) == en.reply("repeat_unsupported")
+    assert rem.items == []
+
+
+def test_french_and_turkish_repeats(tmp_path, fr, tr):
+    rem, _ = store(tmp_path, TUESDAY)
+    assert rem.answer("rappelle-moi tous les lundis à 9h de faire les courses", fr) == \
+        "D'accord, je vous le rappellerai chaque lundi à 9:00 : faire les courses."
+    assert rem.answer("rappelle-moi chaque jour de semaine à 8h de lire", fr) == \
+        "D'accord, je vous le rappellerai en semaine à 8:00 : lire."
+    assert rem.answer("cumaları saat 9'da babamı aramayı hatırlat", tr) == \
+        "Tamam, her Cuma saat 9:00 hatırlatacağım: babamı aramayı."
+    assert rem.answer("hafta içi her gün saat 8'de e-postaları hatırlat", tr) == \
+        "Tamam, hafta içi her gün saat 8:00 hatırlatacağım: e-postaları."
+
+
+def test_a_daily_reminder_rings_and_moves_to_the_next_day(tmp_path, en):
+    rem, clock = store(tmp_path, TUESDAY)
+    rem.answer("remind me every day at 11 to stretch", en)
+    clock.now = TUESDAY.replace(hour=11, second=5)
+    [(kind, item)] = rem.due()
+    assert kind == "due" and rem.announcement(kind, item, en) == "Reminder: stretch."
+    [left] = rem.items
+    assert left.when == TUESDAY.replace(hour=11) + timedelta(days=1) and left.repeat == "daily"
+
+
+def test_a_weekday_reminder_skips_the_weekend(tmp_path, en):
+    friday = datetime(2026, 12, 25, 7, 0, tzinfo=TRT)
+    rem, clock = store(tmp_path, friday)
+    rem.answer("remind me every weekday at 8 to check email", en)
+    clock.now = friday.replace(hour=8, second=1)
+    rem.due()
+    assert rem.items[0].when == datetime(2026, 12, 28, 8, 0, tzinfo=TRT)     # Monday
+
+
+def test_a_missed_repeat_is_said_and_rescheduled(tmp_path, en):
+    rem, clock = store(tmp_path, TUESDAY)
+    rem.answer("remind me every day at 11 to stretch", en)
+    later = Reminders(tmp_path / "reminders.json", now=Clock(TUESDAY.replace(hour=13)))
+    [(kind, _)] = later.due()
+    assert kind == "missed" and later.items[0].when.day == 23
+    much_later = Reminders(tmp_path / "reminders.json",
+                           now=Clock(datetime(2026, 12, 25, 12, 0, tzinfo=TRT)))
+    much_later.due()                                    # more than 12 hours late: quietly moved
+    assert much_later.items[0].when == datetime(2026, 12, 26, 11, 0, tzinfo=TRT)
+
+
+def test_cancel_a_repeating_reminder(tmp_path, en):
+    rem, _ = store(tmp_path, TUESDAY)
+    rem.answer("remind me every day at 7 to take my medicine", en)
+    rem.answer("remind me tomorrow at 9 to call the bank", en)
+    assert rem.answer("cancel the reminder to take my medicine", en) == \
+        "Okay, cancelled: every day at 7:00 AM, take your medicine."
+
+
+# ---- snooze ----------------------------------------------------------------------------------
+
+def ring(rem, clock, en):
+    """Let the next item ring as the background thread would."""
+    [(kind, item)] = rem.due()
+    rem.last = (item, clock.now)
+    return rem.announcement(kind, item, en)
+
+
+def test_snooze_after_a_reminder_rang(tmp_path, en):
+    rem, clock = store(tmp_path, TUESDAY)
+    rem.answer("remind me in 5 minutes to drink water", en)
+    clock.now += timedelta(minutes=5, seconds=1)
+    assert ring(rem, clock, en) == "Reminder: drink water."
+    assert rem.answer("snooze", en) == "Okay, I will remind you again in 10 minutes."
+    clock.now += timedelta(minutes=10, seconds=1)
+    assert ring(rem, clock, en) == "Reminder: drink water."
+    assert rem.answer("snooze 3 minutes", en) == "Okay, I will remind you again in 3 minutes."
+
+
+def test_snooze_a_timer(tmp_path, en):
+    rem, clock = store(tmp_path, TUESDAY)
+    rem.answer("set a timer for 5 minutes", en)
+    clock.now += timedelta(minutes=5, seconds=1)
+    ring(rem, clock, en)
+    rem.answer("remind me again in 2 minutes", en)
+    clock.now += timedelta(minutes=2, seconds=1)
+    assert ring(rem, clock, en) == "Your timer for 2 minutes is done."
+
+
+def test_nothing_to_snooze_after_15_minutes(tmp_path, en):
+    rem, clock = store(tmp_path, TUESDAY)
+    rem.answer("remind me in 5 minutes to drink water", en)
+    clock.now += timedelta(minutes=5, seconds=1)
+    ring(rem, clock, en)
+    clock.now += timedelta(minutes=16)
+    assert rem.answer("snooze", en) == "There is nothing to snooze."
+    assert rem.items == []
+
+
+def test_remind_me_again_without_a_recent_ring_is_a_new_reminder(tmp_path, en):
+    rem, _ = store(tmp_path, TUESDAY)
+    assert rem.answer("remind me again in 10 minutes to stretch", en) == \
+        "Okay, at 10:10 AM I will remind you: stretch."
+
+
+def test_snooze_in_french_and_turkish(tmp_path, fr, tr):
+    rem, clock = store(tmp_path, TUESDAY)
+    rem.answer("mets un minuteur de 5 minutes", fr)
+    clock.now += timedelta(minutes=5, seconds=1)
+    ring(rem, clock, fr)
+    assert rem.answer("repousse de 5 minutes", fr) == "D'accord, je vous le rappellerai dans 5 minutes."
+    clock.now += timedelta(minutes=5, seconds=1)
+    ring(rem, clock, tr)
+    assert rem.answer("ertele", tr) == "Tamam, 10 dakika sonra tekrar hatırlatacağım."

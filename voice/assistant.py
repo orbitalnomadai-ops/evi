@@ -99,10 +99,10 @@ def start_reminders(cfg: dict, status: Status, get_lang):
     if not cfg.get("enabled", True):
         return None
     from core.reminders import Reminders
-    store = Reminders()
+    store = Reminders(snooze_minutes=int(cfg.get("snooze_minutes", 10)))
     if store.items:
         print(f"  (reminders: {len(store.items)} waiting)")
-    store.start(status.announce, get_lang)
+    store.start(lambda text: status.announce(text, follow_up=True), get_lang)   # "snooze" may follow
     return store
 
 
@@ -379,14 +379,22 @@ def run(args, status: Status) -> None:
                 stamp = time.strftime("%Y%m%d_%H%M%S")    # names this wake-up's debug files
                 wake.reset()                      # forget the audio that triggered us
                 typed = ""
+                follow_up = False
                 if command is not None and command[0] == "announce":   # prayer time, reminder
                     print(f"  EVI: {command[1]}")
                     show_status(said=command[1])
                     beep(1046, 120)               # a short chime first, so it is noticed
                     say(command[1])
                     show_status(state="idle")
-                    continue
-                if command is None:
+                    if not (len(command) > 2 and command[2]) or conv_seconds <= 0:
+                        continue
+                    follow_up = True              # a reminder: "snooze" needs no wake word
+                    time.sleep(settle)
+                    beep(660, 80)
+                    print(f"  (listening for a follow-up for {conv_seconds:.0f} s...)")
+                if follow_up:
+                    pass
+                elif command is None:
                     print(f"  (wake word heard at {time.strftime('%H:%M:%S')}, score {score:.2f})")
                 elif command[0] == "listen":
                     print(f"  ({hotkey.combo if hotkey else 'bar'}: listening)")
@@ -394,9 +402,9 @@ def run(args, status: Status) -> None:
                     typed = command[1]
                     print("  You typed your PIN (hidden)" if session.secret
                           else f"  You typed: {typed!r}")
-                if not typed:
+                if not typed and not follow_up:
                     beep()
-                turns = 0
+                turns = 1 if follow_up else 0         # after a reminder: as a follow-up turn
                 while True:                       # one conversation: several turns, one wake word
                     endpointer = Endpointer(
                         speech_db=voice["speech_threshold_dbfs"],

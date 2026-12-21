@@ -69,8 +69,8 @@ Last updated: 2026-12-21. Done 7, in progress 5, remaining 6.
       reminders and questions in en/fr/tr; within 1 minute of Aladhan and Diyanet. Still to do:
       hear a reminder, ask by voice.
 - [ ] 11. **General reminders and automation** (M): reminders and timers built 2026-12-21 (en/fr/tr,
-      fixed rules, kept through restarts, missed ones said at start). Still to do: try by voice;
-      repeating reminders, snooze; automation.
+      fixed rules, kept through restarts, missed ones said at start); repeating ones (daily,
+      weekdays, a weekday) and snooze 2026-12-22. Still to do: try by voice; automation.
 - [ ] 12. **Faster spoken replies** (S): voice pipelining built 2026-12-21 (owner's choice over full
       streaming): a 57-word answer starts speaking after 0.11 s instead of 0.64 s. Still to do: hear it.
 - [ ] 13. **Speaker verification** (M): built 2026-12-21 for "yes" and "Evi, resume" (ResNet34,

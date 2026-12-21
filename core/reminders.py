@@ -1,8 +1,10 @@
 """Reminders and timers (roadmap 11; owner asked 2026-12-21).
 
 "Remind me in 20 minutes to drink water", "remind me tomorrow at 9 to call the bank", "set a
-timer for 5 minutes", "what are my reminders?", "cancel the timer"; the same in French and
-Turkish ([reminders] in each pack). Read by fixed rules on the laptop: the model never sees these
+timer for 5 minutes", "what are my reminders?", "cancel the timer"; repeating ones ("every day
+at 7", "every weekday at 8", "every Friday at 1"), "on Friday at 9", and "snooze" (10 minutes,
+or "snooze 5 minutes") just after one rang. The same in French and Turkish ([reminders] in
+each pack). Read by fixed rules on the laptop: the model never sees these
 sentences and nothing goes online. EVI says the time back, so a misheard time is noticed.
 
 Kept in data/reminders.json (git-ignored), so a restart forgets nothing. A reminder that came
@@ -30,6 +32,8 @@ MAX_TIMER = timedelta(hours=24)
 LATE = timedelta(minutes=2)            # later than this (EVI was off): "While I was off, ..."
 MISSED_WINDOW = timedelta(hours=12)    # later than this: dropped, only printed
 MAX_WORDS = 30
+SNOOZE_WINDOW = timedelta(minutes=15)  # "snooze" works this long after a reminder rang
+SNOOZE_MINUTES = 10
 UNIT_SECONDS = {"second": 1, "minute": 60, "hour": 3600, "day": 86400}
 TOKEN = re.compile(r"\d{1,2}:\d{2}|[^\W_]+")
 CLOCK = re.compile(r"^(\d{1,2}):(\d{2})$")
@@ -46,6 +50,7 @@ class Item:
     what: str = ""         # reminders: the owner's words ("drink water")
     seconds: int = 0       # timers: the length asked for
     id: str = ""
+    repeat: str = ""       # "", "daily", "weekdays" (Monday to Friday) or "weekly:4" (4 = Friday)
 
     @property
     def when(self) -> datetime:
@@ -296,6 +301,89 @@ def _what(text: str, toks, used, r, before: bool, trigger: int) -> str:
     return said
 
 
+def _weekday_at(toks, i, lists, used) -> tuple[int, int] | None:
+    """(weekday 0 = Monday, length) if a day name starts at token i."""
+    for day, phrases in enumerate(lists):
+        n = _at_any(toks, i, phrases, used)
+        if n:
+            return day, n
+    return None
+
+
+def _repeat(toks, r, used) -> tuple[str, str]:
+    """("daily" / "weekdays" / "weekly:N" / "", "am" / "pm" / "") from "every day", "every
+    morning", "every weekday", "every Friday", "on Fridays", "tous les vendredis", "her cuma"."""
+    # weekdays first: "hafta ici her gun" and "chaque jour de semaine" contain the daily words
+    for key, repeat, flag in (("weekdays", "weekdays", ""), ("daily_am", "daily", "am"),
+                              ("daily_pm", "daily", "pm"), ("daily", "daily", "")):
+        found = _find(toks, r[key], used)
+        if found:
+            _take(used, *found)
+            return repeat, flag
+    for i in range(len(toks)):
+        n = _at_any(toks, i, r["every"], used)
+        if n:
+            day = _weekday_at(toks, i + n, r["weekday_names"], used) \
+                or _weekday_at(toks, i + n, r["weekday_plurals"], used)
+            if day:
+                _take(used, i, n + day[1])
+                _take_day_after(toks, i + n + day[1], r, used)
+                return f"weekly:{day[0]}", ""
+        day = _weekday_at(toks, i, r["weekday_plurals"], used)
+        if day:
+            _take(used, i, day[1])
+            if _at_any(toks, i - 1, r["day_markers"], used) == 1:
+                used.add(i - 1)
+            _take_day_after(toks, i + day[1], r, used)
+            return f"weekly:{day[0]}", ""
+    return "", ""
+
+
+def _weekday_once(toks, r, used) -> int | None:
+    """"on Friday", "vendredi", "cuma günü": the next such day (once)."""
+    for i in range(len(toks)):
+        day = _weekday_at(toks, i, r["weekday_names"], used)
+        if day:
+            _take(used, i, day[1])
+            if _at_any(toks, i - 1, r["day_markers"], used) == 1:
+                used.add(i - 1)
+            _take_day_after(toks, i + day[1], r, used)
+            return day[0]
+    return None
+
+
+def _take_day_after(toks, i, r, used) -> None:
+    if (n := _at_any(toks, i, r["day_after_markers"], used)):      # Turkish "cuma günü"
+        _take(used, i, n)
+
+
+def _hour(clock) -> tuple[int, int]:
+    h, m, ampm = clock
+    if ampm == "pm" and h < 12:
+        h += 12
+    if ampm == "am" and h == 12:
+        h = 0
+    return h % 24, m
+
+
+def allowed_day(repeat: str, weekday: int) -> bool:
+    if repeat == "daily":
+        return True
+    if repeat == "weekdays":
+        return weekday < 5
+    return repeat == f"weekly:{weekday}"
+
+
+def next_time(now: datetime, hour: int, minute: int, repeat: str) -> datetime:
+    """The first moment after now at hour:minute on a day the repeat allows."""
+    for d in range(8):
+        day = now.date() + timedelta(days=d)
+        t = datetime.combine(day, clock_time(hour, minute), tzinfo=now.tzinfo)
+        if t > now and allowed_day(repeat, day.weekday()):
+            return t
+    raise ValueError(f"no day for {repeat!r}")
+
+
 # ---- spoken forms ----------------------------------------------------------------------------
 
 def say_length(seconds: float, lang: LanguagePack) -> str:
@@ -306,15 +394,31 @@ def say_length(seconds: float, lang: LanguagePack) -> str:
     return say_wait(round(seconds / 60), lang)
 
 
+def say_repeat(item: Item, now: datetime, lang: LanguagePack) -> str:
+    """'every day at 7:00 AM', 'every weekday at 8:00 AM', 'every Friday at 1:00 PM'."""
+    say = lang.reminders["say"]
+    when = item.when.astimezone(now.tzinfo)
+    if item.repeat.startswith("weekly:"):
+        names = lang.reminders["day_names"]
+        n = int(item.repeat.split(":")[1])
+        every = say.get("weekly", "every {day}").format(day=names[n] if len(names) == 7 else n)
+    else:
+        every = say.get(item.repeat, item.repeat)
+    return " ".join(x for x in (every, say.get("at", ""), say_time(when, lang)) if x)
+
+
 def say_when(when: datetime, now: datetime, lang: LanguagePack) -> str:
-    """'at 11:45 PM', 'tomorrow at 9:00 AM', 'on 24 December at 9:00 AM'."""
+    """'at 11:45 PM', 'tomorrow at 9:00 AM', 'on Friday at 9:00 AM', 'on 24 December at ...'."""
     say = lang.reminders["say"]
     when = when.astimezone(now.tzinfo)
     days = (when.date() - now.date()).days
+    names = lang.reminders.get("day_names", [])
     if days == 0:
         day = ""
     elif days == 1:
         day = say.get("tomorrow", "tomorrow")
+    elif days < 7 and len(names) == 7 and "weekday_date" in say:
+        day = say["weekday_date"].format(day=names[when.weekday()])
     else:
         months = lang.reminders["months"]
         day = say.get("date", "{day} {month}").format(
@@ -325,10 +429,12 @@ def say_when(when: datetime, now: datetime, lang: LanguagePack) -> str:
 # ---- the store -------------------------------------------------------------------------------
 
 class Reminders:
-    def __init__(self, path: Path = REMINDER_FILE, now=_now):
+    def __init__(self, path: Path = REMINDER_FILE, now=_now, snooze_minutes: int = SNOOZE_MINUTES):
         self._path, self._now = path, now
         self._lock = threading.Lock()
         self.items: list[Item] = self._load()
+        self.snooze_minutes = snooze_minutes
+        self.last: tuple[Item, datetime] | None = None    # what rang last, and when (snooze)
 
     def _load(self) -> list[Item]:
         try:
@@ -368,6 +474,11 @@ class Reminders:
         if not toks or len(toks) > MAX_WORDS:
             return None
         used: set = set()
+        again = _find(toks, r["snooze"], used)
+        if again:
+            said = self._snooze(toks, lang)
+            if said:
+                return said
         noun = _find(toks, r["reminder_nouns"], used)
         timer = _find(toks, r["timer"], used)
         if (noun or timer) and _find(toks, r["cancel"], used):
@@ -392,26 +503,59 @@ class Reminders:
             return lang.reply("timer_set", length=say_length(seconds, lang))
         start, n = trigger
         _take(used, start, n)
-        seconds = _durations(toks, r, used)
+        if again:                                      # "remind me again in 10 minutes to ..."
+            _take(used, *again)
+        repeat, flag = _repeat(toks, r, used)          # before durations: "every 2 hours" is not
+        if not repeat and _find(toks, r["every"], used):  # "in 2 hours"
+            return lang.reply("repeat_unsupported")
+        once_day = None if repeat else _weekday_once(toks, r, used)
+        seconds = 0 if repeat else _durations(toks, r, used)
         clock = _clock(toks, r, used)
         offset = _day_offset(toks, r, used)
         if clock:                                             # "this evening", "du matin"
-            for key, flag in (("pm_words", "pm"), ("am_words", "am")):
+            for key, word_flag in (("pm_words", "pm"), ("am_words", "am")):
                 found = _find(toks, r[key], used)
                 if found:
                     _take(used, *found)
-                    if not clock[2]:
-                        clock = (clock[0], clock[1], flag)
+                    flag = flag or word_flag
+            if flag and not clock[2]:
+                clock = (clock[0], clock[1], flag)
+        if (repeat or once_day is not None) and clock is None:
+            return lang.reply("repeat_need_time")
         if clock is None and seconds <= 0:
             return lang.reply("need_time")
-        due = _due(now, seconds, clock, offset)
+        if repeat:                                     # "every day at 7": 7:00 as said (24 h)
+            due = next_time(now, *_hour(clock), repeat)
+        elif once_day is not None:                     # "on Friday at 9"
+            due = next_time(now, *_hour(clock), f"weekly:{once_day}")
+        else:
+            due = _due(now, seconds, clock, offset)
         if due - now > MAX_AHEAD:
             return lang.reply("too_far")
         what = _what(prepared, toks, used, r, lang.verb_last, start)
-        self._add(Item("reminder", due.isoformat(), what))
-        when = say_when(due, now, lang)
+        item = Item("reminder", due.isoformat(), what, repeat=repeat)
+        self._add(item)
+        when = say_repeat(item, now, lang) if repeat else say_when(due, now, lang)
         return (lang.reply("reminder_set", when=when, what=what) if what
                 else lang.reply("reminder_set_bare", when=when))
+
+    def _snooze(self, toks, lang: LanguagePack) -> str | None:
+        """"Snooze", "snooze 5 minutes", "remind me again in 10 minutes", just after a reminder
+        or timer rang: the same again later (once). None: nothing rang lately and the sentence
+        is a new reminder ("remind me again in 10 minutes to ...")."""
+        now = self._now()
+        if self.last is None or now - self.last[1] > SNOOZE_WINDOW:
+            if _find(toks, lang.reminders["remind"], set()):
+                return None
+            return lang.reply("snooze_nothing")
+        rang, _ = self.last
+        seconds = _durations(toks, lang.reminders, set()) or self.snooze_minutes * 60
+        seconds = min(seconds, MAX_TIMER.total_seconds())
+        due = (now + timedelta(seconds=seconds)).replace(microsecond=0)
+        self._add(Item(rang.kind, due.isoformat(), rang.what,
+                       seconds=int(seconds) if rang.kind == "timer" else 0))
+        self.last = None
+        return lang.reply("snooze_set", length=say_length(seconds, lang))
 
     def _of(self, kind: str) -> list[Item]:
         with self._lock:
@@ -422,7 +566,7 @@ class Reminders:
         if item.kind == "timer":
             left = max(0, (item.when - now).total_seconds())
             return lang.reply("timer_item", left=say_length(left, lang))
-        when = say_when(item.when, now, lang)
+        when = say_repeat(item, now, lang) if item.repeat else say_when(item.when, now, lang)
         return lang.reply("reminder_item", when=when, what=item.what) if item.what else when
 
     def _list(self, lang: LanguagePack, only: str = "") -> str:
@@ -469,11 +613,15 @@ class Reminders:
                 late = now - x.when
                 if late < timedelta(0):
                     keep.append(x)
-                else:
-                    out.append(("dropped" if late > MISSED_WINDOW else
-                                "missed" if late > LATE else "due", x))
+                    continue
+                kind = "dropped" if late > MISSED_WINDOW else "missed" if late > LATE else "due"
+                out.append((kind, Item(**asdict(x))))
+                if x.repeat:                       # the next day it repeats on
+                    when = x.when.astimezone(now.tzinfo)
+                    x.due = next_time(now, when.hour, when.minute, x.repeat).isoformat()
+                    keep.append(x)
             if out:
-                self.items = keep
+                self.items = sorted(keep, key=lambda x: x.when)
                 self._save()
         return out
 
@@ -498,6 +646,7 @@ class Reminders:
                     for kind, item in self.due():
                         text = self.announcement(kind, item, get_lang())
                         if text:
+                            self.last = (item, self._now())
                             announce(text)
                         else:
                             log(f"  (reminder dropped, {kind}: {item.kind} due {item.due})")

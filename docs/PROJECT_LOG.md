@@ -4,6 +4,25 @@ What changed and why, newest first. One entry per working session.
 Numbers measured on the owner's laptop live in `CLAUDE.md` ("Measured state"); milestones in `docs/ROADMAP.md`.
 Entries before 2026-12-14 were rebuilt from the git history.
 
+## 2026-12-22: repeating reminders and snooze
+
+- **Repeating reminders:** "remind me every day at 7 to take my medicine", "every morning /
+  evening at ...", "every weekday at 8", "every Friday at 1 pm", "on Fridays at 9"; French
+  ("tous les jours", "chaque vendredi", "tous les lundis", "en semaine") and Turkish ("her gün",
+  "her cuma", "cumaları", "hafta içi her gün"). When one rings it moves to the next allowed day
+  (weekdays skip the weekend); a missed one is said at start and moved on. A repeat without a
+  time asks for it; "every 2 hours" gets a reply saying what can repeat.
+- **A weekday once:** "remind me on Friday at 9 to call the bank" (said back as "on Friday").
+  Dates under a week away are now said as the weekday ("on Wednesday at 12:00 PM").
+- **Snooze:** after a reminder or timer rings, EVI listens 8 s without the wake word (soft beep,
+  as in a conversation). "Snooze" adds 10 minutes (`[reminders] snooze_minutes`), "snooze 5
+  minutes" / "remind me again in 2 minutes" the time said; French "repousse", Turkish "ertele".
+  Only within 15 minutes of the ring; otherwise "There is nothing to snooze". "Remind me again
+  in 10 minutes to ..." with nothing recent is a normal new reminder. Prayer-time announcements
+  do not open the listening window.
+- **Checked:** a real 2-second reminder rang through the bar's queue and was snoozed. 792 tests.
+  Not tried by voice yet.
+
 ## 2026-12-21 (late night): speaker verification, measuring tool, and built
 
 - **Owner's decision:** build it with ResNet34, as proposed: only for the "yes" to EVI's
