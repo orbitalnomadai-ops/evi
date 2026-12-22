@@ -131,7 +131,8 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "clipboard_empty", "locking", "dark_on", "dark_off", "brightness_set",
               "system_refused", "calendar_none", "calendar_items", "calendar_one",
               "word_added", "cell_set", "cell_is", "cell_empty", "pdf_saved", "office_refused",
-              "mail_none", "mail_one", "mail_some", "mail_from", "mail_drafted")
+              "mail_none", "mail_one", "mail_some", "mail_from", "mail_drafted",
+              "search_none", "search_found", "search_found_one")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"
@@ -238,6 +239,7 @@ class LanguagePack:
     web: dict = field(default_factory=dict)           # websites and web searches, see [web]
     system: dict = field(default_factory=dict)        # clipboard, lock, dark mode, see [system]
     office: dict = field(default_factory=dict)        # Word, Excel, calendar, see [office]
+    search: tuple = ()                                # "which document mentions {query}", [search]
     ruling_words: tuple = ()                 # "halal", "caiz": a quoted answer adds ruling_note
     connection: dict = field(default_factory=dict)   # "online"/"offline"/"spend" -> phrases
     decimal: str = "."                       # "1,25 dollars" in French and Turkish
@@ -434,6 +436,7 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
         web=dict(data.get("web", {})),
         system=dict(data.get("system", {})),
         office=dict(data.get("office", {})),
+        search=tuple(data.get("search", {}).get("phrases", ())),
         religion_words=frozenset(_fold_all(data["religion"]["words"])),
         religion_prefixes=_fold_all(data["religion"].get("prefixes", [])),
     )

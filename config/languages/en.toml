@@ -76,6 +76,9 @@ blocked_words = [
 ]
 
 [replies]
+search_none = "I found no document that mentions {query}."
+search_found_one = "One document mentions {query}: {item}."
+search_found = "I found {count} documents that mention {query}. The first: {items}. Say \"open it\" or \"summarise it\" for the first one."
 mail_none = "No unread emails."
 mail_one = "One unread email: {items}."
 mail_some = "{count} unread emails. The newest: {items}."
@@ -373,6 +376,10 @@ hours = "hours"
 minute = "minute"
 minutes = "minutes"
 and = "and"
+
+[search]
+# Inside documents (2026-12-22): Windows' own search index, then EVI's file rules.
+phrases = ["find documents that mention {query}", "find documents mentioning {query}", "find the document that mentions {query}", "find files that mention {query}", "which document mentions {query}", "which documents mention {query}", "which file mentions {query}", "which files mention {query}", "search my documents for {query}", "search my files for {query}", "search inside my documents for {query}", "find documents about {query}", "find documents containing {query}", "find files containing {query}", "which document talks about {query}", "which documents talk about {query}", "where did i mention {query}", "which document says {query}"]
 
 [files]
 # Files (2026-12-22): "find my CV", "open the budget spreadsheet", "read notes.txt",

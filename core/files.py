@@ -157,6 +157,127 @@ def find(query: str, root_list: list[Path], limit: int = MAX_RESULTS,
     return out[:limit]
 
 
+# ---- search inside documents (2026-12-22) -------------------------------------------------------
+# Windows already keeps a search index of what documents say (PDF, Word, PowerPoint, Excel, text)
+# for the user's folders: measured 0.1 to 0.6 s a question, against 170 s to read all 1,316
+# documents. EVI asks that index and checks every hit with check(). Folders Windows does not
+# index (C:\Dev\evi) are read directly, text files only. Nothing is stored by EVI.
+
+SEARCH_WORDS = 6
+DIRECT_MAX_FILES = 3_000
+DIRECT_MAX_BYTES = 2 * 1024 * 1024
+DIRECT_TYPES = frozenset({".md", ".txt", ".csv"}) & TEXT_TYPES   # documents, not code
+_indexed: dict[Path, bool] = {}
+
+
+def search_words(query: str) -> list[str]:
+    """Letters and digits only (nothing else reaches the Windows query), at most 6 words."""
+    import re
+    out = [w for w in re.findall(r"[^\W_]+", str(query)) if len(w) >= 2]
+    return out[:SEARCH_WORDS]
+
+
+def _windows_search(sql: str) -> list[Path]:
+    import urllib.parse
+    try:
+        import pythoncom
+        import win32com.client
+    except ImportError as e:
+        raise FileError("pywin32 is not installed") from e
+    pythoncom.CoInitialize()
+    try:
+        conn = win32com.client.Dispatch("ADODB.Connection")
+        conn.Open("Provider=Search.CollatorDSO;Extended Properties='Application=Windows';")
+        try:
+            records, _ = conn.Execute(sql)
+            out = []
+            while not records.EOF:
+                url = str(records.Fields.Item(0).Value)
+                if url.lower().startswith("file:"):              # never mail or other stores
+                    out.append(Path(urllib.parse.unquote(url[5:])))
+                records.MoveNext()
+            return out
+        finally:
+            conn.Close()
+    except FileError:
+        raise
+    except Exception as e:
+        raise FileError("Windows search did not answer") from e
+    finally:
+        pythoncom.CoUninitialize()
+
+
+def _is_indexed(root: Path) -> bool:
+    if root not in _indexed:
+        try:
+            _indexed[root] = bool(_windows_search(
+                f"SELECT TOP 1 System.ItemUrl FROM SystemIndex WHERE SCOPE='file:{root.as_posix()}'"))
+        except FileError:
+            _indexed[root] = False
+    return _indexed[root]
+
+
+def _direct(wanted: list[str], root: Path, root_list: list[Path]) -> list[Path]:
+    """Text files under a folder Windows does not index whose words include every wanted word."""
+    folded = [" ".join(words(w)) for w in wanted]
+    private = project_data(root_list)
+    out, seen = [], 0
+    for folder, dirs, names in os.walk(root):
+        here = Path(folder)
+        dirs[:] = [d for d in dirs if d.lower() not in SKIP_DIRS and not d.startswith(".")
+                   and not any((here / d).resolve() == p for p in private)]
+        for name in names:
+            path = here / name
+            if path.suffix.lower() not in DIRECT_TYPES:
+                continue
+            seen += 1
+            if seen > DIRECT_MAX_FILES:
+                return out
+            try:
+                if path.stat().st_size > DIRECT_MAX_BYTES:
+                    continue
+                said = set(words(path.read_text(encoding="utf-8", errors="ignore")))
+            except OSError:
+                continue
+            if all(any(w == s or s.startswith(w) for s in said) for w in folded):
+                out.append(path)
+    return out
+
+
+def search_text(query: str, root_list: list[Path], limit: int = MAX_RESULTS) -> list[dict]:
+    """Documents inside the allowed folders whose text holds every word of the query."""
+    wanted = search_words(query)
+    if not wanted:
+        raise FileError("say a word the document contains")
+    indexed = [r for r in root_list if _is_indexed(r)]
+    paths: list[Path] = []
+    for r in root_list:                  # a few hits in unindexed folders first (at most half)
+        if r not in indexed:
+            paths += _direct(wanted, r, root_list)
+    paths = paths[:max(1, limit // 2)]
+    if indexed:
+        scopes = " OR ".join(f"SCOPE='file:{r.as_posix()}'" for r in indexed)
+        terms = " AND ".join(f'"{w}"' for w in wanted)
+        paths += _windows_search(
+            f"SELECT TOP 200 System.ItemUrl FROM SystemIndex WHERE ({scopes}) "
+            f"AND CONTAINS(*, '{terms}') ORDER BY System.Search.Rank DESC")
+    found, seen = [], set()
+    for raw in paths:
+        try:
+            path = check(str(raw), root_list, READ_TYPES)
+            info = path.stat()
+        except (FileError, OSError):
+            continue
+        if str(path) in seen:
+            continue
+        seen.add(str(path))
+        found.append({"name": path.name, "path": str(path), "folder": path.parent.name,
+                      "modified": info.st_mtime, "size": info.st_size, "exact": False})
+        if len(found) >= limit:
+            break
+    return found
+
+
 # ---- open --------------------------------------------------------------------------------------
 
 def open_file(raw: str, root_list: list[Path], starter=None) -> dict:

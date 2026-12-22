@@ -66,6 +66,9 @@ blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "
                     "détrui", "remplac"]
 
 [replies]
+search_none = "Je n'ai trouvé aucun document qui mentionne {query}."
+search_found_one = "Un document mentionne {query} : {item}."
+search_found = "J'ai trouvé {count} documents qui mentionnent {query}. Les premiers : {items}. Dites « ouvre-le » ou « résume-le » pour le premier."
 mail_none = "Aucun mail non lu."
 mail_one = "Un mail non lu : {items}."
 mail_some = "{count} mails non lus. Les plus récents : {items}."
@@ -341,6 +344,9 @@ hours = "heures"
 minute = "minute"
 minutes = "minutes"
 and = "et"
+
+[search]
+phrases = ["trouve les documents qui parlent de {query}", "trouve les documents qui mentionnent {query}", "quel document parle de {query}", "quels documents parlent de {query}", "quel document mentionne {query}", "cherche {query} dans mes documents", "cherche dans mes documents {query}", "trouve les fichiers qui parlent de {query}", "trouve les documents contenant {query}"]
 
 [files]
 # Fichiers : "trouve mon CV", "ouvre le rapport", "lis notes.txt", "résume rapport.docx".

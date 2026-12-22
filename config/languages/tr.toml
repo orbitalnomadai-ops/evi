@@ -66,6 +66,9 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+search_none = "{query} geçen bir belge bulamadım."
+search_found_one = "Bir belgede {query} geçiyor: {item}."
+search_found = "{count} belgede {query} geçiyor. İlkler: {items}. İlki için «onu aç» ya da «onu özetle» deyin."
 mail_none = "Okunmamış mail yok."
 mail_one = "Bir okunmamış mail var: {items}."
 mail_some = "{count} okunmamış mail var. En yeniler: {items}."
@@ -335,6 +338,9 @@ hours = "saat"
 minute = "dakika"
 minutes = "dakika"
 and = ""
+
+[search]
+phrases = ["{query} geçen belgeleri bul", "{query} geçen dosyaları bul", "belgelerimde {query} ara", "dosyalarımda {query} ara", "hangi belgede {query} geçiyor", "hangi dosyada {query} geçiyor", "{query} hakkındaki belgeleri bul", "{query} içeren belgeleri bul"]
 
 [files]
 # Dosyalar (fiil sonda): "CV'mi bul", "raporu aç", "notları oku", "raporu özetle".

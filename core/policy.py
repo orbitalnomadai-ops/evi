@@ -48,6 +48,7 @@ ACTION_RISK: dict[str, Risk] = {
     "mail_unread": Risk.LOW,
     "mail_read": Risk.LOW,          # data: read or summarised with no tools offered
     "mail_draft": Risk.LOW,         # saved in Drafts and shown; never sent
+    "search_files": Risk.LOW,       # read only: names of documents that contain the words
     "read_clipboard": Risk.LOW,     # data: read or summarised with no tools, never followed
     "lock_screen": Risk.LOW,        # always safe: Windows asks for its password to come back
     "dark_mode": Risk.LOW,

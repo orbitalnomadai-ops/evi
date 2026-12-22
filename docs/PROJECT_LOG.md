@@ -6,6 +6,13 @@ Entries before 2026-12-14 were rebuilt from the git history.
 
 ## 2026-12-22: repeating reminders, snooze, and routines
 
+- **Search inside documents ("build search first"):** measured first: the allowed folders
+  hold 1,316 readable documents; reading them all took 170 s (one PDF 24.7 s), so reading on
+  each question was out. Windows' own search index already covers the user folders' contents
+  (PDF, Word, PowerPoint, Excel): 0.1 to 0.9 s a question, no index for EVI to build or store.
+  C:\Dev\evi is not in it, so its .md/.txt/.csv files are read directly. Real check: en 10
+  hits 0.77 s, fr 9 hits 0.29 s, tr 4 hits 0.32 s (accents fine). 1,007 tests.
+
 - **Office and mail (group 3):** owner OK'd installing pywin32 312 (pinned). Owner decision:
   "unblock Email drafts and mail reading". "mail", "email" (en), "courriel(s)", "mail" (fr),
   "posta", "mail" (tr) removed from the blocked words; "send" and its French and Turkish forms

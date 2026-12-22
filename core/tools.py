@@ -232,6 +232,13 @@ def find_files(params: dict) -> dict:
             "query": query}
 
 
+def search_files(params: dict) -> dict:
+    """Documents whose text holds every word of `query` (Windows' search index, core/files.py)."""
+    from core import files
+    query = str(params.get("query", "")).strip()[:100]
+    return {"found": _files_call(files.search_text, query, _allowed_roots()), "query": query}
+
+
 def open_file(params: dict) -> dict:
     """A document or media file in its own app; never a program, script or shortcut."""
     from core import files
@@ -488,4 +495,5 @@ TOOLS = {
     "mail_unread": mail_unread,
     "mail_read": mail_read,
     "mail_draft": mail_draft,
+    "search_files": search_files,
 }

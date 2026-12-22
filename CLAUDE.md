@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 990 tests
+python -m pytest -q                # always run first; about 1,000 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -139,6 +139,13 @@ python -m voice.name_check --language en         # hear the prayer names' sounds
   `core/system.py` + `voice/system_turn.py` (`[system]`): `read_clipboard` (data: read or
   summarised, no tools), `lock_screen`, `dark_mode`, `brightness` (WMI through PowerShell). All
   LOW. Order in `handle_text` after the router: writing, system, web, files.
+- Search inside documents (2026-12-22): `files.search_text` + tool `search_files` (LOW),
+  `[search] phrases` in each pack ("which document mentions {query}"), `file_turn.search_turn`
+  (checked before the name search; the first hit becomes "it"). Asks Windows' own search index
+  (ADODB `Search.CollatorDSO`, `file:` hits only, never mail), words cut to letters and digits
+  (6 at most), every hit passed through `files.check`. Folders Windows does not index
+  (C:\Dev\evi) are read directly: .md/.txt/.csv only, at most half of the 10 results.
+  Measured: reading all 1,316 documents 170 s; the index 0.1 to 0.9 s.
 - Office and mail (2026-12-22, group 3, pywin32 312): `core/office.py`, `voice/office_turn.py`
   (`[office]` in each pack). Calendar (Outlook, read only), the open Word document (read,
   summarise, add a paragraph), a cell of the open Excel sheet (values, never formulas), "save
@@ -361,7 +368,9 @@ python -m voice.name_check --language en         # hear the prayer names' sounds
   context). Scanned PDFs (no text layer) are not read yet. A summary that mentions a religious
   word (e.g. the roadmap's "prayer times") is replaced by "I do not know" (fail closed). In
   French and Turkish the Downloads folder is called "downloads" (téléchargements / indirilenler
-  are blocked words). Search looks at names only, newest first, about 1 to 3 s.
+  are blocked words). Name search looks at names only, newest first, about 1 to 3 s;
+  content search uses Windows' index, so a file Windows has not indexed yet (just saved, or a
+  folder taken out of indexing) is not found, and scanned PDFs are not searchable.
 - Office and mail not tried by voice yet. Mail drafts not tried on the real Outlook (only
   reading was: 0 appointments, 2 unread, 9.6 s when Outlook must start). A draft's subject is
   the first words of the body unless said ("about ..."). Adding text with a blocked word

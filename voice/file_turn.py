@@ -141,9 +141,56 @@ def say_file(f: dict, lang: LanguagePack) -> str:
     return lang.reply("file_in", name=f["name"], folder=f["folder"])
 
 
+def parse_search(text: str, lang: LanguagePack) -> str | None:
+    """The words to look for inside documents ("which document mentions the invoice"), or None."""
+    if not lang.search:
+        return None
+    from voice.write_turn import _folded, _original, _patterns
+    folded, spans = _folded(text)
+    said = folded.split()
+    while said and (said[0] in CALL_WORDS or said[0] in EVI_AS_HEARD):
+        said = said[1:]
+    sentence = " ".join(said)
+    if not sentence:
+        return None
+    offset = folded.find(sentence)
+    for _, pattern in _patterns(lang.code + ":search", tuple(("search", t) for t in lang.search)):
+        m = pattern.match(sentence)
+        if m:
+            query = _original(text, folded, spans, offset + m.start("query"), offset + m.end("query"))
+            fillers = set(lang.files.get("fillers", ())) | set(lang.writing.get("articles", ()))
+            kept = [w for w in query.split() if " ".join(words(w)) not in fillers]
+            return " ".join(kept).strip(" ?.!,") or None
+    return None
+
+
+def search_turn(text: str, send, lang: LanguagePack):
+    """(spoken, printed lines) for a search inside documents, or None if it is not one."""
+    query = parse_search(text, lang)
+    if query is None:
+        return None
+    printed = [f"(search inside documents: {query!r})"]
+    result, problem, line = _send(send, {"action": "search_files", "params": {"query": query}}, lang)
+    printed.append(line)
+    if result is None:
+        return problem, printed
+    found = result.get("found", [])
+    printed.append(f"(found {len(found)}: {[f['name'] for f in found[:5]]})")
+    if not found:
+        return lang.reply("search_none", query=query), printed
+    _last.update(file=found[0], at=time.monotonic())        # then "open it", "summarise it"
+    if len(found) == 1:
+        return lang.reply("search_found_one", query=query, item=say_file(found[0], lang)), printed
+    items = ", ".join(say_file(f, lang) for f in found[:3])
+    return lang.reply("search_found", count=len(found), query=query, items=items), printed
+
+
 def file_turn(text: str, folders: dict[str, str], send, brain, lang: LanguagePack):
     """(spoken, printed lines) for a file command, or None if the sentence is not one."""
     from voice.commands import describe_spoken
+    searched = search_turn(text, send, lang)
+    if searched is not None:
+        return searched
     cmd = parse(text, lang, folders)
     if cmd is None:
         return None

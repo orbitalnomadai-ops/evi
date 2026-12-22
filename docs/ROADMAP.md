@@ -70,7 +70,8 @@ Last updated: 2026-12-21. Done 7, in progress 5, remaining 6.
       and web searches, clipboard (read/summarise), lock screen, dark mode, brightness; a
       settings window and "how EVI works" answers. Step 4 built 2026-12-22 (pywin32): calendar,
       open Word document and Excel sheet, save as PDF, mail reading and drafts (owner unblocked
-      "mail"/"email"; EVI never sends). Full app workflows set aside (cost).
+      "mail"/"email"; EVI never sends). Step 5 built 2026-12-22: search inside documents
+      (Windows' search index). Full app workflows set aside (cost).
 
 ## Remaining
 
