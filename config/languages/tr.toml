@@ -66,6 +66,12 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+workflow_unknown = "{step}. adımı anlamadım: «{part}». Hiçbir şey yapmadım."
+workflow_too_long = "Bu {count} adımdan fazla. Hiçbir şey yapmadım."
+workflow_failed = "{step}. adım olmadı, orada durdum."
+workflow_rest_cancelled = "Diğer adımları yapmadım."
+mail_drafted_with = "{to} için {file} ekli taslak Outlook'ta açık. Kontrol edip kendiniz gönderin."
+mail_need_file = "Hangi dosya? Önce bir dosya bulun ya da oluşturun, ya da adını söyleyin."
 screen_empty = "Orada okunacak bir metin bulamadım."
 search_none = "{query} geçen bir belge bulamadım."
 search_found_one = "Bir belgede {query} geçiyor: {item}."
@@ -340,6 +346,9 @@ minute = "dakika"
 minutes = "dakika"
 and = ""
 
+[workflow]
+joiners = ["sonra", "ve sonra", "daha sonra", "ondan sonra", "ardindan", "sonrasinda"]
+
 [search]
 phrases = ["{query} geçen belgeleri bul", "{query} geçen dosyaları bul", "belgelerimde {query} ara", "dosyalarımda {query} ara", "hangi belgede {query} geçiyor", "hangi dosyada {query} geçiyor", "{query} hakkındaki belgeleri bul", "{query} içeren belgeleri bul"]
 
@@ -458,6 +467,7 @@ mail_unread = ["postalarimi kontrol et", "maillerimi kontrol et", "yeni mail var
 mail_read_latest = ["son mailimi oku", "son postami oku", "son maili oku", "son postayi oku"]
 mail_summarise_latest = ["son mailimi ozetle", "son postami ozetle", "son maili ozetle"]
 mail_read_from = ["{sender} maili oku", "{sender} gelen maili oku", "{sender} gelen postayi oku"]
+mail_attach = ["{to} icin bunu ekleyerek mail taslagi hazirla", "{to} icin bunu ekleyip mail taslagi hazirla", "bunu {to} icin mail taslagina ekle", "{to} icin {attach} ekli mail taslagi hazirla", "{to} icin {attach} dosyasiyla mail taslagi hazirla"]
 mail_draft = ["{to} icin mail taslagi hazirla {body}", "{to} icin bir mail hazirla {body}",
               "{to} icin posta taslagi hazirla {body}"]
 [office.days]

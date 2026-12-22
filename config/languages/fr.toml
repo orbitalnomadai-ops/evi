@@ -66,6 +66,12 @@ blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "
                     "détrui", "remplac"]
 
 [replies]
+workflow_unknown = "Je n'ai pas compris l'étape {step} : « {part} ». Je n'ai rien fait."
+workflow_too_long = "Cela fait plus de {count} étapes. Je n'ai rien fait."
+workflow_failed = "L'étape {step} n'a pas marché, je me suis arrêté là."
+workflow_rest_cancelled = "Je n'ai pas fait les autres étapes."
+mail_drafted_with = "Le brouillon pour {to}, avec {file}, est ouvert dans Outlook. Vérifiez-le et envoyez-le vous-même."
+mail_need_file = "Quel fichier ? Trouvez-en ou créez-en un d'abord, ou dites son nom."
 screen_empty = "Je n'ai trouvé aucun texte à lire."
 search_none = "Je n'ai trouvé aucun document qui mentionne {query}."
 search_found_one = "Un document mentionne {query} : {item}."
@@ -346,6 +352,9 @@ minute = "minute"
 minutes = "minutes"
 and = "et"
 
+[workflow]
+joiners = ["puis", "et puis", "ensuite", "et ensuite", "apres ca", "apres cela"]
+
 [search]
 phrases = ["trouve les documents qui parlent de {query}", "trouve les documents qui mentionnent {query}", "quel document parle de {query}", "quels documents parlent de {query}", "quel document mentionne {query}", "cherche {query} dans mes documents", "cherche dans mes documents {query}", "trouve les fichiers qui parlent de {query}", "trouve les documents contenant {query}"]
 
@@ -471,6 +480,7 @@ mail_unread = ["verifie mes mails", "verifie mes courriels", "ai je des nouveaux
 mail_read_latest = ["lis mon dernier mail", "lis mon dernier courriel", "lis le dernier mail", "lis le dernier courriel"]
 mail_summarise_latest = ["resume mon dernier mail", "resume mon dernier courriel", "resume le dernier mail"]
 mail_read_from = ["lis le mail de {sender}", "lis le courriel de {sender}", "lis le dernier mail de {sender}"]
+mail_attach = ["prepare un mail pour {to} avec ce fichier disant {body}", "prepare un mail pour {to} avec ce fichier", "prepare un mail pour {to} avec ca", "prepare un mail pour {to} avec le fichier", "prepare un mail pour {to} avec mon {attach}", "prepare un mail pour {to} avec le fichier {attach}", "prepare un mail pour {to} avec {attach} en piece jointe"]
 mail_draft = ["prepare un mail pour {to} disant {body}", "prepare un courriel pour {to} disant {body}",
               "brouillon de mail pour {to} disant {body}", "redige un mail pour {to} disant {body}"]
 [office.days]

@@ -76,6 +76,12 @@ blocked_words = [
 ]
 
 [replies]
+workflow_unknown = "I did not understand step {step}: \"{part}\". I ran nothing."
+workflow_too_long = "That is more than {count} steps. I ran nothing."
+workflow_failed = "Step {step} did not work, so I stopped there."
+workflow_rest_cancelled = "I did not run the other steps."
+mail_drafted_with = "The draft to {to} with {file} is open in Outlook. Check it and send it yourself."
+mail_need_file = "Which file? Find or make one first, or say its name."
 screen_empty = "I could not read any text there."
 search_none = "I found no document that mentions {query}."
 search_found_one = "One document mentions {query}: {item}."
@@ -378,6 +384,11 @@ minute = "minute"
 minutes = "minutes"
 and = "and"
 
+[workflow]
+# Several commands in one sentence (2026-12-22): cut at these words, each part a known
+# command. Not "and": it belongs to commands ("open notepad and calculator").
+joiners = ["then", "and then", "after that", "and after that"]
+
 [search]
 # Inside documents (2026-12-22): Windows' own search index, then EVI's file rules.
 phrases = ["find documents that mention {query}", "find documents mentioning {query}", "find the document that mentions {query}", "find files that mention {query}", "which document mentions {query}", "which documents mention {query}", "which file mentions {query}", "which files mention {query}", "search my documents for {query}", "search my files for {query}", "search inside my documents for {query}", "find documents about {query}", "find documents containing {query}", "find files containing {query}", "which document talks about {query}", "which documents talk about {query}", "where did i mention {query}", "which document says {query}"]
@@ -549,6 +560,7 @@ mail_summarise_latest = ["summarise my latest email", "summarize my latest email
                          "summarize my last email", "summarise the latest email", "summarize the latest email"]
 mail_read_from = ["read the email from {sender}", "read the latest email from {sender}", "read my email from {sender}",
                   "read the mail from {sender}"]
+mail_attach = ["draft an email to {to} with it saying {body}", "draft an email to {to} with it", "draft an email to {to} with this saying {body}", "draft an email to {to} with this", "draft an email to {to} with that file", "draft an email to {to} with the file", "draft an email to {to} with my {attach} saying {body}", "draft an email to {to} with my {attach}", "draft an email to {to} with the {attach} attached", "draft an email to {to} with {attach} attached", "draft an email to {to} attaching {attach}"]
 mail_draft = ["draft an email to {to} about {subject} saying {body}", "draft an email to {to} saying {body}",
               "draft a mail to {to} saying {body}", "draft an email for {to} saying {body}",
               "prepare an email to {to} saying {body}"]

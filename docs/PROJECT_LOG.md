@@ -6,6 +6,14 @@ Entries before 2026-12-14 were rebuilt from the git history.
 
 ## 2026-12-22: repeating reminders, snooze, and routines
 
+- **Workflows (owner: "Yes, build it", with attachments):** one sentence, several known
+  commands joined by "then" / "puis" / "sonra", at most 5, run in order through the hub; the
+  first failure stops the rest; a step needing a yes waits and the rest runs after it. "It"
+  passes the file found or made. Mail drafts can attach that file (checked again by the hub,
+  at most 20 MB, never sent). `handle_text`'s exact-command part moved to `exact_turn` with no
+  behaviour change (all earlier tests unchanged). Real check: search then summarise, en 0.84 s,
+  fr 0.70 s; nothing found stopped at step 1. 1,034 tests.
+
 - **Reading the screen ("build screen reading"):** Windows' own text reader (Windows.Media.Ocr
   through PowerShell, nothing installed; English, French, Turkish and Arabic already on the
   laptop). Measured: capture 0.1 s, reading 0.7 s; known sentences 20/20 (en), 21/21 (fr),

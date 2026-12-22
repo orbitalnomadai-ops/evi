@@ -18,7 +18,7 @@ from datetime import datetime
 from core.language import CALL_WORDS, LanguagePack, words
 from voice.write_turn import _folded, _original, _patterns, _send
 
-KEYS = ("mail_draft", "mail_read_from", "mail_summarise_latest", "mail_read_latest",
+KEYS = ("mail_attach", "mail_draft", "mail_read_from", "mail_summarise_latest", "mail_read_latest",
         "mail_unread", "calendar", "word_summarise", "word_read", "word_add", "excel_set",
         "excel_get", "pdf")
 SPOKEN_DIGITS = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
@@ -84,12 +84,46 @@ def parse(text: str, lang: LanguagePack) -> dict | None:
         if key in simple:
             action, params = simple[key]
             return {"key": key, "action": action, "params": params}
-        if key == "mail_draft":
+        if key in ("mail_draft", "mail_attach"):
             body = slots.get("body", "")
             subject = slots.get("subject", "") or " ".join(body.split()[:6])
-            return {"key": key, "action": "mail_draft",
-                    "params": {"to": slots["to"], "subject": subject, "body": body}}
+            cmd = {"key": key, "action": "mail_draft",
+                   "params": {"to": slots["to"], "subject": subject, "body": body}}
+            if key == "mail_attach":
+                cmd["attach"] = slots.get("attach", "")        # "" = it: the file from just now
+            return cmd
     return None
+
+
+def _attachment(cmd: dict, send, lang: LanguagePack, printed: list[str]):
+    """The file to attach: "it" (the file found or made just now) or one found by its name.
+    Returns (file dict, None) or (None, spoken problem)."""
+    import time
+    from voice import file_turn
+    wanted = cmd.get("attach", "")
+    fillers = set(lang.files.get("fillers", ())) | set(lang.writing.get("articles", ()))
+    wanted = " ".join(w for w in wanted.split() if " ".join(words(w)) not in fillers)
+    if not wanted:
+        last = file_turn._last["file"]
+        if last is None or time.monotonic() - file_turn._last["at"] > file_turn.LAST_SECONDS:
+            return None, lang.reply("mail_need_file")
+        printed.append(f"(attaching the file from just now: {last['name']})")
+        return last, None
+    result, problem, line = _send(send, {"action": "find_files", "params": {"query": wanted}},
+                                  lang, "office_refused")
+    printed.append(line)
+    if result is None:
+        return None, problem
+    found = result.get("found", [])
+    exact = [f for f in found if f.get("exact")]
+    if not found:
+        return None, lang.reply("files_none", query=wanted)
+    chosen = found[0] if len(found) == 1 else exact[0] if len(exact) == 1 else None
+    if chosen is None:
+        items = ", ".join(file_turn.say_file(f, lang) for f in found[:3])
+        return None, lang.reply("files_which", count=len(found), query=wanted, items=items)
+    printed.append(f"(attaching {chosen['name']})")
+    return chosen, None
 
 
 def _clock(stamp: str, lang: LanguagePack) -> str:
@@ -105,6 +139,13 @@ def office_turn(text: str, send, brain, lang: LanguagePack):
     if cmd is None:
         return None
     printed = [f"(office: {cmd['key']})"]
+    if cmd["key"] == "mail_attach":
+        chosen, problem = _attachment(cmd, send, lang, printed)
+        if chosen is None:
+            return problem, printed
+        cmd["params"]["attachment"] = chosen["path"]
+        if not cmd["params"]["subject"]:
+            cmd["params"]["subject"] = chosen["name"].rsplit(".", 1)[0]
     result, problem, line = _send(send, {"action": cmd["action"], "params": cmd["params"]}, lang,
                                   "office_refused")
     printed.append(line)
@@ -136,6 +177,11 @@ def office_turn(text: str, send, brain, lang: LanguagePack):
         return (lang.reply("cell_is", cell=r["cell"], value=value) if value
                 else lang.reply("cell_empty", cell=r["cell"])), printed
     if key == "pdf":
+        import time
+        from voice import file_turn               # the new PDF is "it" for the next command
+        file_turn._last.update(file={"name": r["pdf"], "path": r.get("path", ""), "folder": "",
+                                     "modified": time.time(), "size": 0, "exact": True},
+                               at=time.monotonic())
         return lang.reply("pdf_saved", name=r["pdf"]), printed
     if key == "mail_unread":
         items = r.get("messages", [])
@@ -148,6 +194,8 @@ def office_turn(text: str, send, brain, lang: LanguagePack):
         verb = "summarise" if key == "mail_summarise_latest" else "read"
         name = lang.reply("mail_from", sender=r.get("sender", ""), subject=r.get("subject", ""))
         return say_text(verb, r.get("body", ""), name, brain, lang, printed)
-    if key == "mail_draft":
+    if key in ("mail_draft", "mail_attach"):
+        if r.get("attached"):
+            return lang.reply("mail_drafted_with", to=r.get("to", ""), file=r["attached"]), printed
         return lang.reply("mail_drafted", to=r.get("to", "")), printed
     return None

@@ -232,8 +232,9 @@ def mail_read(sender: str = "") -> dict:
     raise OfficeError(f"no message from {sender}" if sender else "the inbox is empty")
 
 
-def mail_draft(to: str, subject: str, body: str) -> dict:
-    """A draft to someone in the owner's address book, shown in Outlook. Never sent."""
+def mail_draft(to: str, subject: str, body: str, attachment: str = "") -> dict:
+    """A draft to someone in the owner's address book, shown in Outlook. Never sent.
+    attachment: a path already checked by core/tools.py (allowed folders, file rules)."""
     to = " ".join(str(to).split())[:80]
     body = " ".join(str(body).split())[:MAX_TEXT]
     subject = " ".join(str(subject).split())[:120]
@@ -247,6 +248,9 @@ def mail_draft(to: str, subject: str, body: str) -> dict:
             raise OfficeError(f"I could not find {to} in your contacts")
         mail.Subject = subject
         mail.Body = body
+        if attachment:
+            mail.Attachments.Add(str(attachment))
         mail.Save()                                                        # into Drafts
         mail.Display(False)                                                # shown; you send it
-        return {"to": str(recipient.Name), "subject": subject, "drafted": True}
+        return {"to": str(recipient.Name), "subject": subject, "drafted": True,
+                "attached": Path(attachment).name if attachment else ""}

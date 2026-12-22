@@ -402,11 +402,22 @@ def mail_read(params: dict) -> dict:
     return _office_call(office.mail_read, str(params.get("sender", ""))[:80])
 
 
+ATTACH_MAX_BYTES = 20 * 1024 * 1024
+
+
 def mail_draft(params: dict) -> dict:
-    """A draft shown in Outlook for the owner to check and send; EVI never sends."""
-    from core import office
+    """A draft shown in Outlook for the owner to check and send; EVI never sends.
+    attachment: a file inside the allowed folders that passes the file rules (a document or
+    media, never a program, hidden or secret-looking file), at most 20 MB."""
+    from core import files, office
+    attachment = str(params.get("attachment", "") or "")
+    if attachment:
+        path = _files_call(files.check, attachment, _allowed_roots(), files.OPEN_TYPES)
+        if path.stat().st_size > ATTACH_MAX_BYTES:
+            raise ToolError("that file is over 20 MB")
+        attachment = str(path)
     return _office_call(office.mail_draft, params.get("to", ""), params.get("subject", ""),
-                        params.get("body", ""))
+                        params.get("body", ""), attachment)
 
 
 def _writing_folder() -> Path:

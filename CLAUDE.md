@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 1,000 tests
+python -m pytest -q                # always run first; about 1,030 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -146,6 +146,18 @@ python -m voice.name_check --language en         # hear the prayer names' sounds
   (6 at most), every hit passed through `files.check`. Folders Windows does not index
   (C:\Dev\evi) are read directly: .md/.txt/.csv only, at most half of the 10 results.
   Measured: reading all 1,316 documents 170 s; the index 0.1 to 0.9 s.
+- Workflows (2026-12-22, owner approved the design): `voice/workflow.py`, `[workflow] joiners`
+  in each pack ("then", "and then", "after that"; "puis", "ensuite"; "sonra", "ardından"; never
+  a plain "and"). The sentence is cut at joiners; each part must be a known exact command
+  (`recognise`: router, writing, office, system, web, files), never the model's plan. Fewer
+  than 2 known parts: not a workflow (a mail body with "then" stays one command); 2 or more
+  with an unknown part, or over 5 steps: nothing runs. Steps run in order through
+  `voice.turn.exact_turn` (the exact-command part of `handle_text`); a step "works" when every
+  hub call was executed (a search that found nothing fails). First failure stops the rest. A
+  MEDIUM step waits: `Session.after` holds the rest, run through `TurnResult.then` after the
+  owner's yes; a no cancels them. "It" = the file a step found or made (`file_turn._last`,
+  cleared when a workflow starts; "save this as PDF" sets it).
+  Mail attachments: `mail_attach` templates ("draft an email to {to} with it / with my {attach}").
 - Reading the screen (2026-12-22): `system.read_screen` + tool `read_screen` (LOW), phrases in
   `[system]` ("read the screen", "what does this window say", "summarise this page";
   `ocr_language` per pack). Windows' own OCR (`core/ocr.ps1`, Windows.Media.Ocr, en/fr/tr/ar
@@ -234,7 +246,10 @@ python -m voice.name_check --language en         # hear the prayer names' sounds
   reading only):** EVI never sends. No send tool exists, `core/office.py` never calls `.Send()`,
   "send" / "envoie" / "gönder" stay blocked words. A draft is saved in Drafts and shown in
   Outlook for the owner to check and send. The recipient must be found in Outlook's address
-  book. A message's text is data: read or summarised with no tools offered.
+  book. A message's text is data: read or summarised with no tools offered. An attachment
+  (owner approved 2026-12-22) is only a file from EVI's own search or PDF step, checked again
+  by the hub with `files.check` (allowed folders, documents and media only, never hidden or
+  secret-looking files), at most 20 MB.
 - **Religious content (owner approved 2026-12-21, `core/religion.py`):** a sentence with a word from the
   pack's `[religion]` list (words and prefixes, ambiguous ones like "prayer", "God", "sin" included: fail
   closed) never reaches the model. EVI reads a verified entry from `config/religion/<code>.toml` word for
@@ -377,6 +392,9 @@ python -m voice.name_check --language en         # hear the prayer names' sounds
   are blocked words). Name search looks at names only, newest first, about 1 to 3 s;
   content search uses Windows' index, so a file Windows has not indexed yet (just saved, or a
   folder taken out of indexing) is not found, and scanned PDFs are not searchable.
+- Workflows not tried by voice yet; attachments not tried on the real Outlook. Steps that
+  already ran are not undone when a later step fails. Whisper may write "then" as "than" or
+  drop it; the sentence then runs as one command as before.
 - Screen reading not tried by voice yet. OCR reads pictures of text only (not images'
   meaning); small or coloured text may be misread; numbers can be split ("15" as "1 5").
   A summary may go to Claude when the owner said "go online", as file summaries do.
