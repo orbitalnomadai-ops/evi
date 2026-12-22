@@ -38,7 +38,7 @@ Last updated: 2026-12-21. Done 7, in progress 5, remaining 6.
       Quoting engine built 2026-12-21 (Quran, Sahih al-Bukhari, Sahih Muslim only; quotes only), sources
       picked (QuranEnc, HadeethEnc) and imported. Still to do: measure with ~20 of the owner's questions.
 
-- [ ] 14. **Online and hybrid mode** (L; brain part built 2026-12-21, not yet tried with a real key):
+- [ ] 14. **Online and hybrid mode** (L; brain part built 2026-12-21, first real answer 2026-12-22):
       Claude Haiku 5.5 through the Anthropic API when the internet works, the local model otherwise
       (`[llm] mode`), EVI says when it switches, a monthly spending limit and a spoken spending report.
       Owner's rule 2026-12-21: local by default; online for one conversation when asked, or after EVI
@@ -61,6 +61,16 @@ Last updated: 2026-12-21. Done 7, in progress 5, remaining 6.
       in Notepad" (Calculator and Notepad only; never-press words and every blocked word refused;
       library `uiautomation`, measured against pywinauto). Still to do: microphone test, more apps.
       3. online "do it for me" (Claude computer use), with permission each time: later.
+- [ ] 20. **Files: reading and writing** (L; owner approved 2026-12-22, ~55 abilities in steps).
+      Step 1 built 2026-12-22: Desktop, Downloads, Pictures, Music, Videos added; find, open
+      (documents and media only) and read (text and code; Word, PDF, Excel, PowerPoint once their
+      packages are installed); summaries without tools. Step 2 built 2026-12-22: notes, lists
+      (add, read, tick), new Word/Excel/PowerPoint/text documents, adding spoken text to a Word
+      or text document, all in Documents/EVI. Step 3 built 2026-12-22: 14 more apps, websites
+      and web searches, clipboard (read/summarise), lock screen, dark mode, brightness; a
+      settings window and "how EVI works" answers. Step 4 built 2026-12-22 (pywin32): calendar,
+      open Word document and Excel sheet, save as PDF, mail reading and drafts (owner unblocked
+      "mail"/"email"; EVI never sends). Full app workflows set aside (cost).
 
 ## Remaining
 

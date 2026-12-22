@@ -184,16 +184,18 @@ def load_speaker(voice_cfg: dict, voice_name: str | None = None):
 def load_speakers(voice_cfg: dict, packs: dict) -> dict:
     """One Speaker per language, loaded at start so switching is instant.
     A language whose own voice is missing uses the default voice, with a message saying so."""
+    import copy
     default = load_speaker(voice_cfg)
     speakers = {}
     for code, pack in packs.items():
-        if not pack.tts_voice:
-            speakers[code] = default
-            continue
-        speaker = load_speaker(voice_cfg, pack.tts_voice)
-        if speaker is None and default is not None:
+        speaker = load_speaker(voice_cfg, pack.tts_voice) if pack.tts_voice else None
+        if pack.tts_voice and speaker is None and default is not None:
             print(f"  ({pack.name} uses the default voice until '{pack.tts_voice}' is downloaded)")
-        speakers[code] = speaker or default
+        if speaker is None and default is not None:
+            speaker = copy.copy(default)        # same voice, this language's own [sounds]
+        if speaker is not None:
+            speaker.sounds = dict(pack.sounds)
+        speakers[code] = speaker
     return speakers
 
 
@@ -213,6 +215,11 @@ def load_brain(cfg: dict, apps: list[str], folders: dict[str, str], lang=None, l
     if client.online is not None:
         print(f"  online model '{client.online.model}' (mode {client.mode}; "
               f"limit ${client.cap:.2f} a month)")
+    else:
+        from core.llm import has_claude_credentials
+        if not has_claude_credentials():
+            print("  (online model not set up: no ANTHROPIC_API_KEY in this window, so 'go online'"
+                  " will not work)")
     t0 = time.monotonic()
     try:
         # loads the local model onto the graphics card now, not mid-chat (costs nothing online)

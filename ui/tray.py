@@ -69,6 +69,7 @@ class Tray:
         self.routines_menu = self.menu.addMenu("Routines")
         self.routines_menu.menuAction().setVisible(False)     # shown when there are routines
         self.menu.addSeparator()
+        self.menu.addAction("Settings...", self._settings)
         self.menu.addAction("Quit EVI", QApplication.quit)
         self.menu.aboutToShow.connect(self._update_menu)
         self.icon.setContextMenu(self.menu)
@@ -98,6 +99,10 @@ class Tray:
         self.routines_menu.menuAction().setVisible(bool(items))
         for label, said in items:
             self.routines_menu.addAction(label, lambda s=said: self.status.ask_typed(s))
+
+    def _settings(self) -> None:
+        from ui.bar import open_settings
+        open_settings()
 
     def _update_menu(self) -> None:
         self.toggle_action.setText("Hide the bar" if self.bar.isVisible() else "Show the bar")

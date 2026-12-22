@@ -45,6 +45,22 @@ REMINDER_LISTS = ("remind", "reminder_nouns", "timer", "cancel", "list", "left",
                   "weekdays", "day_markers", "day_after_markers")
 
 
+FILE_LISTS = ("find", "open", "read", "summarise", "list", "fillers", "in_words", "say_after")
+FILE_TYPES = ("pdf", "word", "excel", "powerpoint", "text", "image", "audio", "video")
+
+
+def _file_words(table: dict) -> dict:
+    """[files] of a pack: verbs and fillers as tuples of folded words, longest first; [files.types]
+    maps spoken type words ("pdf", "word", "photo") to a type group."""
+    if not table:
+        return {}
+    out = {key: tuple(sorted((tuple(words(p)) for p in table.get(key, []) if words(p)),
+                             key=lambda x: -len(x))) for key in FILE_LISTS}
+    out["types"] = {w: group for group in FILE_TYPES
+                    for spoken in table.get("types", {}).get(group, []) for w in words(spoken)}
+    return out
+
+
 def _reminder_words(table: dict) -> dict:
     """[reminders] of a pack. Phrases become (folded words, prefix): a trailing * lets the last
     word have any ending (Turkish "hatirlat*" for hatirlat, hatirlatir, hatirlatici)."""
@@ -104,7 +120,18 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "routine_reminders_today", "routine_reminders_tomorrow",
               "routine_no_reminders_today", "routine_no_reminders_tomorrow", "routine_failed",
               "routine_step_open", "routine_stopped", "routine_ask", "routine_named",
-              "routine_declined", "routine_starting")
+              "routine_declined", "routine_starting",
+              "files_found", "files_found_one", "files_none", "files_which", "file_opened",
+              "file_says", "file_summary", "file_too_long", "file_refused", "file_in",
+              "file_need_name", "file_empty",
+              "note_added", "notes_none", "notes_read", "list_added", "list_already",
+              "list_empty", "list_items", "list_items_one", "list_checked", "list_not_found", "list_name",
+              "doc_created", "doc_added", "write_refused",
+              "web_opened", "web_searched", "web_refused",
+              "clipboard_empty", "locking", "dark_on", "dark_off", "brightness_set",
+              "system_refused", "calendar_none", "calendar_items", "calendar_one",
+              "word_added", "cell_set", "cell_is", "cell_empty", "pdf_saved", "office_refused",
+              "mail_none", "mail_one", "mail_some", "mail_from", "mail_drafted")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"
@@ -190,6 +217,7 @@ class LanguagePack:
     folder_names: dict = field(default_factory=dict)
     hint_item: str = "open {app}"            # one item of the Whisper hint, e.g. "{app} aç"
     tts_voice: str | None = None             # Piper voice; None = [voice] tts_voice in evi.toml
+    sounds: dict = field(default_factory=dict)   # [sounds]: word -> exact sounds for Piper
     switch_verbs: tuple = ()                 # "speak", "parle", "konuş" ...
     switch_names: dict = field(default_factory=dict)     # target code -> language names
     switch_whole: dict = field(default_factory=dict)     # target code -> names matched as whole words
@@ -204,6 +232,12 @@ class LanguagePack:
     desktop: dict = field(default_factory=dict)       # app control words, see [desktop] in a pack
     prayer: dict = field(default_factory=dict)        # prayer-time words, see [prayer] in a pack
     reminders: dict = field(default_factory=dict)     # reminder and timer words, see [reminders]
+    files: dict = field(default_factory=dict)         # find / open / read words, see [files]
+    writing: dict = field(default_factory=dict)       # notes, lists, new documents, see [writing]
+    about: dict = field(default_factory=dict)         # questions about EVI itself, see [about]
+    web: dict = field(default_factory=dict)           # websites and web searches, see [web]
+    system: dict = field(default_factory=dict)        # clipboard, lock, dark mode, see [system]
+    office: dict = field(default_factory=dict)        # Word, Excel, calendar, see [office]
     ruling_words: tuple = ()                 # "halal", "caiz": a quoted answer adds ruling_note
     connection: dict = field(default_factory=dict)   # "online"/"offline"/"spend" -> phrases
     decimal: str = "."                       # "1,25 dollars" in French and Turkish
@@ -373,6 +407,7 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
         folder_names={k: tuple(v) for k, v in names.get("folders", {}).items()},
         hint_item=router.get("hint_item", router["open_words"][0] + " {app}"),
         tts_voice=lang.get("tts_voice"),
+        sounds=dict(data.get("sounds", {})),
         switch_verbs=_fold_all(data.get("switch", {}).get("verbs", [])),
         switch_names={code: _fold_all(names_) for code, names_ in data.get("switch", {}).items()
                       if code not in ("verbs", "example", "whole")},
@@ -393,6 +428,12 @@ def parse_pack(data: dict, source: str = "pack") -> LanguagePack:
         desktop=_desktop_words(data.get("desktop", {})),
         prayer=_prayer_words(data.get("prayer", {})),
         reminders=_reminder_words(data.get("reminders", {})),
+        files=_file_words(data.get("files", {})),
+        writing=dict(data.get("writing", {})),
+        about=dict(data.get("about", {})),
+        web=dict(data.get("web", {})),
+        system=dict(data.get("system", {})),
+        office=dict(data.get("office", {})),
         religion_words=frozenset(_fold_all(data["religion"]["words"])),
         religion_prefixes=_fold_all(data["religion"].get("prefixes", [])),
     )

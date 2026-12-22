@@ -102,6 +102,15 @@ def chunks_to_int16(chunks) -> tuple[np.ndarray, int]:
     return np.concatenate(parts), rate
 
 
+def with_sounds(text: str, sounds: dict[str, str]) -> str:
+    """Words Piper says wrongly, given as exact sounds: "Fajr" becomes "[[ fˈadʒɾ ]]" (Piper reads
+    what is inside [[ ]] as phonemes). Whole words only, any case; the shown text is not changed."""
+    for word, phonemes in sounds.items():
+        text = re.sub(rf"(?<!\w){re.escape(word)}(?!\w)", f"[[ {phonemes} ]]", text,
+                      flags=re.IGNORECASE)
+    return text
+
+
 class Speaker:
     def __init__(self, voice_dir: Path, voice_name: str, length_scale: float = 1.0):
         """length_scale: 1.0 is the voice's normal pace; 1.15 is 15% slower (calmer)."""
@@ -116,6 +125,7 @@ class Speaker:
                 f"Download it with:\n  python -m piper.download_voices {voice_name} "
                 f"--data-dir {voice_dir}")
         self._voice = PiperVoice.load(str(path))
+        self.sounds: dict[str, str] = {}    # [sounds] of the language pack, see with_sounds()
         self._syn_config = None
         if length_scale != 1.0:
             try:
@@ -127,6 +137,8 @@ class Speaker:
     def synthesize(self, text: str) -> tuple[np.ndarray, int, float]:
         """Text to audio. Returns (audio, sample_rate, seconds_it_took)."""
         t0 = time.monotonic()
+        if self.sounds:
+            text = with_sounds(text, self.sounds)
         if self._syn_config is not None:
             chunks = self._voice.synthesize(text, syn_config=self._syn_config)
         else:

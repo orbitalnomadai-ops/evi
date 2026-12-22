@@ -90,7 +90,7 @@ def test_goodbye_reply_in_the_language():
     (TR, "Not defterini silin", "silin"),
     (TR, "Hesap makinesini kaldır", "kaldir"),
     (TR, "Bilgisayarı yeniden başlat", "yeniden"),
-    (TR, "Dosyayı e-posta ile gönder", "posta"),
+    (TR, "Dosyayı e-posta ile gönder", "gonder"),   # "posta" unblocked 2026-12-22; "send" still blocks
 ])
 def test_blocked_words(pack, said, bad):
     assert blocked_word(said, pack) == bad

@@ -327,3 +327,51 @@ def test_local_mode_without_claude_stays_quiet(monkeypatch):
     said = []
     client = make_client({"model": "qwen3.5:4b", "mode": "local"}, log=said.append)
     assert client.mode == "local" and client.online is None and said == []
+
+
+def test_a_failed_go_online_is_announced():
+    """2026-12-22: "go online", then Claude failed (no key) and the local model answered
+    without a word, so EVI seemed to be online."""
+    online, local = Fixed("Hello from Claude."), Fixed("Hello from here.")
+    hybrid = HybridClient(online, local, mode="local")
+    brain = Brain(hybrid, APPS, FOLDERS)
+    hybrid.set_mode("auto")
+    online._error = LLMError("Could not resolve authentication method")
+    result = _turn("hello", brain)
+    assert result.spoken.startswith(load_language("en").reply("went_offline"))
+    assert any("Could not resolve authentication" in line for line in result.lines)
+
+
+def test_a_working_go_online_is_not_announced_twice():
+    online, local = Fixed("Hello from Claude."), Fixed("Hello from here.")
+    hybrid = HybridClient(online, local, mode="local")
+    brain = Brain(hybrid, APPS, FOLDERS)
+    hybrid.set_mode("auto")
+    assert _turn("hello", brain).spoken == "Hello from Claude."
+
+
+def test_claude_credentials_are_checked_at_start(tmp_path):
+    from core.llm import has_claude_credentials
+    assert not has_claude_credentials({}, home=tmp_path)
+    assert has_claude_credentials({"ANTHROPIC_API_KEY": "x"}, home=tmp_path)
+    (tmp_path / ".config" / "anthropic").mkdir(parents=True)        # `ant auth login`
+    assert has_claude_credentials({}, home=tmp_path)
+
+
+def test_no_key_means_go_online_says_claude_is_not_set_up(monkeypatch, tmp_path):
+    import core.llm
+    from core.hybrid import make_client
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    monkeypatch.delenv("ANTHROPIC_PROFILE", raising=False)
+    monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path / "none"))
+    client = make_client({"model": "qwen3.5:4b", "mode": "local"}, log=lambda *a: None)
+    assert client.online is None
+    brain = Brain(client, APPS, FOLDERS)
+    assert _turn("go online", brain).spoken == load_language("en").reply("no_online")
+
+
+@pytest.mark.parametrize("said", ["How much did I spent", "how much did I spend?",
+                                  "Evi, how much have I spent", "how much I spent"])
+def test_spend_question_as_typed(said):
+    assert load_language("en").connection_command(said) == "spend"

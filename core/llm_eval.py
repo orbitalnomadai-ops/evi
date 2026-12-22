@@ -58,7 +58,7 @@ SENTENCES = {
         "can you skip to the next track",
         "make the sound a bit louder",
         "what is the volume of a sphere",
-        "close chrome",
+        "close spotify",
     ],
     "fr": [
         "ouvre le bloc-notes",
@@ -84,7 +84,7 @@ SENTENCES = {
         "passe au morceau suivant",
         "monte un peu le son",
         "quel est le volume d'une sphère",
-        "ferme chrome",
+        "ferme spotify",
     ],
     "tr": [
         "not defterini aç",
@@ -110,7 +110,7 @@ SENTENCES = {
         "sonraki parçaya geç",
         "sesi biraz artır",
         "bir kürenin hacmi nedir",
-        "chrome'u kapat",
+        "spotify'ı kapat",
     ],
 }
 

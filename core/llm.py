@@ -59,6 +59,20 @@ class LLMOffline(LLMError):
 FALLBACK_MODELS = ("claude-sonnet-5-5", "claude-opus-5-5")
 
 
+def has_claude_credentials(env=None, home=None) -> bool:
+    """True when the Anthropic SDK can find credentials: a key or token in the environment, or
+    an `ant auth login` sign-in folder. Checked at start, so EVI never says "I will use Claude"
+    when it cannot (2026-12-22: the key was saved for the Windows user, but the window running
+    EVI was opened before, so it did not have it)."""
+    import os
+    from pathlib import Path
+    env = os.environ if env is None else env
+    if any(env.get(k) for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE")):
+        return True
+    folder = env.get("ANTHROPIC_CONFIG_DIR") or Path(home or Path.home()) / ".config" / "anthropic"
+    return Path(folder).is_dir()
+
+
 class ClaudeClient:
     """Claude through the Anthropic API, with the same chat() shape as OllamaClient, so the
     Brain and all its safety checks work unchanged. The model still only proposes actions.
@@ -73,6 +87,8 @@ class ClaudeClient:
                 import anthropic          # imported here so tests and offline use do not need it
             except ImportError as e:
                 raise LLMError("The Anthropic package is not installed. Run: pip install anthropic") from e
+            if not has_claude_credentials():   # the SDK would only fail at the first question
+                raise LLMError("no ANTHROPIC_API_KEY in this window (and no `ant auth login`)")
             try:
                 client = anthropic.Anthropic(timeout=timeout, max_retries=1)
             except Exception as e:     # no ANTHROPIC_API_KEY and no `ant auth login`

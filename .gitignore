@@ -3,3 +3,6 @@ __pycache__/
 data/
 *.log
 .env
+# the settings window's backup and temporary copy of evi.toml
+config/*.bak
+config/*.new

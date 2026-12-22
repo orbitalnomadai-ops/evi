@@ -24,8 +24,27 @@ apps.notepad = ["bloc-notes", "notepad"]
 apps.calculator = ["calculatrice"]
 apps.explorer = ["explorateur de fichiers", "explorateur"]
 apps.camera = ["camera", "appareil photo"]
+apps.word = ["word"]
+apps.excel = ["excel"]
+apps.powerpoint = ["powerpoint", "power point"]
+apps.outlook = ["outlook"]
+apps.onenote = ["onenote", "one note"]
+apps.acrobat = ["acrobat", "adobe acrobat", "lecteur pdf"]
+apps.chrome = ["chrome", "google chrome"]
+apps.edge = ["edge", "microsoft edge"]
+apps.firefox = ["firefox"]
+apps.vlc = ["vlc"]
+apps.vscode = ["vs code", "visual studio code"]
+apps.telegram = ["telegram"]
+apps.zoom = ["zoom"]
+apps.whatsapp = ["whatsapp"]
 folders.project = ["projet"]
 folders.documents = ["documents"]
+folders.desktop = ["bureau"]
+folders.downloads = ["downloads"]  # "téléchargements" is blocked (télécharg*: installing)
+folders.pictures = ["images", "photos"]
+folders.music = ["musique"]
+folders.videos = ["vidéos"]
 
 [conversation]
 goodbye_phrases = ["merci", "merci beaucoup", "c'est tout", "au revoir", "bonne nuit",
@@ -38,15 +57,64 @@ thanks_words = ["merci"]
 near_ok = ["vidéo", "video", "channels"]
 # Whole words that block every tool in the sentence.
 blocked_words = ["vide", "vider", "videz", "vidé", "tue", "tuer", "tuez", "passe", "passes",
-                 "mdp", "courriel", "courriels"]
+                 "mdp"]   # "courriel(s)" and "mail" unblocked by the owner (2026-12-22): drafts and reading
 # Any word STARTING with one of these blocks every tool (covers all verb forms).
 # "suprim", "efac": how Whisper misspells them ("Suprime le dossier ...", owner's test 2026-12-21).
 blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "désinstall", "renomm",
-                    "redémarr", "éteign", "étein", "arrêt", "envoi", "envoy", "mail",
+                    "redémarr", "éteign", "étein", "arrêt", "envoi", "envoy",
                     "télécharg", "déplac", "copi", "écri", "écrit", "modifi", "chang",
                     "détrui", "remplac"]
 
 [replies]
+mail_none = "Aucun mail non lu."
+mail_one = "Un mail non lu : {items}."
+mail_some = "{count} mails non lus. Les plus récents : {items}."
+mail_from = "Le mail de {sender}, {subject}"
+mail_drafted = "Le brouillon pour {to} est ouvert dans Outlook. Vérifiez-le et envoyez-le vous-même."
+calendar_none = "Rien dans votre agenda {when}."
+calendar_items = "{when}, vous avez {count} choses : {items}."
+calendar_one = "{when}, vous avez une chose : {items}."
+word_added = "Ajouté à {name}."
+cell_set = "{cell} vaut maintenant {value}."
+cell_is = "{cell} contient {value}."
+cell_empty = "{cell} est vide."
+pdf_saved = "{name} enregistré, à côté de l'original."
+office_refused = "Je n'ai pas pu le faire : {reason}."
+clipboard_empty = "Le presse-papiers ne contient pas de texte."
+locking = "Je verrouille l'écran."
+dark_on = "Le mode sombre est activé."
+dark_off = "Le mode clair est activé."
+brightness_set = "Luminosité à {level} pour cent."
+system_refused = "Je n'ai pas pu le faire : {reason}."
+web_opened = "J'ouvre {site}."
+web_searched = "Je cherche {query} sur {engine}."
+web_refused = "Je n'ai pas pu l'ouvrir : {reason}."
+note_added = "C'est noté : {text}"
+notes_none = "Vous n'avez pas encore de notes."
+notes_read = "Vos dernières notes : {items}."
+list_added = "J'ai ajouté {item} à votre {list}."
+list_already = "{item} est déjà sur votre {list}."
+list_empty = "Votre {list} est vide."
+list_items = "Votre {list} contient {count} éléments : {items}."
+list_items_one = "Votre {list} contient un élément : {items}."
+list_checked = "J'ai coché {item} sur votre {list}."
+list_not_found = "{item} n'est pas sur votre {list}."
+list_name = "liste de {name}"
+doc_created = "J'ai créé {name}, dans le dossier EVI de Documents."
+doc_added = "Ajouté à {name}."
+write_refused = "Je n'ai pas pu le faire : {reason}."
+files_found = "J'ai trouvé {count} fichiers : {items}."
+files_found_one = "J'ai trouvé {item}."
+files_none = "Je n'ai trouvé aucun fichier appelé {query}."
+files_which = "J'ai trouvé {count} fichiers appelés {query} : {items}. Lequel ? Dites-en plus sur son nom."
+file_opened = "J'ouvre {name}."
+file_says = "{name} dit : {text}"
+file_summary = "{name}, en bref : {text}"
+file_too_long = "{name} est long. Voici le début : {text}"
+file_refused = "Je ne peux pas utiliser ce fichier : {reason}."
+file_in = "{name} dans {folder}"
+file_need_name = "Quel fichier ? Dites une partie de son nom."
+file_empty = "{name} n'a pas de texte que je peux lire."
 routine_time_date = "Nous sommes {day} {date}, il est {time}."
 routine_prayers_left = "Prières restantes à {place} : {times}."
 routine_prayers_done = "Toutes les prières d'aujourd'hui ont commencé."
@@ -231,6 +299,15 @@ up = ["monte le son", "plus fort", "augmente le volume", "monte le volume"]
 down = ["baisse le son", "moins fort", "baisse le volume"]
 mute = ["coupe le son", "muet", "remets le son"]
 
+[sounds]
+# Prononciation arabe des prières pour Piper (phonèmes API ; 2026-12-22, demandé par le
+# propriétaire). Seule la voix change. Écouter : python -m voice.name_check --language fr
+fajr = "fˈadʒʁ"
+dhohr = "ðˈuhʁ"
+asr = "ˈasʁ"
+maghrib = "mˈaʁʁib"
+icha = "iʃˈaː"
+
 [prayer]
 # Heures de prière (2026-12-21), calculées sur l'ordinateur.
 clock = "24h"
@@ -264,6 +341,161 @@ hours = "heures"
 minute = "minute"
 minutes = "minutes"
 and = "et"
+
+[files]
+# Fichiers : "trouve mon CV", "ouvre le rapport", "lis notes.txt", "résume rapport.docx".
+find = ["trouve", "cherche", "ou est", "ou se trouve"]
+open = ["ouvre"]
+read = ["lis moi", "lis"]
+summarise = ["resume", "fais un resume de"]
+list = ["qu y a t il dans", "quoi dans", "que contient"]
+fillers = ["mon", "ma", "mes", "le", "la", "les", "l", "un", "une", "fichier", "document",
+           "appele", "moi", "de", "du", "des", "s il te plait"]
+in_words = ["dans", "sur", "en"]
+say_after = ["dit", "contient"]
+[files.types]
+pdf = ["pdf"]
+word = ["word", "docx", "doc", "lettre"]
+excel = ["excel", "xlsx", "xls", "tableur", "csv"]
+powerpoint = ["powerpoint", "pptx", "ppt", "diapositives", "presentation"]
+text = ["txt", "texte", "note", "notes", "md"]
+image = ["photo", "photos", "image", "images", "jpg", "png"]
+audio = ["audio", "mp3", "enregistrement"]  # not "chanson": one letter from chang* (blocked)
+video = ["video", "mp4", "film"]
+
+[about]
+# Questions sur EVI (2026-12-22). Réponses fixes, avec les vrais réglages. Le modèle n'est jamais appelé.
+abilities = ["que sais tu faire", "qu est ce que tu sais faire", "que peux tu faire",
+             "qu est ce que tu peux faire", "comment peux tu m aider", "quelles sont tes capacites"]
+how = ["comment fonctionnes tu", "comment tu fonctionnes", "comment marches tu", "comment tu marches",
+       "comment es tu fait", "explique comment tu fonctionnes"]
+safety = ["comment me proteges tu", "es tu sur", "quelles sont tes regles", "quelles sont tes limites",
+          "qu est ce que tu ne peux pas faire", "que ne peux tu pas faire"]
+stop = ["que se passe t il si je dis stop", "comment t arreter", "comment je t arrete"]
+privacy = ["qu envoies tu en ligne", "mes donnees sont elles privees", "ou sont mes donnees",
+           "est ce que tu m enregistres", "tu ecoutes tout le temps", "confidentialite"]
+online = ["es tu en ligne", "utilises tu internet", "quel modele es tu", "quel cerveau utilises tu"]
+apps = ["quelles applications peux tu ouvrir", "quelles applis peux tu ouvrir",
+        "quelles applications peux tu utiliser", "quels programmes peux tu ouvrir"]
+folders = ["quels dossiers peux tu voir", "quels fichiers peux tu lire", "ou peux tu chercher"]
+notes = ["ou sont mes notes", "ou gardes tu mes notes", "ou sont mes listes", "ou sont mes documents"]
+pin = ["mon code pin est il defini", "a quoi sert le code", "comment changer mon code",
+       "comment changer les reglages", "ou sont les reglages", "comment changer les parametres"]
+voice = ["comment marche la verification de voix", "reconnais tu ma voix", "connais tu ma voix"]
+languages = ["quelles langues parles tu", "quelles langues connais tu", "comment changer de langue"]
+prayer = ["comment calcules tu les heures de priere", "d ou viennent les heures de priere"]
+reminders = ["comment marchent les rappels", "comment fonctionnent les rappels", "comment marchent les routines"]
+[about.words]
+names = { en = "anglais", fr = "français", tr = "turc" }
+folder_in = "le dossier {name} dans {parent}"
+and = "et"
+pin_set = "Un code PIN est défini : les actions à haut risque le demandent."
+pin_unset = "Aucun code PIN n'est défini : les actions à haut risque sont bloquées."
+voice_on = "La vérification de voix est activée."
+voice_off = "La vérification de voix est désactivée."
+mode_local = "J'utilise le modèle local, sur cet ordinateur, sauf si vous dites passe en ligne."
+mode_auto = "J'utilise Claude en ligne quand internet marche, sinon le modèle local."
+mode_online = "J'utilise Claude en ligne."
+[about.say]
+abilities = "Je peux ouvrir et contrôler {apps} ; trouver, ouvrir, lire et résumer vos fichiers ; prendre des notes, tenir des listes et créer des documents ; programmer des rappels, des minuteurs et des routines ; donner les heures de prière ; gérer la musique et le volume ; et répondre à vos questions."
+how = "J'attends mon nom, Evi, puis je transforme vos paroles en texte sur cet ordinateur. Les commandes fixes s'exécutent tout de suite ; le reste va à mon modèle de langage, qui peut seulement proposer des actions. Chaque action passe par mon hub, qui vérifie le risque, vous demande si besoin, et l'enregistre."
+safety = "Je ne supprime, n'envoie, n'installe, ne copie et ne déplace jamais rien : une phrase avec un tel mot ne lance rien. J'utilise seulement les applications et dossiers autorisés. Les actions à risque moyen attendent votre oui, celles à haut risque votre code PIN, et tout est enregistré. {pin}"
+stop = "Dites Evi, stop, ou appuyez sur {stop_key}. Toute action est refusée, même après un redémarrage, jusqu'à ce que vous disiez Evi, reprends, avec votre voix, et votre code PIN tapé dans la barre s'il existe."
+privacy = "Votre voix est transformée en texte sur cet ordinateur ; aucun son n'en sort. Notes, listes, rappels et journal restent ici. Seulement quand vous dites passe en ligne, le texte de vos questions va à Claude, jamais le son ni les fichiers. {voice_check}"
+online = "{mode} Le modèle local est {local_model} ; en ligne c'est {online_model}, avec une limite de {cap} dollars par mois."
+apps = "Je peux ouvrir et contrôler {apps}."
+folders = "Je peux chercher dans {folders}, mais jamais dans les fichiers cachés, les dossiers de programmes ou les données privées d'EVI."
+notes = "Vos notes, listes et nouveaux documents sont dans {notes_folder}. J'y ajoute seulement ; je n'écrase et ne supprime jamais rien."
+pin = "{pin} Vous pouvez changer le code et mes autres réglages dans Réglages, au clic droit sur la barre ou l'icône."
+voice = "{voice_check} Quand elle est activée, un oui à mes questions et Evi, reprends ne comptent qu'avec votre voix."
+languages = "Je parle {languages}. Dites parle anglais, speak French ou Türkçe konuş pour changer."
+prayer = "Je calcule les heures de prière sur cet ordinateur, selon votre lieu et la méthode de votre pays : ce ne sont pas des suppositions."
+reminders = "Dites rappelle-moi à 17 heures d'appeler Ahmet, ou minuteur de 10 minutes. Les rappels peuvent se répéter chaque jour, en semaine ou chaque semaine. Les routines sont vos propres étapes, lancées par une phrase comme bonjour ou à une heure fixe."
+
+[web]
+open = ["ouvre {site}", "va sur {site}", "emmene moi sur {site}", "montre moi {site}", "ouvre le site {site}"]
+search = ["cherche sur internet {query}", "cherche sur le web {query}", "cherche {query} sur {engine}",
+          "recherche {query} sur {engine}", "cherche sur {engine} {query}", "mets {query} sur youtube",
+          "montre moi {query} sur la carte", "ou se trouve {query} sur la carte"]
+[web.names]
+youtube = ["youtube"]
+gmail = ["gmail"]
+maps = ["maps", "google maps", "la carte", "carte"]
+wikipedia = ["wikipedia", "wikipedia"]
+translate = ["google traduction", "traduction", "google translate"]
+calendar = ["google agenda", "agenda"]
+drive = ["google drive", "drive"]
+news = ["les actualites", "actualites", "google actualites"]
+weather = ["la meteo", "meteo"]
+google = ["google", "internet", "le web"]
+
+[system]
+clipboard_name = "Le presse-papiers"
+clipboard_read = ["lis le presse papiers", "lis mon presse papiers", "qu y a t il dans le presse papiers",
+                  "que contient le presse papiers"]
+clipboard_summarise = ["resume le presse papiers", "resume mon presse papiers"]
+lock = ["verrouille l ecran", "verrouille l ordinateur", "verrouille le pc", "verrouillage"]
+dark_on = ["mode sombre", "active le mode sombre", "mets le mode sombre"]   # not "passe": blocked
+dark_off = ["mode clair", "desactive le mode sombre", "mets le mode clair"]
+brightness_set = ["luminosite a {level}", "luminosite {level}", "mets la luminosite a {level}",
+                  "regle la luminosite a {level}"]
+brightness_up = ["plus lumineux", "augmente la luminosite", "monte la luminosite", "plus de luminosite"]
+brightness_down = ["moins lumineux", "baisse la luminosite", "diminue la luminosite", "moins de luminosite"]
+
+[office]
+calendar = ["qu est ce que j ai {day}", "qu y a t il dans mon agenda {day}", "mon agenda {day}",
+            "mes rendez vous {day}", "qu est ce qu il y a dans mon agenda", "lis mon agenda", "mon agenda"]
+word_read = ["lis ce document", "lis le document ouvert", "lis le document word"]
+word_summarise = ["resume ce document", "resume le document ouvert", "resume le document word"]
+word_add = ["ajoute a ce document {text}", "ajoute au document ouvert {text}", "ajoute un paragraphe {text}",
+            "nouveau paragraphe {text}"]
+excel_set = ["mets {value} dans la cellule {cell}", "mets {value} dans {cell}", "cellule {cell} {value}"]
+excel_get = ["qu y a t il dans la cellule {cell}", "que contient la cellule {cell}", "lis la cellule {cell}"]
+pdf = ["enregistre ceci en pdf", "enregistre le en pdf", "exporte en pdf", "fais un pdf de ceci", "convertis en pdf"]
+mail_unread = ["verifie mes mails", "verifie mes courriels", "ai je des nouveaux mails", "ai je des nouveaux courriels",
+               "des nouveaux mails", "mes mails non lus"]
+mail_read_latest = ["lis mon dernier mail", "lis mon dernier courriel", "lis le dernier mail", "lis le dernier courriel"]
+mail_summarise_latest = ["resume mon dernier mail", "resume mon dernier courriel", "resume le dernier mail"]
+mail_read_from = ["lis le mail de {sender}", "lis le courriel de {sender}", "lis le dernier mail de {sender}"]
+mail_draft = ["prepare un mail pour {to} disant {body}", "prepare un courriel pour {to} disant {body}",
+              "brouillon de mail pour {to} disant {body}", "redige un mail pour {to} disant {body}"]
+[office.days]
+today = ["aujourd hui"]
+tomorrow = ["demain"]
+week = ["cette semaine"]
+[office.when]
+today = "Aujourd'hui"
+tomorrow = "Demain"
+week = "Cette semaine"
+
+[writing]
+# Notes, listes et nouveaux documents. "écrire", "supprimer" restent bloqués : verbes ajoute,
+# note, coche, crée.
+note = ["note que {text}", "prends une note {text}", "prends note que {text}", "prends note {text}",
+        "note {text}"]
+read_notes = ["lis mes notes", "lis moi mes notes", "quelles sont mes notes", "mes notes"]
+list_add = ["ajoute {item} a ma liste de {list}", "ajoute {item} a la liste de {list}",
+            "ajoute {item} a ma liste {list}", "ajoute {item} sur ma liste de {list}",
+            "mets {item} sur ma liste de {list}", "mets {item} dans ma liste de {list}"]
+list_read = ["qu y a t il sur ma liste de {list}", "qu est ce qu il y a sur ma liste de {list}",
+             "quoi sur ma liste de {list}", "lis ma liste de {list}", "lis moi ma liste de {list}",
+             "ma liste de {list}"]
+list_check = ["coche {item} sur ma liste de {list}", "coche {item} dans ma liste de {list}",
+              "raye {item} de ma liste de {list}", "barre {item} de ma liste de {list}"]
+create = ["cree un {kind} appele {name}", "cree un nouveau {kind} appele {name}", "cree une {kind} appelee {name}",
+          "cree une nouvelle {kind} appelee {name}", "cree un {kind} nomme {name}", "cree une {kind} nommee {name}",
+          "nouveau {kind} appele {name}", "nouvelle {kind} appelee {name}"]
+add_to = ["ajoute a mon {spoken}", "ajoute a ma {spoken}", "ajoute au {spoken}", "ajoute a {spoken}"]
+# taken off the front of a list item ("du lait" -> "lait")
+articles = ["du", "de la", "de l", "des", "le", "la", "les", "l", "un", "une"]
+[writing.kinds]
+word = ["word", "document", "doc", "docx", "lettre"]
+excel = ["excel", "tableur", "classeur", "feuille", "xlsx"]
+powerpoint = ["powerpoint", "presentation", "diaporama", "pptx"]
+text = ["texte", "txt", "note"]
+[writing.lists]
+shopping = ["courses", "commissions"]
+todo = ["choses a faire", "taches"]
 
 [reminders]
 # Rappels et minuteurs (2026-12-21). Lus par des règles fixes, jamais par le modèle.

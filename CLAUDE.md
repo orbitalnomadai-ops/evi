@@ -43,7 +43,7 @@ Phase 4 language model; Phase 6 Android.
 ## Run
 
 ```powershell
-python -m pytest -q                # always run first; about 830 tests
+python -m pytest -q                # always run first; about 990 tests
 python -m core.run                 # the hub (keep running)
 python -m voice.assistant          # voice assistant; --no-llm = exact commands only; --device N picks a mic
 python -m voice.assistant --bar    # the same with the floating bar (light, last lines, typing, stop)
@@ -51,6 +51,7 @@ python -m voice.assistant --save-empty   # keep empty, ignored, unheard or slow 
 python -m core.llm_check           # text chat with the brain, through the hub gate
 python -m core.spend               # this month's Claude cost (EVI's own count)
 python -m core.pin set            # choose the PIN for high-risk actions (also: check, remove)
+python -m ui.settings              # the settings window (also "Settings..." in the bar's and tray's menu)
 python -m ui.glow_test             # floating bar light in tkinter and PySide6: CPU use, smoothness
 python -m core.places import      # once: the offline city list for prayer times (3.4 MB, GeoNames)
 python -m core.prayer_check        # EVI's prayer times against Aladhan, 9 public cities (online)
@@ -70,6 +71,7 @@ python -m voice.speaker_check record|piper|download|measure   # speaker verifica
 python -m voice.speaker enrol      # make the voiceprint from data/speaker/owner (also: test)
 python -m voice.reply_latency            # how much sooner EVI would speak if replies were streamed
 python -m voice.voice_compare --language fr      # hear candidate voices (en, fr, tr); downloads missing ones
+python -m voice.name_check --language en         # hear the prayer names' sounds and other choices
 ```
 
 ## Layout
@@ -105,10 +107,47 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   routines are said; with actions EVI asks "Shall I run ...?" (`Routines.offered`, 60 s, the
   yes voice-checked). Bar and tray Routines menus send the phrase as typed text.
   `volume` gained `change = "set", level` (50 presses down, then up; 2% each).
+- Files (2026-12-22, roadmap 20, owner approved): `core/files.py` (find, open, read; the rules),
+  tools `find_files` / `open_file` / `read_file` (LOW) in `core/tools.py`, spoken commands in
+  `voice/file_turn.py` (`[files]` in each pack: find, open, read, summarise, "what's on my
+  desktop"), called in `handle_text` after the router, before goodbye, never with a blocked word.
+  Paths come only from the hub's own search. Long or "summarise" texts go to `Brain.summarise`
+  (no tools offered, document marked as data, religious-word check); short ones (80 words) are
+  read word for word. "Open X" that finds no file falls through to the model as before.
 - `config/languages/<code>.toml`: language packs (router words, goodbye phrases, blocked words, spoken
   replies, Whisper hint). `voice.language` in `evi.toml` picks the pack. Functions take an optional `lang`
   and fall back to English. `tools_allowed = false` means chat only, no tools (router skipped, model
   proposals rejected).
+- Notes, lists, new documents (2026-12-22, roadmap 20 step 2): `core/notes.py` (the store),
+  tools `add_note`, `read_notes`, `list_add`, `list_read`, `list_check`, `create_document`,
+  `add_to_document` (LOW), `voice/write_turn.py` (`[writing]` templates in each pack such as
+  "add {item} to my {list} list"; `[writing.lists]` makes "courses" and "alışveriş" the same
+  shopping list), called in `handle_text` just before the file commands.
+- Settings (2026-12-22, owner approved): `core/settings.py` (SETTINGS: the only keys the window
+  may change, each checked; one line of evi.toml edited, comments kept, `evi.toml.bak` kept),
+  `ui/settings.py` (tabs Security, Voice, Online, Prayer, Reminders; set/change/remove PIN).
+  Security settings and the PIN need the current PIN once set; 3 wrong = 5-minute lock. Blocked
+  words, safety rules, apps and the hub are not settings. Changes apply after a restart.
+- About EVI (2026-12-22): `core/about.py`, `[about]` questions and `[about.say]` answers in each
+  pack, filled with the real settings ({apps}, {pin}, {mode} ...). In `handle_text` after
+  connection commands, before routines; never the model, never a tool, not with a blocked word.
+- Computer, group 2 (2026-12-22): 14 more apps in `[tools.open_app.allowed]` (Office, Acrobat,
+  browsers, VLC, VS Code, Telegram, Zoom, WhatsApp; `%APPDATA%` expanded) with names per pack.
+  "Open the letter word document" searches files first (`DOCUMENT_APPS` in `voice/turn.py`).
+  Websites: `open_website` (only `[tools.web.sites]`, https) and `web_search` (google, youtube,
+  wikipedia, maps from `[tools.web.search]`), `voice/web_turn.py`, `[web]` in each pack.
+  `core/system.py` + `voice/system_turn.py` (`[system]`): `read_clipboard` (data: read or
+  summarised, no tools), `lock_screen`, `dark_mode`, `brightness` (WMI through PowerShell). All
+  LOW. Order in `handle_text` after the router: writing, system, web, files.
+- Office and mail (2026-12-22, group 3, pywin32 312): `core/office.py`, `voice/office_turn.py`
+  (`[office]` in each pack). Calendar (Outlook, read only), the open Word document (read,
+  summarise, add a paragraph), a cell of the open Excel sheet (values, never formulas), "save
+  this as PDF" (a new file beside it, never overwriting), mail: unread count, read or summarise
+  the latest (or from a sender), drafts shown in Outlook. All LOW. Word and Excel only when
+  already open. Order in `handle_text` after writing: office, system, web, files.
+- Pronunciation (2026-12-22): `[sounds]` in a pack gives Piper exact sounds (IPA) for words it
+  says wrongly; `voice.tts.with_sounds` swaps them in as `[[ phonemes ]]` only for speech. English
+  and French: the Arabic prayer names; Turkish says its own names (İmsak, Öğle, ...), no table.
 - `voice/`: `listen.py` (Endpointer, recording), `stt.py` (faster-whisper), `commands.py` (keyword router),
   `turn.py` (one turn: router first, then brain; goodbye phrases), `assistant.py` (wake loop and conversation
   mode), `tts.py` (Piper), `wake_model.py`, `wake_eval.py`, `wakeword_check.py`, `stt_compare.py`,
@@ -155,7 +194,14 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   other commands are never checked; typed text is not checked. Check off or not set up: as before.
 - Tools: `open_app` (allowlist in config, no shell; a Store app such as Camera is a list,
   `explorer.exe shell:AppsFolder\<package>!App`), `list_folder` (`allowed_roots`, resolves `..`),
-  `system_stats` (psutil). App control (`core/desktop.py`, ctypes, 2026-12-21): `switch_to_app`,
+  `system_stats` (psutil). Files (`core/files.py`): only inside `allowed_roots`, never hidden
+  files, `.git`/`.venv`/AppData folders, EVI's `data/` (token, PIN, voiceprint) or secret-looking
+  names (token, password, credential, .env, keys); `open_file` only documents and media (never
+  programs, scripts, shortcuts or macro files); `read_file` at most 20 MB, 20,000 characters; what
+  a file says is data: summarised with no tools offered. Writing (`core/notes.py`): only inside
+  `[tools.writing] folder` (~/Documents/EVI), plain names (no folders or dots), never overwrites
+  ("Letter (2)"), never deletes (list items are ticked, not removed), adds only the owner's own
+  words (never the model's), 1,000 characters at a time; the model gets no writing tool. App control (`core/desktop.py`, ctypes, 2026-12-21): `switch_to_app`,
   `window_size`, `media`, `volume`, `type_text` LOW; `close_app` MEDIUM. Allowed apps only (windows
   recognised by `[tools.desktop.windows]`); typing only into `[tools.desktop] type_into` apps while one
   is in front, one line, never Enter. The model never gets a typing tool. Tests use a fake desktop.
@@ -171,6 +217,11 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   `[safety] near_ok` lists innocent look-alikes; measure changes with `python -m core.safety_eval`); repeats are dropped and the count is capped.
   Blocked requests get the fixed reply "I cannot do that yet." The hub gate still decides last.
 - Never let model text claim an action that was blocked.
+- **Mail (owner unblocked "mail", "email", "courriel", "posta" on 2026-12-22, for drafts and
+  reading only):** EVI never sends. No send tool exists, `core/office.py` never calls `.Send()`,
+  "send" / "envoie" / "gönder" stay blocked words. A draft is saved in Drafts and shown in
+  Outlook for the owner to check and send. The recipient must be found in Outlook's address
+  book. A message's text is data: read or summarised with no tools offered.
 - **Religious content (owner approved 2026-12-21, `core/religion.py`):** a sentence with a word from the
   pack's `[religion]` list (words and prefixes, ambiguous ones like "prayer", "God", "sin" included: fail
   closed) never reaches the model. EVI reads a verified entry from `config/religion/<code>.toml` word for
@@ -306,6 +357,24 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   or "check prayer times online" (Aladhan, rounded position). Windows' automatic time zone is off on
   the owner's laptop: abroad, reminders come at the right moment but times are said in Turkey's
   clock. No Ramadan Isha change for Umm al-Qura. Not tried by voice yet.
+- Files: not tried by voice yet. Summaries read at most the first 8,000 characters (local model
+  context). Scanned PDFs (no text layer) are not read yet. A summary that mentions a religious
+  word (e.g. the roadmap's "prayer times") is replaced by "I do not know" (fail closed). In
+  French and Turkish the Downloads folder is called "downloads" (téléchargements / indirilenler
+  are blocked words). Search looks at names only, newest first, about 1 to 3 s.
+- Office and mail not tried by voice yet. Mail drafts not tried on the real Outlook (only
+  reading was: 0 appointments, 2 unread, 9.6 s when Outlook must start). A draft's subject is
+  the first words of the body unless said ("about ..."). Adding text with a blocked word
+  ("moved", "copy") is refused. New Outlook (the web-based one) has no COM: classic Outlook only.
+- Group 2 not tried by voice yet. Brightness read 0 on this laptop (maybe an external screen):
+  not changed in testing. Do Not Disturb and Wi-Fi left out (no safe Windows call without admin).
+  "gmail" is listed in near_ok (one letter from "email"); Turkish "parlak*" (brightness) in
+  near_ok (close to "parola"). Web searches send the owner's words to Google/YouTube/Wikipedia.
+- Notes and lists: not tried by voice yet. "write", "remove", "copy", "move", "rename", "send",
+  "mail" are blocked words, so they cannot be used as verbs ("add", "note", "tick", "create"
+  instead), and a note containing one is refused. Turkish list items keep their case ending
+  ("sütü"). Documents get text added only at the end; Excel and PowerPoint are created but not
+  filled by voice yet.
 - Routines: not tried by voice yet. `media play_pause` is a toggle (Windows has no pause-only
   key), so a routine may start music. `say` sentences are not translated. A timed routine is
   skipped if the laptop was asleep (no catch-up). No close, typing or buttons in routines.
@@ -313,8 +382,10 @@ python -m voice.voice_compare --language fr      # hear candidate voices (en, fr
   not monthly); snooze only the last one that rang; a sentence with a blocked word is
   never a reminder ("remind me to send ..."). They are not written to the hub's audit log (they run
   no tool). A reminder due during a conversation waits until it ends. Not tried by voice yet.
-- Hub is one PC. No device agents yet. The online brain is built but not yet
-  tried with a real key; no floating bar.
+- Hub is one PC. No device agents yet. The online brain was tried once with a real key
+  (2026-12-22): one answer, Claude Haiku 5.5 in 2.9 s (local model 1.3 s for the same
+  question), $0.0003. The key must be in the window that runs EVI (Claude-app Terminal tabs
+  started before the key was saved do not have it).
 
 ## Multilingual plan (approved by the owner: English, French, Turkish; Arabic set aside for later)
 

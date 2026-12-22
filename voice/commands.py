@@ -207,6 +207,12 @@ def describe(response: dict) -> str:
             return f"Opened {r['opened']}."
         if "entries" in r:
             return f"{len(r['entries'])} items in {r['path']}."
+        if "found" in r:
+            return f"Searched for {r.get('query', '')!r}: {len(r['found'])} files."
+        if "opened_file" in r:
+            return f"Opened the file {r['opened_file']}."
+        if "read_file" in r:
+            return f"Read {r['read_file']} ({r.get('words', 0)} words)."
         if "cpu_percent" in r:
             return (f"CPU {r['cpu_percent']}%, memory {r['ram_percent']}%, "
                     f"disk {r['disk_percent']}%.")

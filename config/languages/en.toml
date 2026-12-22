@@ -26,6 +26,18 @@ stt_hint = "Computer commands: {open_list}, system stats, list project folder, l
 made_up = ["thanks for watching", "thank you for watching", "please subscribe",
            "see you in the next video"]
 
+[names]
+# Other ways to say an app (2026-12-22); the first is what EVI says.
+apps.vscode = ["vs code", "visual studio code", "vscode"]
+apps.powerpoint = ["powerpoint", "power point"]
+apps.onenote = ["onenote", "one note"]
+apps.whatsapp = ["whatsapp", "whats app"]
+apps.acrobat = ["acrobat", "adobe acrobat", "adobe reader", "pdf reader"]
+apps.edge = ["edge", "microsoft edge"]
+apps.chrome = ["chrome", "google chrome"]
+apps.word = ["word", "microsoft word"]
+apps.excel = ["excel", "microsoft excel"]
+
 [conversation]
 # Short phrases that end a conversation (only checked for short sentences).
 goodbye_phrases = ["thanks", "thank you", "that is all", "thats all", "goodbye", "good bye",
@@ -36,7 +48,7 @@ thanks_words = ["thank"]
 [safety]
 # Normal words one letter away from a blocked word (owner approved 2026-12-21, measured with
 # python -m core.safety_eval). Without this list a command containing them would run nothing.
-near_ok = ["waiting", "pending", "failed", "writer", "filled"]
+near_ok = ["waiting", "pending", "failed", "writer", "filled", "gmail"]   # gmail: the website (2026-12-22)
 # If the owner says any of these words, no tool runs at all (fail closed).
 # Every form is listed, because only whole words are compared.
 blocked_words = [
@@ -54,8 +66,7 @@ blocked_words = [
     "restart", "restarts", "restarted", "restarting",
     "overwrite", "overwrites", "overwriting", "overwrote", "overwritten",
     "send", "sends", "sending", "sent",
-    "mail", "mails", "mailed", "mailing",
-    "email", "emails", "emailed", "emailing",
+    # "mail" and "email" unblocked by the owner (2026-12-22) for drafts and reading; "send" stays.
     "download", "downloads", "downloaded", "downloading",
     "upload", "uploads", "uploaded", "uploading",
     "move", "moves", "moved", "moving",
@@ -65,6 +76,55 @@ blocked_words = [
 ]
 
 [replies]
+mail_none = "No unread emails."
+mail_one = "One unread email: {items}."
+mail_some = "{count} unread emails. The newest: {items}."
+mail_from = "The email from {sender}, {subject}"
+mail_drafted = "The draft to {to} is open in Outlook. Check it and send it yourself."
+calendar_none = "Nothing on your calendar {when}."
+calendar_items = "{when} you have {count} things: {items}."
+calendar_one = "{when} you have one thing: {items}."
+word_added = "Added to {name}."
+cell_set = "{cell} is now {value}."
+cell_is = "{cell} says {value}."
+cell_empty = "{cell} is empty."
+pdf_saved = "Saved {name}, next to the original."
+office_refused = "I could not do that: {reason}."
+clipboard_empty = "The clipboard has no text."
+locking = "Locking the screen."
+dark_on = "Dark mode is on."
+dark_off = "Light mode is on."
+brightness_set = "Brightness {level} percent."
+system_refused = "I could not do that: {reason}."
+web_opened = "Opening {site}."
+web_searched = "Searching {engine} for {query}."
+web_refused = "I could not open that: {reason}."
+note_added = "Noted: {text}"
+notes_none = "You have no notes yet."
+notes_read = "Your last notes: {items}."
+list_added = "Added {item} to your {list}."
+list_already = "{item} is already on your {list}."
+list_empty = "Your {list} is empty."
+list_items = "Your {list} has {count} items: {items}."
+list_items_one = "Your {list} has one item: {items}."
+list_checked = "Ticked {item} off your {list}."
+list_not_found = "{item} is not on your {list}."
+list_name = "{name} list"
+doc_created = "I made {name}, in the EVI folder in Documents."
+doc_added = "Added to {name}."
+write_refused = "I could not do that: {reason}."
+files_found = "I found {count} files: {items}."
+files_found_one = "I found {item}."
+files_none = "I found no file called {query}."
+files_which = "I found {count} files called {query}: {items}. Which one? Say more of its name."
+file_opened = "Opening {name}."
+file_says = "{name} says: {text}"
+file_summary = "{name}, in short: {text}"
+file_too_long = "{name} is long. Here is how it starts: {text}"
+file_refused = "I cannot use that file: {reason}."
+file_in = "{name} in {folder}"
+file_need_name = "Which file? Say part of its name."
+file_empty = "{name} has no text I can read."
 routine_time_date = "It is {day}, {date}, {time}."
 routine_prayers_left = "Prayer times still to come in {place}: {times}."
 routine_prayers_done = "All of today's prayer times have begun."
@@ -220,7 +280,9 @@ question_words = ["what", "which", "who", "whom", "when", "where", "why", "how",
 go_online = ["go online", "online mode", "use claude"]
 go_offline = ["go offline", "stay offline", "offline mode"]
 # not "spending": one letter from the blocked word "sending"
-spend = ["how much did i spend", "how much have i spent", "how much does claude cost", "claude cost"]
+# "spent" after "did": how the owner typed it on 2026-12-22
+spend = ["how much did i spend", "how much did i spent", "how much have i spent", "how much i spent",
+         "how much does claude cost", "claude cost"]
 decimal = "."
 # Short answers to "Shall I try online?" (asked only when the local model found no passage).
 yes = ["yes", "yeah", "yep", "sure", "okay", "ok", "please", "go ahead", "do it", "try online"]
@@ -264,6 +326,16 @@ up = ["volume up", "louder", "turn it up", "turn the volume up", "turn up the vo
 down = ["volume down", "quieter", "softer", "turn it down", "turn the volume down", "turn down the volume"]
 mute = ["mute", "unmute", "mute the sound", "mute the volume"]
 
+[sounds]
+# How Piper says words it gets wrong, as exact sounds (IPA phonemes; 2026-12-22, owner asked for
+# the Arabic pronunciation). Only speech changes; the screen still shows "Fajr". Hear them with
+# python -m voice.name_check --language en
+fajr = "fˈadʒɾ"
+dhuhr = "ðˈuhɾ"
+asr = "ˈasɾ"
+maghrib = "mˈaɣɾib"
+isha = "iʃˈaː"
+
 [prayer]
 # Prayer times (2026-12-21). Calculated on the laptop; answered before the religious-content rule
 # because they are calculated, not the model's words. Phrases are matched inside the sentence.
@@ -301,6 +373,214 @@ hours = "hours"
 minute = "minute"
 minutes = "minutes"
 and = "and"
+
+[files]
+# Files (2026-12-22): "find my CV", "open the budget spreadsheet", "read notes.txt",
+# "summarise report.docx", "what's on my desktop?". Verbs come first in English.
+find = ["find", "search for", "look for", "where is", "wheres", "where s"]
+open = ["open"]
+read = ["read me", "read out", "read"]
+summarise = ["summarise", "summarize", "sum up", "what does", "give me a summary of"]
+list = ["whats on", "whats in", "what is on", "what is in", "what s on", "what s in"]
+fillers = ["my", "the", "a", "file", "files", "document", "called", "named", "me", "please",
+           "for", "of", "it", "that"]
+in_words = ["in", "on", "from", "inside"]
+say_after = ["say", "says", "said", "contain", "contains"]
+[files.types]
+pdf = ["pdf"]
+word = ["word", "docx", "doc", "letter"]
+excel = ["excel", "xlsx", "xls", "spreadsheet", "sheet", "csv"]
+powerpoint = ["powerpoint", "pptx", "ppt", "slides", "presentation"]
+text = ["txt", "text", "note", "notes", "md"]
+image = ["photo", "photos", "picture", "pictures", "image", "jpg", "png"]
+audio = ["song", "audio", "mp3", "recording"]
+video = ["video", "mp4", "film", "movie"]
+
+[about]
+# Questions about EVI itself (2026-12-22). Fixed answers below, filled in with the real settings:
+# {apps} {folders} {notes_folder} {pin} {voice_check} {mode} {cap} {local_model} {online_model}
+# {languages} {stop_key} {listen_key}. The model is never asked.
+abilities = ["what can you do", "what are you able to do", "what can i ask you", "what can i ask",
+             "how can you help me", "what are your abilities", "what are your skills",
+             "what do you do"]
+how = ["how do you work", "how do you function", "how are you made", "how were you made",
+       "explain how you work", "what are you exactly", "how does evi work"]
+safety = ["how do you keep me safe", "are you safe", "what are your safety rules", "is it safe",
+          "what can you not do", "what can t you do", "what cant you do", "what are your limits",
+          "what are your rules"]
+stop = ["what happens when i say stop", "how do i stop you", "how does the stop work",
+        "what does stop do"]
+privacy = ["what do you send online", "is my data private", "where is my data", "what do you keep",
+           "do you record me", "do you listen all the time", "are you always listening",
+           "what do you store", "privacy"]
+online = ["are you online", "do you use the internet", "which model are you", "what model are you",
+          "what brain do you use", "which brain do you use", "are you connected to the internet"]
+apps = ["which apps can you open", "what apps can you open", "which apps can you use",
+        "what apps can you use", "which apps can you control", "what apps can you control",
+        "which programs can you open"]
+folders = ["which folders can you see", "what folders can you see", "what files can you read",
+           "which files can you read", "where can you look", "which folders can you use"]
+notes = ["where are my notes", "where do you keep my notes", "where do you keep my lists",
+         "where are my lists", "where are my documents", "where do you save"]
+pin = ["is my pin set", "what is the pin for", "how do i change my pin", "how do i set a pin",
+       "how do i change the settings", "where are the settings", "how do i change settings",
+       "how do i change your settings"]
+voice = ["how does the voice check work", "do you know my voice", "do you recognise my voice",
+         "do you recognize my voice", "what is the voice check"]
+languages = ["what languages do you speak", "which languages do you speak", "which languages do you know",
+             "what languages do you know", "how do i change the language"]
+prayer = ["how do you calculate prayer times", "how do prayer times work", "how do you know the prayer times",
+          "where do the prayer times come from"]
+reminders = ["how do reminders work", "what reminders can you set", "how do timers work",
+             "how do routines work", "what are routines"]
+[about.words]
+names = { en = "English", fr = "French", tr = "Turkish" }
+folder_in = "the {name} folder in {parent}"
+and = "and"
+pin_set = "A PIN is set, so high-risk actions ask for it."
+pin_unset = "No PIN is set yet, so high-risk actions are blocked."
+voice_on = "The voice check is on."
+voice_off = "The voice check is off."
+mode_local = "I am on the local model, on this laptop, unless you say go online."
+mode_auto = "I use Claude online when the internet works, and the local model when it does not."
+mode_online = "I use Claude online."
+[about.say]
+abilities = "I can open and control {apps}; find, open, read and summarise your files; keep notes and lists and make new documents; set reminders, timers and routines; tell prayer times; play, pause and change the volume; and answer questions. Ask me what I cannot do to hear my limits."
+how = "I listen for my name, Evi, then turn your words into text on this laptop. Fixed commands run straight away; anything else goes to my language model, which can only propose actions. Every action passes my hub, which checks its risk, asks you when needed, and logs it. Then I answer with my own voice."
+safety = "I never delete, send, install, copy or move anything: a sentence with such a word runs nothing. I use only the apps and folders you allowed, never EVI's private data. Medium-risk actions wait for your yes, high-risk ones for your PIN, and everything is logged. Religious questions get verified sources only, otherwise I say I do not know. {pin}"
+stop = "Say Evi, stop, or press {stop_key}. Every action is refused and anything waiting is cancelled, even after a restart, until you say Evi, resume, in your own voice, and with your PIN typed in the bar when one is set."
+privacy = "Your voice is turned into text on this laptop; no sound ever leaves it. Notes, lists, reminders and the action log stay on this laptop. Only when you say go online does the text of your questions go to Claude, never audio or files. {voice_check}"
+online = "{mode} The local model is {local_model}; online it is {online_model}, with a limit of {cap} dollars a month."
+apps = "I can open and control {apps}. More can be added in the settings file."
+folders = "I can look in {folders}, but never in hidden files, program folders or EVI's private data, and I never open programs or scripts."
+notes = "Your notes, lists and new documents are in {notes_folder}. I only add to them; I never overwrite or delete."
+pin = "{pin} You can set or change the PIN, and my other settings, in Settings, in the bar's or the tray's right-click menu."
+voice = "{voice_check} When it is on, a yes to my questions and Evi, resume count only in your voice, compared on this laptop with your voiceprint."
+languages = "I speak {languages}. Say speak French, parle anglais, or Türkçe konuş to switch."
+prayer = "I calculate prayer times on this laptop from where you are and the method of your country, so they are not my guesses. Say check prayer times online to compare them with Aladhan."
+reminders = "Say remind me at 5 to call Ahmet, or set a timer for 10 minutes. Reminders can repeat daily, on weekdays or weekly, and you can say snooze. Routines are your own fixed steps, run by a phrase like good morning or at a set time."
+
+[web]
+# Websites and web searches (2026-12-22), in the default browser. {site} must be a site in
+# [tools.web.sites] (evi.toml) or a name below; {engine} one of google, youtube, wikipedia, maps.
+open = ["open {site}", "go to {site}", "take me to {site}", "show me {site}", "open the {site} website",
+        "open {site} website", "open {site} in the browser"]
+search = ["search the web for {query}", "search the internet for {query}", "search online for {query}",
+          "search google for {query}", "google {query}", "search {engine} for {query}",
+          "look up {query} on {engine}", "look up {query} online", "search for {query} on {engine}",
+          "find {query} on {engine}", "play {query} on youtube", "show me {query} on {engine}",
+          "where is {query} on the map", "show me {query} on the map"]
+[web.names]
+# other ways to say a site or a search engine
+youtube = ["youtube", "you tube"]
+gmail = ["gmail", "my gmail", "g mail"]
+maps = ["maps", "google maps", "the map", "map"]
+wikipedia = ["wikipedia"]
+translate = ["google translate", "translate"]
+calendar = ["google calendar"]
+drive = ["google drive", "drive", "my drive"]
+news = ["the news", "news", "google news"]
+weather = ["the weather", "weather"]
+google = ["google", "the web", "the internet"]
+
+[system]
+clipboard_name = "The clipboard"
+# Clipboard, lock, dark mode, brightness (2026-12-22). "copy" is a blocked word, so ask about
+# the clipboard ("read my clipboard"), not about what you copied.
+clipboard_read = ["read my clipboard", "read the clipboard", "read me the clipboard", "what is on my clipboard",
+                  "whats on my clipboard", "what s on my clipboard", "what is in my clipboard",
+                  "whats in my clipboard", "what s in my clipboard", "what is on the clipboard"]
+clipboard_summarise = ["summarise my clipboard", "summarize my clipboard", "summarise the clipboard",
+                       "summarize the clipboard", "sum up my clipboard", "sum up the clipboard"]
+lock = ["lock the screen", "lock my screen", "lock screen", "lock the computer", "lock my computer",
+        "lock the laptop", "lock my laptop", "lock the pc", "lock my pc"]
+dark_on = ["dark mode", "dark mode on", "turn on dark mode", "switch to dark mode", "enable dark mode",
+           "put on dark mode"]
+dark_off = ["light mode", "light mode on", "dark mode off", "turn off dark mode", "switch to light mode",
+            "turn on light mode", "disable dark mode"]
+brightness_set = ["set the brightness to {level}", "set brightness to {level}", "brightness {level}",
+                  "brightness to {level}", "screen brightness {level}", "set the screen brightness to {level}"]
+brightness_up = ["brightness up", "brighter", "make the screen brighter", "increase the brightness",
+                 "turn up the brightness", "more brightness"]
+brightness_down = ["brightness down", "dimmer", "dim the screen", "make the screen dimmer",
+                   "decrease the brightness", "turn down the brightness", "less brightness",
+                   "make the screen darker"]
+
+[office]
+# Word, Excel and the Outlook calendar (2026-12-22, pywin32). Word and Excel must be open.
+# Mail (owner unblocked "mail" and "email", 2026-12-22): reading, and drafts that Outlook shows
+# for you to send. "send" and "write" stay blocked words, so EVI never sends.
+calendar = ["what is on my calendar {day}", "whats on my calendar {day}", "what s on my calendar {day}",
+            "what is on my calendar", "whats on my calendar", "what s on my calendar",
+            "what do i have {day}", "do i have anything {day}", "what are my appointments {day}",
+            "my appointments {day}", "my calendar {day}", "read my calendar", "my calendar"]
+word_read = ["read this document", "read the open document", "read the word document", "read me this document"]
+word_summarise = ["summarise this document", "summarize this document", "summarise the open document",
+                  "summarize the open document", "summarise the word document", "summarize the word document"]
+word_add = ["add to this document {text}", "add to the open document {text}", "add to the word document {text}",
+            "add a paragraph {text}", "new paragraph {text}"]
+excel_set = ["put {value} in cell {cell}", "put {value} in {cell}", "set cell {cell} to {value}",
+             "enter {value} in cell {cell}", "enter {value} in {cell}", "cell {cell} is {value}"]
+excel_get = ["what is in cell {cell}", "whats in cell {cell}", "what s in cell {cell}", "read cell {cell}",
+             "what is cell {cell}", "what s cell {cell}"]
+pdf = ["save this as pdf", "save this as a pdf", "save it as pdf", "save it as a pdf", "export this to pdf",
+       "export it to pdf", "make a pdf of this", "turn this into a pdf", "save the document as pdf"]
+mail_unread = ["check my email", "check my emails", "check my mail", "do i have new emails", "do i have any emails",
+               "any new emails", "any new mail", "do i have new mail", "what are my new emails", "my unread emails"]
+mail_read_latest = ["read my latest email", "read my last email", "read the latest email", "read my newest email",
+                    "read the last email"]
+mail_summarise_latest = ["summarise my latest email", "summarize my latest email", "summarise my last email",
+                         "summarize my last email", "summarise the latest email", "summarize the latest email"]
+mail_read_from = ["read the email from {sender}", "read the latest email from {sender}", "read my email from {sender}",
+                  "read the mail from {sender}"]
+mail_draft = ["draft an email to {to} about {subject} saying {body}", "draft an email to {to} saying {body}",
+              "draft a mail to {to} saying {body}", "draft an email for {to} saying {body}",
+              "prepare an email to {to} saying {body}"]
+[office.days]
+today = ["today", "for today"]
+tomorrow = ["tomorrow", "for tomorrow"]
+week = ["this week", "for this week", "for the week", "the week"]
+[office.when]
+today = "Today"
+tomorrow = "Tomorrow"
+week = "This week"
+
+[writing]
+# Notes, lists and new documents (2026-12-22). {slots} take any words. Written into ONE folder,
+# [tools.writing] folder in evi.toml. "write", "remove", "delete" stay blocked words, so the verbs
+# here are add, note, tick, create.
+note = ["note that {text}", "make a note that {text}", "make a note {text}", "take a note that {text}",
+        "take a note {text}", "add a note that {text}", "add a note {text}", "note down {text}",
+        "note {text}"]
+read_notes = ["read my notes", "read me my notes", "what are my notes", "what did i note",
+              "my notes", "what are my last notes"]
+list_add = ["add {item} to my {list} list", "add {item} to the {list} list", "add {item} to {list} list",
+            "put {item} on my {list} list", "put {item} on the {list} list"]
+list_read = ["what is on my {list} list", "whats on my {list} list", "what s on my {list} list",
+             "what is on the {list} list", "whats on the {list} list", "what s on the {list} list",
+             "read my {list} list", "read me my {list} list", "read the {list} list", "my {list} list"]
+list_check = ["tick {item} off my {list} list", "tick {item} off the {list} list",
+              "tick off {item} on my {list} list", "tick off {item} from my {list} list",
+              "cross {item} off my {list} list", "cross {item} off the {list} list",
+              "cross off {item} from my {list} list", "check {item} off my {list} list",
+              "check off {item} on my {list} list"]
+create = ["create a {kind} called {name}", "create a new {kind} called {name}", "create a {kind} named {name}",
+          "create a new {kind} named {name}", "make a {kind} called {name}", "make a new {kind} called {name}",
+          "make a {kind} named {name}", "start a {kind} called {name}", "start a new {kind} called {name}",
+          "new {kind} called {name}", "new {kind} named {name}"]
+# "add to my letter the heating is broken": the document's name is found in EVI's folder.
+add_to = ["add to my {spoken}", "add to the {spoken}", "add to {spoken}", "add this to {name} {text}"]
+# taken off the front of a list item ("du lait" -> "lait")
+articles = ["some", "the", "a", "an", "more"]
+[writing.kinds]
+word = ["word", "document", "doc", "docx", "letter"]
+excel = ["excel", "spreadsheet", "sheet", "workbook", "xlsx"]
+powerpoint = ["powerpoint", "presentation", "slides", "slide", "deck", "pptx"]
+text = ["text", "txt", "note", "notes", "plain"]
+[writing.lists]
+# a spoken list name -> the list's file ("Shopping list.md"), shared by every language
+shopping = ["shopping", "grocery", "groceries"]
+todo = ["to do", "todo", "to-do", "tasks"]
 
 [reminders]
 # Reminders and timers (2026-12-21). Read by fixed rules, never by the model. A trailing * lets

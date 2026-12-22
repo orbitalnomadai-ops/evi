@@ -9,12 +9,13 @@ from core.language import (REPLY_KEYS, available_languages, default_language, lo
 from voice.turn import handle_text
 
 # The blocked-word pattern brain.py used before language packs. The English pack's list must
-# block exactly these words: no more, no fewer (the pattern matches 88 different words).
+# block exactly these words: no more, no fewer. The owner unblocked "mail" and "email"
+# (2026-12-22) for drafts and reading, so the pattern no longer has them (80 words).
 OLD_BLOCKED = re.compile(
     r"delet(?:e|es|ed|ing)|remov(?:e|es|ed|ing)|eras(?:e|es|ed|ing)|wip(?:e|es|ed|ing)|"
     r"format(?:s|ted|ting)?|renam(?:e|es|ed|ing)|(?:un)?install(?:s|ed|ing)?|"
     r"kill(?:s|ed|ing)?|shut(?:s|ting)?|shutdown|reboot(?:s|ed|ing)?|restart(?:s|ed|ing)?|"
-    r"overwrit(?:e|es|ing)|overwrote|overwritten|send(?:s|ing)?|sent|e?mail(?:s|ed|ing)?|"
+    r"overwrit(?:e|es|ing)|overwrote|overwritten|send(?:s|ing)?|sent|"
     r"(?:down|up)load(?:s|ed|ing)?|mov(?:e|es|ed|ing)|cop(?:y|ies|ied|ying)|"
     r"writ(?:e|es|ing)|wrote|written|passwords?")
 
@@ -23,7 +24,7 @@ EN = default_language()
 
 def test_english_blocked_words_are_exactly_the_old_ones():
     assert all(OLD_BLOCKED.fullmatch(w) for w in EN.blocked_words)
-    assert len(EN.blocked_words) == 88
+    assert len(EN.blocked_words) == 80
 
 
 def test_every_pack_loads_and_has_every_reply():

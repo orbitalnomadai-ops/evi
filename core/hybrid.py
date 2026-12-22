@@ -32,11 +32,13 @@ class HybridClient:
         return getattr(client, "model", "?") if client else "?"
 
     def set_mode(self, mode: str) -> None:
-        """Spoken "go offline" / "go online". EVI already says so, so no switch is announced."""
+        """Spoken "go offline" / "go online". EVI already says so, so that switch is not
+        announced again; but if Claude then fails, the fall back to the local model is
+        (2026-12-22: it was silent, so EVI seemed to be online when it was not)."""
         self.mode = mode
         self._failed_at = None
         self._change = None
-        self.state = "offline" if mode == "local" else None   # next answer sets it quietly
+        self.state = "offline" if mode == "local" else "online"   # what EVI just promised
 
     def end_conversation(self) -> None:
         """Back to evi.toml's mode, quietly (owner's rule 2026-12-21: online only when asked,

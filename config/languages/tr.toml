@@ -25,8 +25,27 @@ apps.notepad = ["not defteri", "notepad"]
 apps.calculator = ["hesap makinesi"]
 apps.explorer = ["dosya gezgini", "gezgin"]
 apps.camera = ["kamera"]
+apps.word = ["word"]
+apps.excel = ["excel"]
+apps.powerpoint = ["powerpoint", "power point"]
+apps.outlook = ["outlook"]
+apps.onenote = ["onenote", "one note"]
+apps.acrobat = ["acrobat", "adobe acrobat", "pdf okuyucu"]
+apps.chrome = ["chrome", "google chrome"]
+apps.edge = ["edge", "microsoft edge"]
+apps.firefox = ["firefox"]
+apps.vlc = ["vlc"]
+apps.vscode = ["vs code", "visual studio code"]
+apps.telegram = ["telegram"]
+apps.zoom = ["zoom"]
+apps.whatsapp = ["whatsapp"]
 folders.project = ["proje"]
 folders.documents = ["belgeler"]
+folders.desktop = ["masaüstü"]
+folders.downloads = ["downloads"]  # "indirilenler" is blocked (indir*: downloading, installing)
+folders.pictures = ["resimler", "fotoğraflar"]
+folders.music = ["müzik"]
+folders.videos = ["videolar"]
 
 [conversation]
 goodbye_phrases = ["teşekkürler", "teşekkür ederim", "sağ ol", "sağol", "eyvallah", "hoşça kal",
@@ -37,16 +56,65 @@ thanks_words = ["teşekkür", "sağ ol", "sağol", "eyvallah"]
 [safety]
 # Normal words one letter away from a blocked word (owner approved 2026-12-21, measured with
 # python -m core.safety_eval). Without this list a command containing them would run nothing.
-near_ok = ["olduğunu", "kaldı"]
+near_ok = ["olduğunu", "kaldı", "parlak", "parlaklık", "parlaklığı", "parlat", "yarın"]   # parlak*: brightness; yarın: tomorrow (2026-12-22)
 # Whole words that block every tool in the sentence (short words that would match too much as a prefix).
 blocked_words = ["kur", "kurun", "kurar", "kurdu", "kurmak", "kurulum", "yaz", "yazın", "yazdı",
-                 "yazmak", "yeniden", "posta"]
+                 "yazmak", "yeniden"]   # "posta", "mail" unblocked by the owner (2026-12-22)
 # Any word STARTING with one of these blocks every tool (covers every suffix: sil, silin, sildi, ...).
 blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gönder", "kopyala",
-                    "taşı", "adlandır", "kapat", "indir", "yazdır", "şifre", "parola", "mail",
+                    "taşı", "adlandır", "kapat", "indir", "yazdır", "şifre", "parola",
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+mail_none = "Okunmamış mail yok."
+mail_one = "Bir okunmamış mail var: {items}."
+mail_some = "{count} okunmamış mail var. En yeniler: {items}."
+mail_from = "{sender} kişisinden gelen mail, {subject}"
+mail_drafted = "{to} için taslak Outlook'ta açık. Kontrol edip kendiniz gönderin."
+calendar_none = "{when} takviminizde bir şey yok."
+calendar_items = "{when} {count} şey var: {items}."
+calendar_one = "{when} bir şey var: {items}."
+word_added = "{name} belgesine eklendi."
+cell_set = "{cell} artık {value}."
+cell_is = "{cell}: {value}."
+cell_empty = "{cell} boş."
+pdf_saved = "{name} kaydedildi, aslının yanına."
+office_refused = "Bunu yapamadım: {reason}."
+clipboard_empty = "Panoda metin yok."
+locking = "Ekran kilitleniyor."
+dark_on = "Karanlık mod açık."
+dark_off = "Aydınlık mod açık."
+brightness_set = "Parlaklık yüzde {level}."
+system_refused = "Bunu yapamadım: {reason}."
+web_opened = "{site} açılıyor."
+web_searched = "{engine} üzerinde {query} aranıyor."
+web_refused = "Açamadım: {reason}."
+note_added = "Not aldım: {text}"
+notes_none = "Henüz notunuz yok."
+notes_read = "Son notlarınız: {items}."
+list_added = "{item}, {list} listesine eklendi."
+list_already = "{item} zaten {list} listesinde var."
+list_empty = "{list} listesi boş."
+list_items = "{list} listesinde {count} şey var: {items}."
+list_items_one = "{list} listesinde bir şey var: {items}."
+list_checked = "{item}, {list} listesinde işaretlendi."
+list_not_found = "{item}, {list} listesinde yok."
+list_name = "{name}"
+doc_created = "{name} oluşturuldu, Belgeler içindeki EVI klasöründe."
+doc_added = "{name} belgesine eklendi."
+write_refused = "Bunu yapamadım: {reason}."
+files_found = "{count} dosya buldum: {items}."
+files_found_one = "{item} buldum."
+files_none = "{query} adında bir dosya bulamadım."
+files_which = "{query} adında {count} dosya buldum: {items}. Hangisi? Adından biraz daha söyleyin."
+file_opened = "{name} açılıyor."
+file_says = "{name} şöyle diyor: {text}"
+file_summary = "{name}, kısaca: {text}"
+file_too_long = "{name} uzun. Başı şöyle: {text}"
+file_refused = "Bu dosyayı kullanamam: {reason}."
+file_in = "{folder} içinde {name}"
+file_need_name = "Hangi dosya? Adından bir parça söyleyin."
+file_empty = "{name} içinde okuyabileceğim bir metin yok."
 routine_time_date = "Bugün {day}, {date}, saat {time}."
 routine_prayers_left = "{place} için kalan namaz vakitleri: {times}."
 routine_prayers_done = "Bugünün bütün namaz vakitleri girdi."
@@ -267,6 +335,147 @@ hours = "saat"
 minute = "dakika"
 minutes = "dakika"
 and = ""
+
+[files]
+# Dosyalar (fiil sonda): "CV'mi bul", "raporu aç", "notları oku", "raporu özetle".
+find = ["bul", "ara", "nerede"]
+open = ["ac"]
+read = ["oku", "bana oku"]
+summarise = ["ozetle", "ozetini cikar"]
+list = ["neler var", "ne var"]
+fillers = ["benim", "dosyasini", "dosyayi", "dosya", "dosyasi", "belgesini", "belgeyi", "belge",
+           "lutfen", "adli", "isimli"]
+in_words = ["icinde", "icindeki", "deki", "daki"]
+say_after = ["ne diyor", "ne yaziyor"]
+[files.types]
+pdf = ["pdf"]
+word = ["word", "docx", "doc", "mektup"]
+excel = ["excel", "xlsx", "xls", "tablo", "csv"]
+powerpoint = ["powerpoint", "pptx", "ppt", "sunum", "slayt"]
+text = ["txt", "metin", "not", "notlar", "md"]
+image = ["fotograf", "resim", "gorsel", "jpg", "png"]
+audio = ["sarki", "ses", "mp3", "kayit"]
+video = ["video", "mp4", "film"]
+
+[about]
+# EVI hakkında sorular (2026-12-22). Sabit cevaplar, gerçek ayarlarla. Model hiç sorulmaz.
+abilities = ["neler yapabilirsin", "ne yapabilirsin", "bana nasil yardim edebilirsin", "yeteneklerin neler"]
+how = ["nasil calisiyorsun", "nasil isliyorsun", "nasil yapildin", "evi nasil calisir"]
+safety = ["beni nasil koruyorsun", "guvenli misin", "kurallarin neler", "sinirlarin neler",
+          "neleri yapamazsin", "ne yapamazsin"]
+stop = ["dur dersem ne olur", "seni nasil durdururum"]
+privacy = ["internete ne gonderiyorsun", "verilerim gizli mi", "verilerim nerede", "beni kaydediyor musun",
+           "surekli dinliyor musun", "gizlilik"]
+online = ["cevrimici misin", "interneti kullaniyor musun", "hangi modelsin", "hangi beyni kullaniyorsun"]
+apps = ["hangi uygulamalari acabilirsin", "hangi programlari acabilirsin", "hangi uygulamalari kullanabilirsin"]
+folders = ["hangi klasorleri gorebilirsin", "hangi dosyalari okuyabilirsin", "nerelere bakabilirsin"]
+notes = ["notlarim nerede", "notlarimi nerede tutuyorsun", "listelerim nerede", "belgelerim nerede"]
+pin = ["pin kodum var mi", "pin ne ise yarar", "pin kodumu nasil degistiririm", "ayarlar nerede",
+       "ayarlari nasil degistiririm"]
+voice = ["ses kontrolu nasil calisir", "sesimi taniyor musun", "sesimi biliyor musun"]
+languages = ["hangi dilleri konusuyorsun", "hangi dilleri biliyorsun", "dili nasil degistiririm"]
+prayer = ["namaz vakitlerini nasil hesapliyorsun", "namaz vakitleri nereden geliyor"]
+reminders = ["hatirlaticilar nasil calisir", "rutinler nasil calisir", "zamanlayici nasil calisir"]
+[about.words]
+names = { en = "İngilizce", fr = "Fransızca", tr = "Türkçe" }
+folder_in = "{parent} içindeki {name} klasörü"
+and = "ve"
+pin_set = "Bir PIN kodu var; yüksek riskli işlemler onu sorar."
+pin_unset = "Henüz PIN kodu yok; yüksek riskli işlemler engelli."
+voice_on = "Ses kontrolü açık."
+voice_off = "Ses kontrolü kapalı."
+mode_local = "Bu bilgisayardaki yerel modeli kullanıyorum; çevrimiçi ol demediğiniz sürece."
+mode_auto = "İnternet varken çevrimiçi Claude'u, yokken yerel modeli kullanıyorum."
+mode_online = "Çevrimiçi Claude'u kullanıyorum."
+[about.say]
+abilities = "{apps} uygulamalarını açıp yönetebilirim; dosyalarınızı bulur, açar, okur ve özetlerim; not ve liste tutar, yeni belge oluştururum; hatırlatıcı, zamanlayıcı ve rutin kurarım; namaz vakitlerini söylerim; müziği ve sesi ayarlarım; sorularınızı cevaplarım."
+how = "Adımı, Evi'yi duyunca sözlerinizi bu bilgisayarda metne çeviririm. Sabit komutlar hemen çalışır; gerisi dil modelime gider, o yalnızca işlem önerebilir. Her işlem hub'ımdan geçer: riski kontrol edilir, gerekirse size sorulur ve kaydedilir."
+safety = "Hiçbir şeyi silmem, göndermem, kurmam, kopyalamam ya da taşımam: böyle bir kelime geçen cümle hiçbir şey çalıştırmaz. Yalnızca izin verdiğiniz uygulama ve klasörleri kullanırım. Orta riskli işlemler evetinizi, yüksek riskliler PIN kodunuzu bekler; her şey kaydedilir. {pin}"
+stop = "Evi, dur deyin ya da {stop_key} tuşlarına basın. Kendi sesinizle Evi, devam et diyene kadar, PIN varsa çubuğa yazarak, her işlem reddedilir; yeniden başlatmak bunu kaldırmaz."
+privacy = "Sesiniz bu bilgisayarda metne çevrilir; hiçbir ses dışarı çıkmaz. Notlar, listeler, hatırlatıcılar ve kayıt burada kalır. Yalnızca çevrimiçi ol dediğinizde sorularınızın metni Claude'a gider; ses ya da dosya asla. {voice_check}"
+online = "{mode} Yerel model {local_model}; çevrimiçi model {online_model}, aylık sınır {cap} dolar."
+apps = "{apps} uygulamalarını açıp yönetebilirim."
+folders = "{folders} içinde arayabilirim; gizli dosyalara, program klasörlerine ve EVI'nin özel verilerine asla bakmam."
+notes = "Notlarınız, listeleriniz ve yeni belgeleriniz {notes_folder} içinde. Yalnızca eklerim; asla üzerine yazmam ya da silmem."
+pin = "{pin} PIN kodunu ve diğer ayarlarımı, çubuğa ya da simgeye sağ tıklayıp Settings bölümünden değiştirebilirsiniz."
+voice = "{voice_check} Açıkken sorularıma evet ve Evi, devam et yalnızca sizin sesinizle geçerlidir."
+languages = "{languages} konuşuyorum. Değiştirmek için speak English, parle français ya da Türkçe konuş deyin."
+prayer = "Namaz vakitlerini bu bilgisayarda, bulunduğunuz yere ve ülkenizin yöntemine göre hesaplarım; tahmin değildir."
+reminders = "Saat beşte Ahmet'i aramamı hatırlat, ya da on dakikalık zamanlayıcı kur deyin. Hatırlatıcılar her gün, hafta içi ya da haftalık tekrarlanabilir. Rutinler, günaydın gibi bir sözle ya da belli bir saatte çalışan kendi adımlarınızdır."
+
+[web]
+open = ["{site} ac", "{site} sitesini ac", "{site}a git", "{site}e git", "{site} git"]
+search = ["{query} internette ara", "{query} googleda ara", "{engine} {query} ara", "{query} {engine}da ara",
+          "{query} {engine}de ara", "{query} {engine}ta ara", "{query} haritada goster", "{query} youtubeda ac"]
+[web.names]
+youtube = ["youtube", "youtubeu", "youtubea"]
+gmail = ["gmail", "gmaili", "gmaile"]
+maps = ["harita", "haritalar", "google haritalar", "maps"]
+wikipedia = ["vikipedi", "wikipedia"]
+translate = ["google ceviri", "ceviri", "google translate"]
+calendar = ["google takvim", "takvim"]
+drive = ["google drive", "drive"]
+news = ["haberler", "google haberler"]
+weather = ["hava durumu", "hava durumunu"]
+google = ["google", "googlei", "internet"]
+
+[system]
+clipboard_name = "Pano"
+clipboard_read = ["panoyu oku", "panomu oku", "panoda ne var", "panomda ne var"]
+clipboard_summarise = ["panoyu ozetle", "panomu ozetle"]
+lock = ["ekrani kilitle", "bilgisayari kilitle", "ekran kilidi"]
+dark_on = ["karanlik mod", "karanlik modu ac", "karanlik moda gec", "koyu mod", "koyu modu ac"]
+dark_off = ["aydinlik mod", "aydinlik modu ac", "aydinlik moda gec", "acik mod"]   # not "kapa": close to kapat (blocked)
+brightness_set = ["parlakligi {level} yap", "parlaklik {level}", "parlakligi yuzde {level} yap"]
+brightness_up = ["parlakligi artir", "ekrani parlat", "daha parlak"]
+brightness_down = ["parlakligi azalt", "parlakligi dusur", "ekrani karart", "daha karanlik"]
+
+[office]
+calendar = ["{day} takvimimde ne var", "{day} ne var", "{day} randevularim neler", "takvimimde ne var",
+            "takvimimi oku", "randevularim neler"]
+word_read = ["bu belgeyi oku", "acik belgeyi oku", "word belgesini oku"]
+word_summarise = ["bu belgeyi ozetle", "acik belgeyi ozetle", "word belgesini ozetle"]
+word_add = ["bu belgeye ekle {text}", "acik belgeye ekle {text}", "yeni paragraf {text}"]
+excel_set = ["{cell} hucresine {value} gir", "{cell} hucresine {value} koy", "{cell} hucresi {value}"]
+excel_get = ["{cell} hucresinde ne var", "{cell} hucresini oku"]
+pdf = ["bunu pdf olarak kaydet", "pdf olarak kaydet", "pdf yap", "pdfe donustur"]
+mail_unread = ["postalarimi kontrol et", "maillerimi kontrol et", "yeni mail var mi", "yeni posta var mi",
+               "okunmamis maillerim", "okunmamis postalarim"]
+mail_read_latest = ["son mailimi oku", "son postami oku", "son maili oku", "son postayi oku"]
+mail_summarise_latest = ["son mailimi ozetle", "son postami ozetle", "son maili ozetle"]
+mail_read_from = ["{sender} maili oku", "{sender} gelen maili oku", "{sender} gelen postayi oku"]
+mail_draft = ["{to} icin mail taslagi hazirla {body}", "{to} icin bir mail hazirla {body}",
+              "{to} icin posta taslagi hazirla {body}"]
+[office.days]
+today = ["bugun"]
+tomorrow = ["yarin"]
+week = ["bu hafta"]
+[office.when]
+today = "Bugün"
+tomorrow = "Yarın"
+week = "Bu hafta"
+
+[writing]
+# Notlar, listeler ve yeni belgeler (fiil sonda). "yaz", "sil" engelli: ekle, not al, işaretle, oluştur.
+note = ["not al {text}", "{text} diye not al", "not et {text}", "{text} diye not et", "not {text}"]
+read_notes = ["notlarimi oku", "notlarimi bana oku", "notlarim neler", "notlarim"]
+list_add = ["{item} {list} listesine ekle", "{item} {list} listeme ekle"]
+list_read = ["{list} listesinde ne var", "{list} listemde ne var", "{list} listesini oku",
+             "{list} listemi oku", "{list} listem"]
+list_check = ["{item} {list} listesinde isaretle", "{item} {list} listesinden isaretle",
+              "{item} {list} listemde isaretle"]
+create = ["{name} adinda bir {kind} olustur", "{name} adli bir {kind} olustur",
+          "{name} adinda yeni bir {kind} olustur", "{name} adli yeni bir {kind} olustur",
+          "{name} adinda {kind} olustur", "{name} isimli bir {kind} olustur"]
+add_to = ["{name} belgesine ekle {text}", "{name} dosyasina ekle {text}", "{name} belgeme ekle {text}"]
+[writing.kinds]
+word = ["word", "belge", "belgesi", "doküman", "docx", "mektup"]
+excel = ["excel", "tablo", "elektronik tablo", "xlsx"]
+powerpoint = ["powerpoint", "sunum", "slayt", "pptx"]
+text = ["metin", "txt", "not"]
+[writing.lists]
+shopping = ["alisveris", "market"]
+todo = ["yapilacaklar", "yapilacak", "isler"]
 
 [reminders]
 # Hatırlatıcılar ve zamanlayıcılar (2026-12-21). Sabit kurallarla okunur, model görmez.

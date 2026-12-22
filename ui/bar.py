@@ -102,6 +102,14 @@ def save_settings(settings: dict) -> None:
     SETTINGS_FILE.write_text(json.dumps(settings, indent=1), encoding="utf-8")
 
 
+
+def open_settings() -> None:
+    """The settings window (ui/settings.py), on top, while EVI keeps running."""
+    from ui.settings import SettingsWindow
+    window = SettingsWindow()
+    window.setWindowFlag(Qt.WindowStaysOnTopHint, True)
+    window.exec()
+
 class Bar(QWidget):
     def __init__(self, status: Status, hotkey: str = "Ctrl+Alt+E", settings: dict | None = None,
                  save=save_settings):
@@ -375,6 +383,7 @@ class Bar(QWidget):
         on_top.setChecked(self.on_top)
         on_top.toggled.connect(self.set_on_top)
         menu.addAction(on_top)
+        menu.addAction("Settings...", open_settings)
         menu.addAction("Hide the bar", self.close_bar)
         menu.addAction("Quit EVI", QApplication.quit)
         return menu

@@ -244,6 +244,9 @@ def answer_turn(text: str, typed: bool, session: Session, folders: dict[str, str
                       hub_stopped=True if status == "pin_wait" else None)
 
 
+DOCUMENT_APPS = ("word", "excel", "powerpoint", "acrobat")   # also file types: see below
+
+
 def handle_text(text: str, apps: list[str], folders: dict[str, str], max_commands: int,
                 send, brain=None, lang: LanguagePack | None = None,
                 languages: dict[str, LanguagePack] | None = None,
@@ -299,6 +302,16 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
         said = connection_reply(command, brain, lang)
         return TurnResult(said, [said], "connection")
 
+    # Questions about EVI itself ("what can you do?", "where are my notes?"): fixed answers from the
+    # pack with the real settings, never the model's words, and no tool (core/about.py).
+    if not blocked_word(text, lang):
+        from core.about import answer as about_answer
+        from core.config import load_config
+        found = about_answer(text, lang, load_config(), languages)
+        if found is not None:
+            topic_name, said = found
+            return TurnResult(said, [f"(about EVI: {topic_name})", said], "about")
+
     # Routines: the owner's own fixed steps, never the model's. "Yes" / "no" to "Shall I run your
     # morning routine?" (asked at its set time; the yes is voice-checked), or the routine's
     # phrase said on its own ("Evi, good morning"). Never with a blocked word.
@@ -344,12 +357,64 @@ def handle_text(text: str, apps: list[str], folders: dict[str, str], max_command
         blocked = f"'{exact}'" if exact else near_blocked_word(text, lang)
     requests = (parse_many(text, apps, folders, max_commands, lang)
                 if lang.tools_allowed and not blocked else [])
+    # "Open the letter word document": the router hears the Word app, but a file type plus other
+    # name words means a file. The file search goes first; Word opens only if no file is found.
+    if len(requests) == 1 and requests[0]["action"] == "open_app" \
+            and requests[0]["params"]["name"] in DOCUMENT_APPS:
+        from voice.file_turn import file_turn, parse as parse_file
+        wanted = parse_file(text, lang, folders)
+        if wanted and wanted["verb"] == "open" and wanted["type"] and wanted["query"]:
+            answer = file_turn(text, folders, send, brain, lang)
+            if answer is not None:
+                said, printed = answer
+                lines = [l if l.startswith("(") else f"(hub: {l})" for l in printed if l] + [said]
+                return TurnResult(said, lines, "files")
     if requests:                                     # fast path: no model involved
         spoken, printed = run_requests(requests, folders, send, lang, session)
         answer = " ".join(s for s in spoken if s)
         if brain is not None:
             brain.remember(text, answer)             # so follow-up questions make sense
         return TurnResult(answer, printed, "router")
+
+    # Files: "find my CV", "open the budget spreadsheet", "read notes.txt", "summarise the report",
+    # "what's on my desktop?". Each step through the hub; what a file says is only summarised,
+    # with no tools offered (voice/file_turn.py). Never with a blocked word.
+    if lang.tools_allowed and not blocked:
+        # Notes, lists and new documents first: "read my notes" is EVI's notes, not a file search
+        from voice.write_turn import write_turn
+        answer = write_turn(text, send, lang)
+        if answer is not None:
+            said, printed = answer
+            return TurnResult(said, printed + [said], "writing")
+        # Word, Excel, calendar and mail (voice/office_turn.py)
+        from voice.office_turn import office_turn
+        answer = office_turn(text, send, brain, lang)
+        if answer is not None:
+            said, printed = answer
+            return TurnResult(said, printed + [said], "office")
+        # Clipboard, lock, dark mode, brightness (voice/system_turn.py)
+        from voice.system_turn import system_turn
+        answer = system_turn(text, send, brain, lang)
+        if answer is not None:
+            said, printed = answer
+            return TurnResult(said, printed + [said], "system")
+        # Websites and searches: "open gmail", "search YouTube for ..." (voice/web_turn.py)
+        from core.config import load_config
+        from voice.web_turn import web_turn
+        sites = set(load_config().get("tools", {}).get("web", {}).get("sites", {}))
+        answer = web_turn(text, send, lang, sites)
+        if answer is not None:
+            said, printed = answer
+            return TurnResult(said, printed + [said], "web")
+        from voice.file_turn import file_turn
+        answer = file_turn(text, folders, send, brain, lang)
+        if answer is not None:
+            said, printed = answer
+            if brain is not None:
+                brain.remember(text, said)
+            # hub lines in brackets; the spoken reply is the one "EVI:" line
+            lines = [l if l.startswith("(") else f"(hub: {l})" for l in printed if l] + [said]
+            return TurnResult(said, lines, "files")
 
     if is_goodbye(text, lang):
         thanked = any(w in fold(text) for w in lang.thanks_words)

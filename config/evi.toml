@@ -11,6 +11,21 @@ notepad    = "notepad.exe"
 calculator = "calc.exe"
 explorer   = "explorer.exe"
 camera     = ["explorer.exe", "shell:AppsFolder\\Microsoft.WindowsCamera_8wekyb3d8bbwe!App"]
+# Installed apps (2026-12-22, paths found on this laptop). %APPDATA% and ~ are filled in.
+word       = "C:/Program Files/Microsoft Office/Root/Office16/WINWORD.EXE"
+excel      = "C:/Program Files/Microsoft Office/Root/Office16/EXCEL.EXE"
+powerpoint = "C:/Program Files/Microsoft Office/Root/Office16/POWERPNT.EXE"
+outlook    = "C:/Program Files/Microsoft Office/Root/Office16/OUTLOOK.EXE"
+onenote    = "C:/Program Files/Microsoft Office/Root/Office16/ONENOTE.EXE"
+acrobat    = "C:/Program Files/Adobe/Acrobat DC/Acrobat/Acrobat.exe"
+chrome     = "C:/Program Files/Google/Chrome/Application/chrome.exe"
+edge       = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+firefox    = "C:/Program Files/Mozilla Firefox/firefox.exe"
+vlc        = "C:/Program Files/VideoLAN/VLC/vlc.exe"
+vscode     = "C:/Program Files/Microsoft VS Code/Code.exe"
+telegram   = "%APPDATA%/Telegram Desktop/Telegram.exe"
+zoom       = "%APPDATA%/Zoom/bin/Zoom.exe"
+whatsapp   = ["explorer.exe", "shell:AppsFolder\\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"]
 
 [tools.desktop]
 # App control (2026-12-21): EVI can switch to, minimise, maximise and close (after your "yes") the
@@ -77,9 +92,52 @@ virgul = "Decimal separator"
 calculator = { process = "ApplicationFrameHost.exe", title = "Calculator" }
 camera = { process = "ApplicationFrameHost.exe", title = "Camera" }
 explorer = { process = "explorer.exe", class = "CabinetWClass" }
+word = { process = "WINWORD.EXE" }
+excel = { process = "EXCEL.EXE" }
+powerpoint = { process = "POWERPNT.EXE" }
+outlook = { process = "OUTLOOK.EXE" }
+onenote = { process = "ONENOTE.EXE" }
+acrobat = { process = "Acrobat.exe" }
+chrome = { process = "chrome.exe" }
+edge = { process = "msedge.exe" }
+firefox = { process = "firefox.exe" }
+vlc = { process = "vlc.exe" }
+vscode = { process = "Code.exe" }
+telegram = { process = "Telegram.exe" }
+zoom = { process = "Zoom.exe" }
+whatsapp = { process = "ApplicationFrameHost.exe", title = "WhatsApp" }
 
 [tools.list_folder]
-allowed_roots = ["C:/Dev/evi", "~/Documents"]
+# Folders EVI may list, search, open files in and read (2026-12-22: Desktop, Downloads, Pictures,
+# Music, Videos added). Never: hidden files, EVI's data/ folder, secret-looking names.
+allowed_roots = ["C:/Dev/evi", "~/Documents", "~/Desktop", "~/Downloads", "~/Pictures",
+                 "~/Music", "~/Videos"]
+
+[tools.web.sites]
+# Websites EVI opens in your default browser (2026-12-22): "open gmail", "go to youtube".
+# Only these, and only https. Add a line to add a site.
+google = "https://www.google.com"
+youtube = "https://www.youtube.com"
+gmail = "https://mail.google.com"
+maps = "https://www.google.com/maps"
+wikipedia = "https://www.wikipedia.org"
+translate = "https://translate.google.com"
+calendar = "https://calendar.google.com"
+drive = "https://drive.google.com"
+news = "https://news.google.com"
+weather = "https://www.google.com/search?q=weather"
+
+[tools.web.search]
+# "search YouTube for ...", "look up ... on Wikipedia": {query} is your words, made safe for a link.
+google = "https://www.google.com/search?q={query}"
+youtube = "https://www.youtube.com/results?search_query={query}"
+wikipedia = "https://en.wikipedia.org/w/index.php?search={query}"
+maps = "https://www.google.com/maps/search/{query}"
+
+[tools.writing]
+# Notes, lists and new documents (2026-12-22): EVI writes ONLY inside this folder. It adds and
+# ticks, never overwrites or deletes. It is inside Documents, so "find" and "read" see it too.
+folder = "~/Documents/EVI"
 
 [voice]
 stt_model = "small"            # tiny, base, small, medium: bigger = slower but more accurate
@@ -110,6 +168,11 @@ tts_length_scale = 1.15         # 1.0 normal pace, 1.15 = 15% slower
 # what you say = folder. Each must also be inside tools.list_folder allowed_roots.
 project = "C:/Dev/evi"
 documents = "~/Documents"
+desktop = "~/Desktop"
+downloads = "~/Downloads"
+pictures = "~/Pictures"
+music = "~/Music"
+videos = "~/Videos"
 
 [prayer]
 # Prayer-time reminders (owner approved 2026-12-21). Times are calculated on the laptop; Asr is
