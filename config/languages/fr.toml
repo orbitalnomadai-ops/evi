@@ -66,6 +66,7 @@ blocked_prefixes = ["supprim", "suprim", "effac", "efac", "format", "install", "
                     "détrui", "remplac"]
 
 [replies]
+screen_empty = "Je n'ai trouvé aucun texte à lire."
 search_none = "Je n'ai trouvé aucun document qui mentionne {query}."
 search_found_one = "Un document mentionne {query} : {item}."
 search_found = "J'ai trouvé {count} documents qui mentionnent {query}. Les premiers : {items}. Dites « ouvre-le » ou « résume-le » pour le premier."
@@ -436,6 +437,13 @@ weather = ["la meteo", "meteo"]
 google = ["google", "internet", "le web"]
 
 [system]
+ocr_language = "fr-FR"
+screen_name = "L'écran"
+window_name = "Le contenu de cette fenêtre"
+screen_read = ["lis l ecran", "lis mon ecran", "qu y a t il sur l ecran", "qu y a t il sur mon ecran", "qu est ce qu il y a sur l ecran", "que dit l ecran"]
+window_read = ["lis cette fenetre", "lis la fenetre", "lis cette page", "lis la page", "que dit cette fenetre", "que dit cette page"]
+screen_summarise = ["resume l ecran", "resume mon ecran"]
+window_summarise = ["resume cette fenetre", "resume la fenetre", "resume cette page", "resume la page"]
 clipboard_name = "Le presse-papiers"
 clipboard_read = ["lis le presse papiers", "lis mon presse papiers", "qu y a t il dans le presse papiers",
                   "que contient le presse papiers"]

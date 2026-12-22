@@ -76,6 +76,7 @@ blocked_words = [
 ]
 
 [replies]
+screen_empty = "I could not read any text there."
 search_none = "I found no document that mentions {query}."
 search_found_one = "One document mentions {query}: {item}."
 search_found = "I found {count} documents that mention {query}. The first: {items}. Say \"open it\" or \"summarise it\" for the first one."
@@ -491,6 +492,14 @@ weather = ["the weather", "weather"]
 google = ["google", "the web", "the internet"]
 
 [system]
+# Reading the screen (2026-12-22): Windows' own OCR, the picture deleted at once.
+ocr_language = "en-US"
+screen_name = "The screen"
+window_name = "This window"
+screen_read = ["read the screen", "read my screen", "read me the screen", "what is on my screen", "whats on my screen", "what s on my screen", "what is on the screen", "whats on the screen", "what s on the screen", "what does the screen say", "what does my screen say"]
+window_read = ["read this window", "read the window", "read me this window", "what does this window say", "what does the window say", "what is in this window", "whats in this window", "what s in this window", "read this page", "read the page", "what does this page say"]
+screen_summarise = ["summarise the screen", "summarize the screen", "summarise my screen", "summarize my screen", "sum up the screen", "sum up my screen"]
+window_summarise = ["summarise this window", "summarize this window", "summarise the window", "summarize the window", "summarise this page", "summarize this page", "sum up this page", "sum up this window"]
 clipboard_name = "The clipboard"
 # Clipboard, lock, dark mode, brightness (2026-12-22). "copy" is a blocked word, so ask about
 # the clipboard ("read my clipboard"), not about what you copied.

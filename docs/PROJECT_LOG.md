@@ -6,6 +6,12 @@ Entries before 2026-12-14 were rebuilt from the git history.
 
 ## 2026-12-22: repeating reminders, snooze, and routines
 
+- **Reading the screen ("build screen reading"):** Windows' own text reader (Windows.Media.Ocr
+  through PowerShell, nothing installed; English, French, Turkish and Arabic already on the
+  laptop). Measured: capture 0.1 s, reading 0.7 s; known sentences 20/20 (en), 21/21 (fr),
+  13/14 (tr, "15" read as "1 5"). Real check through a turn: 0.9 s in each language, no
+  temporary picture left. 1,017 tests.
+
 - **Search inside documents ("build search first"):** measured first: the allowed folders
   hold 1,316 readable documents; reading them all took 170 s (one PDF 24.7 s), so reading on
   each question was out. Windows' own search index already covers the user folders' contents

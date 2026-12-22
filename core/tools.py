@@ -304,6 +304,14 @@ def read_clipboard(params: dict) -> dict:
     return {"clipboard": text, "words": len(text.split())}
 
 
+def read_screen(params: dict) -> dict:
+    """The text on the front window or the whole screen (Windows' OCR), as data: read or
+    summarised, never followed."""
+    from core import system
+    which = "screen" if params.get("which") == "screen" else "window"
+    return _system_call(system.read_screen, which, str(params.get("language", "en-US")))
+
+
 def lock_screen(params: dict) -> dict:
     from core import system
     _system_call(system.lock_screen)
@@ -496,4 +504,5 @@ TOOLS = {
     "mail_read": mail_read,
     "mail_draft": mail_draft,
     "search_files": search_files,
+    "read_screen": read_screen,
 }

@@ -132,7 +132,7 @@ REPLY_KEYS = ("ready", "not_understood", "welcome", "goodbye", "cannot", "blocke
               "system_refused", "calendar_none", "calendar_items", "calendar_one",
               "word_added", "cell_set", "cell_is", "cell_empty", "pdf_saved", "office_refused",
               "mail_none", "mail_one", "mail_some", "mail_from", "mail_drafted",
-              "search_none", "search_found", "search_found_one")
+              "search_none", "search_found", "search_found_one", "screen_empty")
 
 NEAR_MIN_LETTERS = 5     # blocked words/prefixes this long also catch near-misses ("suprime");
                          # measured 2026-12-21 with core.safety_eval: 4 letters caught "will" as "kill"

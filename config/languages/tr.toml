@@ -66,6 +66,7 @@ blocked_prefixes = ["sil", "kaldır", "biçimlendir", "formatla", "yükle", "gö
                     "öldür", "durdur", "değiştir", "düzenle", "boşalt", "temizle"]
 
 [replies]
+screen_empty = "Orada okunacak bir metin bulamadım."
 search_none = "{query} geçen bir belge bulamadım."
 search_found_one = "Bir belgede {query} geçiyor: {item}."
 search_found = "{count} belgede {query} geçiyor. İlkler: {items}. İlki için «onu aç» ya da «onu özetle» deyin."
@@ -426,6 +427,13 @@ weather = ["hava durumu", "hava durumunu"]
 google = ["google", "googlei", "internet"]
 
 [system]
+ocr_language = "tr"
+screen_name = "Ekran"
+window_name = "Bu pencere"
+screen_read = ["ekrani oku", "ekranimi oku", "ekranda ne var", "ekranimda ne var", "ekranda ne yaziyor"]
+window_read = ["bu pencereyi oku", "pencereyi oku", "bu sayfayi oku", "sayfayi oku", "bu pencerede ne var", "bu sayfada ne var"]
+screen_summarise = ["ekrani ozetle", "ekranimi ozetle"]
+window_summarise = ["bu pencereyi ozetle", "pencereyi ozetle", "bu sayfayi ozetle", "sayfayi ozetle"]
 clipboard_name = "Pano"
 clipboard_read = ["panoyu oku", "panomu oku", "panoda ne var", "panomda ne var"]
 clipboard_summarise = ["panoyu ozetle", "panomu ozetle"]

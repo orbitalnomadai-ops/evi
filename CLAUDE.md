@@ -146,6 +146,12 @@ python -m voice.name_check --language en         # hear the prayer names' sounds
   (6 at most), every hit passed through `files.check`. Folders Windows does not index
   (C:\Dev\evi) are read directly: .md/.txt/.csv only, at most half of the 10 results.
   Measured: reading all 1,316 documents 170 s; the index 0.1 to 0.9 s.
+- Reading the screen (2026-12-22): `system.read_screen` + tool `read_screen` (LOW), phrases in
+  `[system]` ("read the screen", "what does this window say", "summarise this page";
+  `ocr_language` per pack). Windows' own OCR (`core/ocr.ps1`, Windows.Media.Ocr, en/fr/tr/ar
+  installed), picture in a temporary folder deleted at once; front window, or the whole screen
+  when EVI's own window is in front. The text is data: read or summarised with no tools.
+  Measured: 0.9 s; known sentences en 20/20, fr 21/21, tr 13/14 words.
 - Office and mail (2026-12-22, group 3, pywin32 312): `core/office.py`, `voice/office_turn.py`
   (`[office]` in each pack). Calendar (Outlook, read only), the open Word document (read,
   summarise, add a paragraph), a cell of the open Excel sheet (values, never formulas), "save
@@ -371,6 +377,9 @@ python -m voice.name_check --language en         # hear the prayer names' sounds
   are blocked words). Name search looks at names only, newest first, about 1 to 3 s;
   content search uses Windows' index, so a file Windows has not indexed yet (just saved, or a
   folder taken out of indexing) is not found, and scanned PDFs are not searchable.
+- Screen reading not tried by voice yet. OCR reads pictures of text only (not images'
+  meaning); small or coloured text may be misread; numbers can be split ("15" as "1 5").
+  A summary may go to Claude when the owner said "go online", as file summaries do.
 - Office and mail not tried by voice yet. Mail drafts not tried on the real Outlook (only
   reading was: 0 appointments, 2 unread, 9.6 s when Outlook must start). A draft's subject is
   the first words of the body unless said ("about ..."). Adding text with a blocked word

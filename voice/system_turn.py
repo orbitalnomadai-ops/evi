@@ -15,7 +15,8 @@ import re
 from core.language import CALL_WORDS, LanguagePack
 from voice.write_turn import _folded, _original, _patterns, _send
 
-KEYS = ("clipboard_summarise", "clipboard_read", "lock", "dark_off", "dark_on",
+KEYS = ("screen_summarise", "window_summarise", "screen_read", "window_read",
+        "clipboard_summarise", "clipboard_read", "lock", "dark_off", "dark_on",
         "brightness_set", "brightness_up", "brightness_down")
 NUMBER_WORDS = {"ten": 10, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
                 "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100, "zero": 0,
@@ -49,6 +50,10 @@ def parse(text: str, lang: LanguagePack) -> dict | None:
             if level is None or not 0 <= level <= 100:
                 continue
             return {"key": key, "action": "brightness", "params": {"change": "set", "level": level}}
+        if key.startswith(("screen_", "window_")):
+            which = key.split("_")[0]
+            return {"key": key, "action": "read_screen",
+                    "params": {"which": which, "language": table.get("ocr_language", "en-US")}}
         request = {
             "clipboard_read": ("read_clipboard", {}), "clipboard_summarise": ("read_clipboard", {}),
             "lock": ("lock_screen", {}), "dark_on": ("dark_mode", {"on": True}),
@@ -78,6 +83,16 @@ def system_turn(text: str, send, brain, lang: LanguagePack):
             return lang.reply("clipboard_empty"), printed
         verb = "summarise" if cmd["key"] == "clipboard_summarise" else "read"
         name = lang.system.get("clipboard_name", "The clipboard")
+        return say_text(verb, content, name, brain, lang, printed)
+    if cmd["action"] == "read_screen":
+        from voice.file_turn import say_text
+        content = result.get("text", "")
+        printed.append(f"(read the {result.get('where', 'screen')}: {len(content.split())} words)")
+        if not content.strip():
+            return lang.reply("screen_empty"), printed
+        verb = "summarise" if cmd["key"].endswith("summarise") else "read"
+        name = lang.system.get("window_name" if result.get("where") == "window" else "screen_name",
+                               "The screen")
         return say_text(verb, content, name, brain, lang, printed)
     if cmd["action"] == "lock_screen":
         return lang.reply("locking"), printed
